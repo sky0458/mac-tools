@@ -35,6 +35,8 @@ jobs:
           grep -Eq 'Apple Swift version 6\.3\.3([[:space:]]|$)' <<< "$swift_version"
       - name: Compile AppKit and run the Swift tests
         run: xcrun swift test --package-path Probes/MenuBarCapability -j 2
+      - name: Compile the scroll probe and run its tests
+        run: xcrun swift test --package-path Probes/ScrollCapability -j 2
       - name: Build, sign and verify the application archive
         run: bash Scripts/package-menu-bar-probe.sh
       - name: Upload the macOS application and checksum
