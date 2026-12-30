@@ -9,21 +9,31 @@ final class HostActions {
     private let shortcut = SettingsShortcutHandler()
     private var loginItem: LoginItemHandler?
     private var inventoryWindow: NSWindowController?
+    private let shelving = MenuBarShelvingHandler()
+    private lazy var menuBar = MenuBarAccessHandler(onDisabled: { [weak self] in self?.restoreMenuBar() })
 
     func start() {
+        shelving.onShelvingChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         shortcut.start { [weak self] in self?.openSettings() }
     }
 
     func stop() {
         shortcut.stop()
+        shelving.restore()
     }
+
+    func setEntrance(_ item: NSStatusItem) { shelving.entrance = item }
+
+    func onActivate() { shelving.recheckPermission() }
+
+    func restoreMenuBar() { shelving.restore() }
 
     func openSettings() {
         if settings == nil {
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             let loginItem = LoginItemHandler()
             self.loginItem = loginItem
-            let root = HostSettingsView(version: version, menuBar: MenuBarAccessHandler(),
+            let root = HostSettingsView(version: version, menuBar: menuBar,
                                         shortcut: shortcut, loginItem: loginItem)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
@@ -45,12 +55,12 @@ final class HostActions {
 
     func openMenuBarInventory() {
         if inventoryWindow == nil {
-            let window = NSWindow(contentViewController: MenuBarListController())
+            let window = NSWindow(contentViewController: MenuBarListController(shelving: shelving))
             window.title = "菜单栏项目"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false
-            window.minSize = NSSize(width: 410, height: 320)
-            window.setContentSize(NSSize(width: 460, height: 390))
+            window.minSize = NSSize(width: 460, height: 390)
+            window.setContentSize(NSSize(width: 500, height: 440))
             window.center()
             inventoryWindow = NSWindowController(window: window)
         }

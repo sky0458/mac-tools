@@ -36,6 +36,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         let inventory = menu.addItem(withTitle: "菜单栏项目…", action: #selector(showMenuBarInventory), keyEquivalent: "")
         inventory.target = self
+        let restore = menu.addItem(withTitle: "恢复菜单栏显示", action: #selector(restoreMenuBar), keyEquivalent: "")
+        restore.target = self
         let settings = menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(.separator())
@@ -43,10 +45,16 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
         quit.target = self
         item.menu = menu
         statusItem = item
+        actions.setEntrance(item)
         actions.start()
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        actions.onActivate()
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        actions.restoreMenuBar()
         actions.openSettings()
         return true
     }
@@ -61,6 +69,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
 
     @objc private func showSettings() { actions.openSettings() }
     @objc private func showMenuBarInventory() { actions.openMenuBarInventory() }
+    @objc private func restoreMenuBar() { actions.restoreMenuBar() }
     @objc private func quitApplication() { actions.quit() }
 }
 #else

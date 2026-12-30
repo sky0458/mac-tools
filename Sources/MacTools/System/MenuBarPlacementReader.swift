@@ -1,0 +1,60 @@
+#if os(macOS)
+import AppKit
+import CoreGraphics
+import Darwin
+import MacToolsCore
+
+@MainActor
+struct MenuBarPlacementReader {
+    struct Snapshot {
+        let visible: [MenuBarPosition]
+        let membership: Set<UInt32>
+    }
+
+    /// The single-item operation requires an authoritative membership read on one display.
+    func read() -> Snapshot? {
+        guard NSScreen.screens.count == 1,
+              let membership = menuBarMembership(),
+              let windows = CGWindowListCopyWindowInfo(
+                [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID
+              ) as? [[String: Any]] else { return nil }
+
+        var visible: [MenuBarPosition] = []
+        for window in windows {
+            guard let id = (window[kCGWindowNumber as String] as? NSNumber)?.uint32Value,
+                  membership.contains(id) else { continue }
+            guard let pid = (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
+                  let info = window[kCGWindowBounds as String] as? [String: Any],
+                  let frame = CGRect(dictionaryRepresentation: info as CFDictionary), !frame.isEmpty,
+                  frame.minX.isFinite, frame.maxX.isFinite else { return nil }
+            visible.append(MenuBarPosition(id: id, pid: pid, minX: Double(frame.minX), maxX: Double(frame.maxX)))
+        }
+        guard Set(visible.map(\.id)).count == visible.count else { return nil }
+        return Snapshot(visible: visible, membership: membership)
+    }
+
+    private func menuBarMembership() -> Set<UInt32>? {
+        typealias Connection = @convention(c) () -> Int32
+        typealias MenuBarList = @convention(c) (
+            Int32, Int32, Int32, UnsafeMutablePointer<UInt32>?, UnsafeMutablePointer<Int32>?
+        ) -> Int32
+        guard let framework = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight",
+                                     RTLD_LAZY | RTLD_LOCAL) else { return nil }
+        defer { dlclose(framework) }
+        guard let connectionSymbol = dlsym(framework, "CGSMainConnectionID"),
+              let listSymbol = dlsym(framework, "CGSGetProcessMenuBarWindowList") else { return nil }
+
+        let connection = unsafeBitCast(connectionSymbol, to: Connection.self)()
+        guard connection != 0 else { return nil }
+        let read = unsafeBitCast(listSymbol, to: MenuBarList.self)
+        var ids = [UInt32](repeating: 0, count: 512)
+        var count: Int32 = 0
+        let status = ids.withUnsafeMutableBufferPointer {
+            read(connection, 0, Int32($0.count), $0.baseAddress, &count)
+        }
+        guard status == 0, count > 0, Int(count) < ids.count else { return nil }
+        let result = Set(ids.prefix(Int(count)))
+        return result.count == Int(count) && !result.contains(0) ? result : nil
+    }
+}
+#endif

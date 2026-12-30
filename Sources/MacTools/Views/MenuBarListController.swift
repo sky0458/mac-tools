@@ -8,10 +8,15 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     private let search = NSSearchField()
     private let table = NSTableView()
     private let feedback = NSTextField(labelWithString: "正在读取…")
+    private let actionFeedback = NSTextField(wrappingLabelWithString: "")
+    private let shelving: MenuBarShelvingHandler
     private var rows: [MenuBarTextItem] = []
     private var loading = false
 
-    init() { super.init(nibName: nil, bundle: nil) }
+    init(shelving: MenuBarShelvingHandler) {
+        self.shelving = shelving
+        super.init(nibName: nil, bundle: nil)
+    }
     required init?(coder: NSCoder) { return nil }
 
     override func loadView() {
@@ -43,7 +48,15 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         scroll.autohidesScrollers = true
         scroll.borderType = .bezelBorder
 
-        let content = NSStackView(views: [tools, scroll, feedback])
+        let actions = NSStackView(views: [
+            NSButton(title: "准备收纳选中项…", target: self, action: #selector(prepareShelving)),
+            NSButton(title: "确认收纳", target: self, action: #selector(confirmShelving)),
+            NSButton(title: "恢复显示", target: self, action: #selector(restoreShelving)),
+        ])
+        actions.orientation = .horizontal
+        actions.spacing = 10
+        actionFeedback.textColor = .secondaryLabelColor
+        let content = NSStackView(views: [tools, scroll, feedback, actions, actionFeedback])
         content.orientation = .vertical
         content.spacing = 12
         content.translatesAutoresizingMaskIntoConstraints = false
@@ -76,6 +89,30 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
 
     func controlTextDidChange(_ notification: Notification) {
         updateResults()
+    }
+
+    @objc private func prepareShelving() {
+        guard rows.indices.contains(table.selectedRow) else {
+            actionFeedback.stringValue = "先选择要收纳的第三方菜单栏项目。"
+            return
+        }
+        actionFeedback.stringValue = shelving.prepare(rows[table.selectedRow])
+    }
+
+    @objc private func confirmShelving() {
+        Task { [weak self] in
+            guard let self else { return }
+            actionFeedback.stringValue = await shelving.shelve()
+            reload()
+        }
+    }
+
+    @objc private func restoreShelving() {
+        Task { [weak self] in
+            guard let self else { return }
+            actionFeedback.stringValue = await shelving.restoreChecked()
+            reload()
+        }
     }
 
     private func updateResults() {
