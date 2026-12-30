@@ -14,7 +14,7 @@ env:
 
 jobs:
   menu-bar-probe:
-    name: Build and package the menu bar probe
+    name: Package the macOS apps
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -35,6 +35,26 @@ jobs:
           path: |
             dist/MenuBarProbe-macOS-arm64.zip
             dist/MenuBarProbe-macOS-arm64.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Build, sign and verify MacTools
+        run: bash Scripts/package-mac-tools.sh
+      - name: Smoke-test the packaged MacTools executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          staging="$(mktemp -d)"
+          trap 'rm -rf -- "$staging"' EXIT
+          ditto -x -k dist/MacTools-macOS-arm64.zip "$staging"
+          test "$("$staging/MacTools.app/Contents/MacOS/MacTools" --version)" = "MacTools 0.1.0"
+      - name: Upload MacTools
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: MacTools-macOS-arm64
+          path: |
+            dist/MacTools-macOS-arm64.zip
+            dist/MacTools-macOS-arm64.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
