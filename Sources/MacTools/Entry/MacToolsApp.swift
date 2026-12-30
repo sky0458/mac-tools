@@ -34,6 +34,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
             button.setAccessibilityLabel("桌面工具箱")
         }
         let menu = NSMenu()
+        let inventory = menu.addItem(withTitle: "菜单栏项目…", action: #selector(showMenuBarInventory), keyEquivalent: "")
+        inventory.target = self
         let settings = menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(.separator())
@@ -58,6 +60,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
     }
 
     @objc private func showSettings() { actions.openSettings() }
+    @objc private func showMenuBarInventory() { actions.openMenuBarInventory() }
     @objc private func quitApplication() { actions.quit() }
 }
 #else

@@ -1,0 +1,72 @@
+import Foundation
+
+/// One menu bar window observed in the current session.
+public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
+    public let id: UInt32
+    public let pid: Int32
+    public let bundleID: String?
+    public let displayID: UInt32
+    public let minX: Double
+
+    private let appName: String?
+    private let title: String?
+
+    public init(
+        id: UInt32, pid: Int32, appName: String?, title: String?, bundleID: String?,
+        displayID: UInt32, minX: Double
+    ) {
+        self.id = id
+        self.pid = pid
+        self.appName = Self.displayLabel(appName)
+        self.title = title
+        self.bundleID = bundleID
+        self.displayID = displayID
+        self.minX = minX
+    }
+
+    public var name: String {
+        lockedItemName ?? Self.displayLabel(title) ?? appName ?? "未知状态项"
+    }
+
+    public var applicationName: String {
+        appName ?? "未知应用"
+    }
+
+    /// A false value leaves movement unverified.
+    public var isKnownLocked: Bool {
+        lockedItemName != nil
+    }
+
+    private var lockedItemName: String? {
+        switch (bundleID, title) {
+        case ("com.apple.controlcenter", "Clock"): "时钟"
+        case ("com.apple.controlcenter", "BentoBox"): "控制中心"
+        case ("com.apple.systemuiserver", "Siri"): "Siri"
+        default: nil
+        }
+    }
+
+    private static func displayLabel(_ text: String?) -> String? {
+        let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
+    }
+}
+
+public enum MenuBarTextList {
+    /// Keeps the first observation for each window before searching and sorting.
+    public static func visibleItems(_ candidates: [MenuBarTextItem], matching query: String) -> [MenuBarTextItem] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        var seen = Set<UInt32>()
+        return candidates.filter { item in
+            guard seen.insert(item.id).inserted else { return false }
+            return term.isEmpty
+                || item.name.range(of: term, options: options, locale: .current) != nil
+                || item.applicationName.range(of: term, options: options, locale: .current) != nil
+        }.sorted { lhs, rhs in
+            let lhsX = lhs.minX.isFinite ? lhs.minX : Double.infinity
+            let rhsX = rhs.minX.isFinite ? rhs.minX : Double.infinity
+            return (lhs.displayID, lhsX, lhs.id) < (rhs.displayID, rhsX, rhs.id)
+        }
+    }
+}

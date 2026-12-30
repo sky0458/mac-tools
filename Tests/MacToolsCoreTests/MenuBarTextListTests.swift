@@ -1,0 +1,63 @@
+import MacToolsCore
+import Testing
+
+struct MenuBarTextListTests {
+    @Test func redactedAndBlankTitlesUseAnApplicationName() {
+        let redacted = item(1, app: "控制中心", bundle: "com.apple.controlcenter")
+        let blank = item(2, app: "  示例应用 ", title: " \n ")
+        let anonymous = item(3, app: " ")
+
+        #expect(redacted.name == "控制中心")
+        #expect(!redacted.isKnownLocked)
+        #expect(blank.name == "示例应用")
+        #expect(blank.applicationName == "示例应用")
+        #expect(anonymous.name == "未知状态项")
+        #expect(anonymous.applicationName == "未知应用")
+    }
+
+    @Test func lockedItemsRequireAnExactOwnerAndRawTitle() {
+        let clock = item(1, title: "Clock", bundle: "com.apple.controlcenter")
+        let controlCenter = item(2, title: "BentoBox", bundle: "com.apple.controlcenter")
+        let siri = item(3, title: "Siri", bundle: "com.apple.systemuiserver")
+
+        #expect(clock.isKnownLocked && clock.name == "时钟")
+        #expect(controlCenter.isKnownLocked && controlCenter.name == "控制中心")
+        #expect(siri.isKnownLocked && siri.name == "Siri")
+        #expect(!item(4, title: "Clock", bundle: "com.example.Clock").isKnownLocked)
+        #expect(!item(5, title: "Clock").isKnownLocked)
+        #expect(!item(6, title: " Clock ", bundle: "com.apple.controlcenter").isKnownLocked)
+        #expect(!item(7, title: "AudioVideoModule", bundle: "com.apple.controlcenter").isKnownLocked)
+    }
+
+    @Test func searchMatchesDisplayedNameAndApplicationWithoutCaseOrAccents() {
+        let weather = item(1, app: "Café Companion", title: "Météo")
+        let clock = item(2, app: "控制中心", title: "Clock", bundle: "com.apple.controlcenter")
+        let candidates = [weather, clock]
+
+        #expect(MenuBarTextList.visibleItems(candidates, matching: "  METEO \n") == [weather])
+        #expect(MenuBarTextList.visibleItems(candidates, matching: "cafe") == [weather])
+        #expect(MenuBarTextList.visibleItems(candidates, matching: "时钟") == [clock])
+        #expect(MenuBarTextList.visibleItems(candidates, matching: "BentoBox").isEmpty)
+    }
+
+    @Test func keepsOneObservationAndOrdersByDisplayAndPosition() {
+        let external = item(1, display: 2, minX: 0)
+        let right = item(2, title: "Right", minX: 20)
+        let duplicate = item(2, title: "Stale", minX: 0)
+        let left = item(3, minX: 10)
+        let tied = item(4, minX: 10)
+        let candidates = [external, right, duplicate, tied, left]
+
+        #expect(MenuBarTextList.visibleItems(candidates, matching: " ").map(\.id) == [3, 4, 2, 1])
+        #expect(MenuBarTextList.visibleItems(candidates, matching: "right") == [right])
+        #expect(MenuBarTextList.visibleItems(candidates, matching: "stale").isEmpty)
+    }
+
+    private func item(
+        _ id: UInt32, app: String? = nil, title: String? = nil, bundle: String? = nil,
+        display: UInt32 = 1, minX: Double = 0
+    ) -> MenuBarTextItem {
+        MenuBarTextItem(id: id, pid: Int32(id), appName: app, title: title,
+                        bundleID: bundle, displayID: display, minX: minX)
+    }
+}

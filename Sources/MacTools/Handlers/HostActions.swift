@@ -8,6 +8,7 @@ final class HostActions {
     private var settings: NSWindowController?
     private let shortcut = SettingsShortcutHandler()
     private var loginItem: LoginItemHandler?
+    private var inventoryWindow: NSWindowController?
 
     func start() {
         shortcut.start { [weak self] in self?.openSettings() }
@@ -40,6 +41,25 @@ final class HostActions {
 
     func quit() {
         NSApp.terminate(nil)
+    }
+
+    func openMenuBarInventory() {
+        if inventoryWindow == nil {
+            let window = NSWindow(contentViewController: MenuBarListController())
+            window.title = "菜单栏项目"
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.isReleasedWhenClosed = false
+            window.minSize = NSSize(width: 410, height: 320)
+            window.setContentSize(NSSize(width: 460, height: 390))
+            window.center()
+            inventoryWindow = NSWindowController(window: window)
+        }
+        inventoryWindow?.showWindow(nil)
+        NSApp.activate()
+        if let window = inventoryWindow?.window {
+            window.makeKeyAndOrderFront(nil)
+            (window.contentViewController as? MenuBarListController)?.showInventory()
+        }
     }
 }
 #endif
