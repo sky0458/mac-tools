@@ -41,6 +41,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
         quit.target = self
         item.menu = menu
         statusItem = item
+        actions.start()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -49,6 +50,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        actions.stop()
         if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
             self.statusItem = nil

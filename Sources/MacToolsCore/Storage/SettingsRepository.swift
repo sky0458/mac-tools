@@ -2,9 +2,11 @@ import Foundation
 
 public struct SavedSettings: Codable, Equatable, Sendable {
     public var menuBarEnabled: Bool
+    public var settingsShortcut: Shortcut?
 
-    public init(menuBarEnabled: Bool = false) {
+    public init(menuBarEnabled: Bool = false, settingsShortcut: Shortcut? = nil) {
         self.menuBarEnabled = menuBarEnabled
+        self.settingsShortcut = settingsShortcut
     }
 }
 
@@ -26,5 +28,13 @@ public struct SettingsRepository {
     public func save(_ settings: SavedSettings) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(settings).write(to: file, options: .atomic)
+    }
+
+    @discardableResult
+    public func update(_ change: (inout SavedSettings) -> Void) throws -> SavedSettings {
+        var settings = try read()
+        change(&settings)
+        try save(settings)
+        return settings
     }
 }

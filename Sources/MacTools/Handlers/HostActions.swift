@@ -6,11 +6,24 @@ import SwiftUI
 @MainActor
 final class HostActions {
     private var settings: NSWindowController?
+    private let shortcut = SettingsShortcutHandler()
+    private var loginItem: LoginItemHandler?
+
+    func start() {
+        shortcut.start { [weak self] in self?.openSettings() }
+    }
+
+    func stop() {
+        shortcut.stop()
+    }
 
     func openSettings() {
         if settings == nil {
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-            let root = HostSettingsView(version: version, menuBar: MenuBarAccessHandler())
+            let loginItem = LoginItemHandler()
+            self.loginItem = loginItem
+            let root = HostSettingsView(version: version, menuBar: MenuBarAccessHandler(),
+                                        shortcut: shortcut, loginItem: loginItem)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
             window.styleMask = [.titled, .closable, .miniaturizable]
@@ -19,6 +32,7 @@ final class HostActions {
             window.center()
             settings = NSWindowController(window: window)
         }
+        loginItem?.refresh()
         settings?.showWindow(nil)
         NSApp.activate()
         settings?.window?.makeKeyAndOrderFront(nil)

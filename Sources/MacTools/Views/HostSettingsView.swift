@@ -6,6 +6,8 @@ import MacToolsCore
 struct HostSettingsView: View {
     let version: String?
     @ObservedObject var menuBar: MenuBarAccessHandler
+    @ObservedObject var shortcut: SettingsShortcutHandler
+    @ObservedObject var loginItem: LoginItemHandler
 
     var body: some View {
         TabView {
@@ -13,11 +15,14 @@ struct HostSettingsView: View {
                 .tabItem { Label("通用", systemImage: "gearshape") }
             menuBarSettings
                 .tabItem { Label("菜单栏", systemImage: "menubar.rectangle") }
+            shortcutSettings
+                .tabItem { Label("快捷键", systemImage: "keyboard") }
         }
         .frame(width: 496, height: 330)
         .onAppear { menuBar.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             menuBar.refresh()
+            loginItem.refresh()
         }
     }
 
@@ -45,9 +50,51 @@ struct HostSettingsView: View {
             .padding(16)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
 
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle("登录时启动", isOn: Binding(
+                    get: { loginItem.isRegistered },
+                    set: { loginItem.setRegistered($0) }
+                ))
+                .disabled(!loginItem.canChange)
+                Text(loginItem.statusText).font(.callout).foregroundStyle(.secondary)
+                if loginItem.needsApproval {
+                    Button("打开系统登录项设置…") { loginItem.openSettings() }
+                }
+                if let problem = loginItem.problem {
+                    Text(problem).font(.callout).foregroundStyle(.secondary)
+                }
+            }
             Spacer(minLength: 0)
         }
         .padding(26)
+    }
+
+    private var shortcutSettings: some View {
+        Form {
+            Section("打开设置") {
+                LabeledContent("当前生效", value: shortcut.active?.description ?? "未设置")
+                if let candidate = shortcut.proposed {
+                    LabeledContent("拟分配", value: candidate.description)
+                }
+                if shortcut.recording {
+                    Button("取消录制") { shortcut.cancelRecording() }
+                    Text("按下组合键，或按 Esc 取消。").foregroundStyle(.secondary)
+                } else {
+                    Button("录制快捷键…") { shortcut.beginRecording() }
+                }
+                if shortcut.proposed != nil {
+                    Button("应用快捷键") { shortcut.applyProposal() }
+                }
+                if shortcut.saved != nil {
+                    Button("移除快捷键") { shortcut.clear() }
+                }
+                if let message = shortcut.message {
+                    Text(message).font(.callout).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .onDisappear { shortcut.cancelRecording() }
     }
 
     private var menuBarSettings: some View {

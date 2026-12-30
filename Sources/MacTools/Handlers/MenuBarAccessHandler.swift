@@ -14,8 +14,7 @@ final class MenuBarAccessHandler: ObservableObject {
     private let accessibility = AccessibilityAdapter()
 
     init() {
-        repository = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first.map { SettingsRepository(file: $0.appendingPathComponent("MacTools/settings.json")) }
+        repository = SettingsFile.repository()
     }
 
     var status: ModuleStatus {
@@ -41,10 +40,8 @@ final class MenuBarAccessHandler: ObservableObject {
     func setEnabled(_ enabled: Bool) {
         refresh()
         guard settingsLoaded, let repository else { return }
-        let next = SavedSettings(menuBarEnabled: enabled)
         do {
-            try repository.save(next)
-            settings = next
+            settings = try repository.update { $0.menuBarEnabled = enabled }
             recoveryNeeded = false
             problem = nil
         } catch {
