@@ -37,6 +37,8 @@ jobs:
         run: xcrun swift test --package-path Probes/MenuBarCapability -j 2
       - name: Compile the scroll probe and run its tests
         run: xcrun swift test --package-path Probes/ScrollCapability -j 2
+      - name: Compile the keyboard probe and run its tests
+        run: xcrun swift test --package-path Probes/KeyboardCapability -j 2
       - name: Build, sign and verify the application archive
         run: bash Scripts/package-menu-bar-probe.sh
       - name: Upload the macOS application and checksum
