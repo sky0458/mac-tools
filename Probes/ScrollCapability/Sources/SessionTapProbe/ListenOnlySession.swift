@@ -18,7 +18,9 @@ public enum ListenOnlySession {
         let state = State(observe: observe)
         guard let tap = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
-            eventsOfInterest: mask, callback: receive, userInfo: Unmanaged.passUnretained(state).toOpaque()
+            eventsOfInterest: mask, callback: { proxy, type, event, context in
+                ListenOnlySession.receive(proxy, type, event, context)
+            }, userInfo: Unmanaged.passUnretained(state).toOpaque()
         ), let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
             return .unavailable
         }
