@@ -38,6 +38,8 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      - name: Test MacTools
+        run: bash Scripts/ci-swift-test.sh .
       - name: Build, sign and verify MacTools
         run: bash Scripts/package-mac-tools.sh
       - name: Smoke-test the packaged MacTools executable

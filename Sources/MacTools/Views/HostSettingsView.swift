@@ -1,10 +1,27 @@
 #if os(macOS)
 import SwiftUI
+import AppKit
+import MacToolsCore
 
 struct HostSettingsView: View {
     let version: String?
+    @ObservedObject var menuBar: MenuBarAccessHandler
 
     var body: some View {
+        TabView {
+            general
+                .tabItem { Label("通用", systemImage: "gearshape") }
+            menuBarSettings
+                .tabItem { Label("菜单栏", systemImage: "menubar.rectangle") }
+        }
+        .frame(width: 496, height: 330)
+        .onAppear { menuBar.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            menuBar.refresh()
+        }
+    }
+
+    private var general: some View {
         VStack(alignment: .leading, spacing: 22) {
             HStack(spacing: 16) {
                 Image(systemName: "square.grid.2x2")
@@ -31,7 +48,35 @@ struct HostSettingsView: View {
             Spacer(minLength: 0)
         }
         .padding(26)
-        .frame(width: 480, height: 240, alignment: .topLeading)
+    }
+
+    private var menuBarSettings: some View {
+        Form {
+            Section("菜单栏管理") {
+                Toggle("启用菜单栏管理", isOn: Binding(
+                    get: { menuBar.settings.menuBarEnabled },
+                    set: { menuBar.setEnabled($0) }
+                ))
+                LabeledContent("辅助功能权限", value: menuBar.authorized ? "已授权" : "未授权")
+                LabeledContent("运行状态", value: statusText)
+                Button("打开系统权限设置…") { menuBar.openPrivacySettings() }
+                if let problem = menuBar.problem {
+                    Text(problem).font(.callout).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var statusText: String {
+        switch menuBar.status {
+        case .off: "关闭"
+        case .waitingForPermission: "等待授权"
+        case .ready: "就绪，规则尚未运行"
+        case .running: "运行中"
+        case .paused: "已暂停"
+        case .needsAttention: "需处理"
+        }
     }
 }
 #endif

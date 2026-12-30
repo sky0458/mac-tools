@@ -10,11 +10,12 @@ final class HostActions {
     func openSettings() {
         if settings == nil {
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-            let window = NSWindow(contentViewController: NSHostingController(rootView: HostSettingsView(version: version)))
+            let root = HostSettingsView(version: version, menuBar: MenuBarAccessHandler())
+            let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
-            window.setContentSize(NSSize(width: 480, height: 240))
+            window.setContentSize(NSSize(width: 496, height: 330))
             window.center()
             settings = NSWindowController(window: window)
         }
