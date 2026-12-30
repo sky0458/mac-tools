@@ -9,36 +9,23 @@ on:
 permissions:
   contents: read
 
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
 jobs:
   menu-bar-probe:
     name: Build and package the menu bar probe
     runs-on: macos-26
     timeout-minutes: 20
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       - name: Check out source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Verify the pinned toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          sw_vers
-          architecture="$(uname -m)"
-          xcode_version="$(xcodebuild -version)"
-          swift_version="$(xcrun swift --version)"
-          printf '%s\n' "$architecture" "$xcode_version" "$swift_version"
-          test "$architecture" = arm64
-          test "$xcode_version" = $'Xcode 26.6\nBuild version 17F113'
-          grep -Eq 'Apple Swift version 6\.3\.3([[:space:]]|$)' <<< "$swift_version"
+        run: bash Scripts/verify-ci-toolchain.sh
       - name: Compile AppKit and run the Swift tests
-        run: xcrun swift test --package-path Probes/MenuBarCapability -j 2
-      - name: Compile the scroll probe and run its tests
-        run: xcrun swift test --package-path Probes/ScrollCapability -j 2
-      - name: Compile the keyboard probe and run its tests
-        run: xcrun swift test --package-path Probes/KeyboardCapability -j 2
+        run: bash Scripts/ci-swift-test.sh Probes/MenuBarCapability
       - name: Build, sign and verify the application archive
         run: bash Scripts/package-menu-bar-probe.sh
       - name: Upload the macOS application and checksum
@@ -51,3 +38,23 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  input-probe:
+    name: Test ${{ matrix.probe }}
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [ScrollCapability, KeyboardCapability]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the pinned toolchain
+        run: bash Scripts/verify-ci-toolchain.sh
+      - name: Compile and test the probe
+        env:
+          PROBE: ${{ matrix.probe }}
+        run: bash Scripts/ci-swift-test.sh "Probes/$PROBE"
