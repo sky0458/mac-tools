@@ -1,0 +1,74 @@
+import MacToolsCore
+import Testing
+
+struct MenuBarSectionsTests {
+    private let left = MenuBarPosition(id: 1, pid: 100, minX: 0, maxX: 10)
+    private let always = MenuBarPosition(id: 2, pid: 200, minX: 10, maxX: 20)
+    private let middle = MenuBarPosition(id: 3, pid: 300, minX: 20, maxX: 30)
+    private let hidden = MenuBarPosition(id: 4, pid: 200, minX: 30, maxX: 40)
+    private let right = MenuBarPosition(id: 5, pid: 500, minX: 40, maxX: 50)
+    private let entrance = MenuBarPosition(id: 6, pid: 200, minX: 60, maxX: 70)
+    private let membership: Set<UInt32> = [1, 2, 3, 4, 5, 6]
+
+    @Test func separatesRegularExpansionFromExplicitAll() throws {
+        let layout = try #require(makeLayout())
+        let collapsed = [right, entrance]
+        let regular = [middle, right, entrance]
+        let all = [left, middle, right, entrance]
+
+        #expect(layout.alwaysHiddenCount == 1)
+        #expect(layout.hiddenCount == 1)
+        #expect(layout.visibleCount == 2)
+        #expect(layout.verifies(.collapsed, visible: collapsed, membership: membership))
+        #expect(layout.verifies(.regular, visible: regular, membership: membership))
+        #expect(layout.verifies(.all, visible: all, membership: membership))
+        #expect(!layout.verifies(.collapsed, visible: regular, membership: membership))
+        #expect(!layout.verifies(.regular, visible: all, membership: membership))
+        #expect(!layout.verifies(.all, visible: regular, membership: membership))
+    }
+
+    @Test func rejectsUnmanageableWindowsInEitherHiddenSection() {
+        let extra = MenuBarPosition(id: 7, pid: 700, minX: -10, maxX: 0)
+        #expect(makeLayout(manageable: [1]) == nil)
+        #expect(makeLayout(manageable: [3]) == nil)
+        #expect(makeLayout(visible: [left, always, middle, hidden, right, entrance, extra],
+                           membership: [1, 2, 3, 4, 5, 6, 7]) == nil)
+        #expect(makeLayout() != nil)
+    }
+
+    @Test func rejectsMissingDuplicateAndClippedBaselineWindows() {
+        let clippedMiddle = MenuBarPosition(id: 3, pid: 300, minX: 19, maxX: 25)
+        let emptyMiddle = MenuBarPosition(id: 3, pid: 300, minX: 20, maxX: 20)
+        let overlappingRight = MenuBarPosition(id: 7, pid: 700, minX: 46, maxX: 51)
+
+        #expect(makeLayout(visible: [left, always, middle, right, entrance]) == nil)
+        #expect(makeLayout(visible: [left, always, middle, hidden, right, entrance, right]) == nil)
+        #expect(makeLayout(visible: [left, always, clippedMiddle, hidden, right, entrance]) == nil)
+        #expect(makeLayout(visible: [left, always, emptyMiddle, hidden, right, entrance]) == nil)
+        #expect(makeLayout(visible: [left, always, middle, hidden, right, entrance, overlappingRight],
+                           membership: [1, 2, 3, 4, 5, 6, 7]) == nil)
+    }
+
+    @Test func keepsTheEntranceAndRequiresOriginalMembershipAndOwners() throws {
+        let layout = try #require(makeLayout())
+        let reusedEntrance = MenuBarPosition(id: 6, pid: 999, minX: 60, maxX: 70)
+        let reusedRight = MenuBarPosition(id: 5, pid: 999, minX: 40, maxX: 50)
+        let movedEntrance = MenuBarPosition(id: 6, pid: 200, minX: 65, maxX: 75)
+
+        #expect(!layout.verifies(.collapsed, visible: [right, entrance], membership: [2, 3, 4, 5, 6]))
+        #expect(!layout.verifies(.collapsed, visible: [right, entrance], membership: [1, 3, 4, 5, 6]))
+        #expect(!layout.verifies(.collapsed, visible: [right, reusedEntrance], membership: membership))
+        #expect(!layout.verifies(.collapsed, visible: [reusedRight, entrance], membership: membership))
+        #expect(!layout.verifies(.collapsed, visible: [right], membership: membership))
+        #expect(layout.verifies(.collapsed, visible: [right, movedEntrance], membership: membership))
+    }
+
+    private func makeLayout(
+        visible: [MenuBarPosition]? = nil, membership: Set<UInt32>? = nil,
+        manageable: Set<UInt32> = [1, 3]
+    ) -> MenuBarSectionLayout? {
+        MenuBarSectionLayout(always: always, hidden: hidden, entrance: entrance,
+                             visible: visible ?? [entrance, right, always, left, middle, hidden],
+                             membership: membership ?? self.membership, manageable: manageable)
+    }
+}

@@ -58,6 +58,17 @@ final class MenuBarAccessHandler: ObservableObject {
         }
     }
 
+    func setCollapseDelay(_ delay: Int) {
+        refresh()
+        guard settingsLoaded, let repository else { return }
+        do {
+            settings = try repository.update { $0.menuBarCollapseDelay = min(max(delay, 2), 30) }
+            problem = nil
+        } catch {
+            problem = "无法保存自动收起延时。"
+        }
+    }
+
     func openPrivacySettings() {
         if !accessibility.openPrivacySettings() {
             problem = "无法打开系统设置。可手动前往「隐私与安全性 → 辅助功能」。"

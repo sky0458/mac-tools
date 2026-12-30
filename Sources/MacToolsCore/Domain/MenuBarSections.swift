@@ -1,0 +1,102 @@
+/// The sections that should be visible after an expansion or collapse.
+public enum MenuBarExposure: Equatable, Sendable {
+    case collapsed
+    case regular
+    case all
+}
+
+/// An observed arrangement of menu bar windows around two owned dividers.
+public struct MenuBarSectionLayout: Sendable {
+    private let dividerIDs: Set<UInt32>
+    private let controlPID: Int32
+    private let alwaysHidden: [UInt32: Int32]
+    private let hidden: [UInt32: Int32]
+    private let right: [UInt32: Int32]
+    private let originalMembership: Set<UInt32>
+
+    public var alwaysHiddenCount: Int { alwaysHidden.count }
+    public var hiddenCount: Int { hidden.count }
+    public var visibleCount: Int { right.count }
+
+    /// Captures a fully exposed layout. Only manageable items may lie to the left of the right divider.
+    public init?(
+        always: MenuBarPosition, hidden: MenuBarPosition, entrance: MenuBarPosition,
+        visible: [MenuBarPosition], membership: Set<UInt32>, manageable: Set<UInt32>
+    ) {
+        guard Set([always.id, hidden.id, entrance.id]).count == 3,
+              always.pid == hidden.pid, hidden.pid == entrance.pid,
+              let positions = Self.positionsByID(visible, membership: membership),
+              positions[always.id] == always, positions[hidden.id] == hidden,
+              positions[entrance.id] == entrance,
+              always.maxX <= hidden.minX, hidden.maxX <= entrance.minX else { return nil }
+
+        let ordered = visible.sorted { $0.minX < $1.minX }
+        var previousMaxX = -Double.infinity
+        var alwaysHiddenMembers: [UInt32: Int32] = [:]
+        var hiddenMembers: [UInt32: Int32] = [:]
+        var rightMembers: [UInt32: Int32] = [:]
+        for item in ordered {
+            guard item.minX >= previousMaxX else { return nil }
+            previousMaxX = item.maxX
+            guard item.id != always.id, item.id != hidden.id else { continue }
+
+            if item.minX >= hidden.maxX {
+                rightMembers[item.id] = item.pid
+            } else {
+                guard manageable.contains(item.id) else { return nil }
+                if item.maxX <= always.minX {
+                    alwaysHiddenMembers[item.id] = item.pid
+                } else if item.minX >= always.maxX && item.maxX <= hidden.minX {
+                    hiddenMembers[item.id] = item.pid
+                } else {
+                    return nil
+                }
+            }
+        }
+
+        dividerIDs = [always.id, hidden.id]
+        controlPID = always.pid
+        alwaysHidden = alwaysHiddenMembers
+        self.hidden = hiddenMembers
+        right = rightMembers
+        originalMembership = membership
+    }
+
+    /// Every captured member must remain present in the menu bar and agree with the requested exposure.
+    public func verifies(
+        _ exposure: MenuBarExposure, visible: [MenuBarPosition], membership: Set<UInt32>
+    ) -> Bool {
+        guard membership == originalMembership,
+              let positions = Self.positionsByID(visible, membership: membership),
+              dividerIDs.allSatisfy({ id in
+                  membership.contains(id) && (positions[id]?.pid ?? controlPID) == controlPID
+              }) else { return false }
+        let baseline = dividerIDs.union(alwaysHidden.keys).union(hidden.keys).union(right.keys)
+        guard Set(positions.keys).isSubset(of: baseline) else { return false }
+
+        let expectations = [
+            (members: alwaysHidden, shown: exposure == .all),
+            (members: hidden, shown: exposure != .collapsed),
+            (members: right, shown: true),
+        ]
+        for (members, shown) in expectations {
+            for (id, owner) in members {
+                guard membership.contains(id),
+                      shown ? positions[id]?.pid == owner : positions[id] == nil else { return false }
+            }
+        }
+        return true
+    }
+
+    private static func positionsByID(
+        _ visible: [MenuBarPosition], membership: Set<UInt32>
+    ) -> [UInt32: MenuBarPosition]? {
+        var positions: [UInt32: MenuBarPosition] = [:]
+        for item in visible {
+            guard item.id != 0, item.pid > 0, membership.contains(item.id),
+                  item.minX.isFinite, item.maxX.isFinite, item.minX < item.maxX,
+                  positions.updateValue(item, forKey: item.id) == nil else { return nil }
+        }
+        return positions
+    }
+}

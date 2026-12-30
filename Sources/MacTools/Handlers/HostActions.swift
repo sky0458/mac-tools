@@ -10,23 +10,51 @@ final class HostActions {
     private var loginItem: LoginItemHandler?
     private var inventoryWindow: NSWindowController?
     private let shelving = MenuBarShelvingHandler()
+    private let sections = MenuBarSectionsHandler()
     private lazy var menuBar = MenuBarAccessHandler(onDisabled: { [weak self] in self?.restoreMenuBar() })
 
     func start() {
         shelving.onShelvingChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
+        sections.onStateChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         shortcut.start { [weak self] in self?.openSettings() }
     }
 
     func stop() {
         shortcut.stop()
-        shelving.restore()
+        restoreMenuBar()
     }
 
-    func setEntrance(_ item: NSStatusItem) { shelving.entrance = item }
+    func setEntrance(_ item: NSStatusItem) {
+        shelving.entrance = item
+        sections.entrance = item
+    }
 
-    func onActivate() { shelving.recheckPermission() }
+    func onActivate() {
+        shelving.recheckPermission()
+        sections.recheckPermission()
+    }
 
-    func restoreMenuBar() { shelving.restore() }
+    func restoreMenuBar() {
+        shelving.restore()
+        sections.restore()
+    }
+
+    func setStatusMenuOpen(_ open: Bool) { sections.setStatusMenuOpen(open) }
+
+    func toggleSection(alwaysHidden: Bool) {
+        Task { [weak self] in
+            guard let self else { return }
+            let result = if alwaysHidden {
+                await sections.toggleAlwaysHidden()
+            } else {
+                await sections.toggleHidden()
+            }
+            if !result.succeeded {
+                openMenuBarInventory()
+                (inventoryWindow?.window?.contentViewController as? MenuBarListController)?.showFeedback(result.text)
+            }
+        }
+    }
 
     func openSettings() {
         if settings == nil {
@@ -55,12 +83,12 @@ final class HostActions {
 
     func openMenuBarInventory() {
         if inventoryWindow == nil {
-            let window = NSWindow(contentViewController: MenuBarListController(shelving: shelving))
+            let window = NSWindow(contentViewController: MenuBarListController(shelving: shelving, sections: sections))
             window.title = "菜单栏项目"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false
-            window.minSize = NSSize(width: 460, height: 390)
-            window.setContentSize(NSSize(width: 500, height: 440))
+            window.minSize = NSSize(width: 460, height: 420)
+            window.setContentSize(NSSize(width: 500, height: 470))
             window.center()
             inventoryWindow = NSWindowController(window: window)
         }

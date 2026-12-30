@@ -3,10 +3,12 @@ import Foundation
 public struct SavedSettings: Codable, Equatable, Sendable {
     public var menuBarEnabled: Bool
     public var settingsShortcut: Shortcut?
+    public var menuBarCollapseDelay: Int?
 
-    public init(menuBarEnabled: Bool = false, settingsShortcut: Shortcut? = nil) {
+    public init(menuBarEnabled: Bool = false, settingsShortcut: Shortcut? = nil, menuBarCollapseDelay: Int? = nil) {
         self.menuBarEnabled = menuBarEnabled
         self.settingsShortcut = settingsShortcut
+        self.menuBarCollapseDelay = menuBarCollapseDelay
     }
 }
 

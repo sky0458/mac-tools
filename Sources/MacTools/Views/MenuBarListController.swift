@@ -10,11 +10,13 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     private let feedback = NSTextField(labelWithString: "正在读取…")
     private let actionFeedback = NSTextField(wrappingLabelWithString: "")
     private let shelving: MenuBarShelvingHandler
+    private let sections: MenuBarSectionsHandler
     private var rows: [MenuBarTextItem] = []
     private var loading = false
 
-    init(shelving: MenuBarShelvingHandler) {
+    init(shelving: MenuBarShelvingHandler, sections: MenuBarSectionsHandler) {
         self.shelving = shelving
+        self.sections = sections
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { return nil }
@@ -55,8 +57,14 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         ])
         actions.orientation = .horizontal
         actions.spacing = 10
+        let sectionActions = NSStackView(views: [
+            NSButton(title: "配置三区…", target: self, action: #selector(prepareSections)),
+            NSButton(title: "确认三区", target: self, action: #selector(confirmSections)),
+        ])
+        sectionActions.orientation = .horizontal
+        sectionActions.spacing = 10
         actionFeedback.textColor = .secondaryLabelColor
-        let content = NSStackView(views: [tools, scroll, feedback, actions, actionFeedback])
+        let content = NSStackView(views: [tools, scroll, feedback, actions, sectionActions, actionFeedback])
         content.orientation = .vertical
         content.spacing = 12
         content.translatesAutoresizingMaskIntoConstraints = false
@@ -73,6 +81,31 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     func showInventory() {
         view.window?.makeFirstResponder(search)
         reload()
+    }
+
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        guard let window = view.window else { return }
+        sections.setInventoryKey(window.isKeyWindow)
+        NotificationCenter.default.addObserver(self, selector: #selector(keyStateChanged),
+                                               name: NSWindow.didBecomeKeyNotification, object: window)
+        NotificationCenter.default.addObserver(self, selector: #selector(keyStateChanged),
+                                               name: NSWindow.didResignKeyNotification, object: window)
+    }
+
+    override func viewWillDisappear() {
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didBecomeKeyNotification, object: nil)
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+        sections.setInventoryKey(false)
+        super.viewWillDisappear()
+    }
+
+    @objc private func keyStateChanged(_ notification: Notification) {
+        sections.setInventoryKey(notification.name == NSWindow.didBecomeKeyNotification)
+    }
+
+    func showFeedback(_ text: String) {
+        actionFeedback.stringValue = text
     }
 
     @objc private func reload() {
@@ -92,6 +125,10 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     }
 
     @objc private func prepareShelving() {
+        guard !sections.hasDividers else {
+            actionFeedback.stringValue = "先恢复三区，再使用单项收纳。"
+            return
+        }
         guard rows.indices.contains(table.selectedRow) else {
             actionFeedback.stringValue = "先选择要收纳的第三方菜单栏项目。"
             return
@@ -108,9 +145,28 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     }
 
     @objc private func restoreShelving() {
+        if sections.hasDividers {
+            sections.restore()
+            actionFeedback.stringValue = "已移除两个分隔线并恢复显示。"
+            reload()
+            return
+        }
         Task { [weak self] in
             guard let self else { return }
             actionFeedback.stringValue = await shelving.restoreChecked()
+            reload()
+        }
+    }
+
+    @objc private func prepareSections() {
+        shelving.restore()
+        showFeedback(sections.prepare().text)
+    }
+
+    @objc private func confirmSections() {
+        Task { [weak self] in
+            guard let self else { return }
+            showFeedback(await sections.confirm().text)
             reload()
         }
     }

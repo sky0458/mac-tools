@@ -20,7 +20,7 @@ enum MacToolsApp {
 }
 
 @MainActor
-private final class ApplicationEntry: NSObject, NSApplicationDelegate {
+private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let actions = HostActions()
     private var statusItem: NSStatusItem?
 
@@ -36,6 +36,10 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         let inventory = menu.addItem(withTitle: "菜单栏项目…", action: #selector(showMenuBarInventory), keyEquivalent: "")
         inventory.target = self
+        let hidden = menu.addItem(withTitle: "展开或收起隐藏项目", action: #selector(toggleHidden), keyEquivalent: "")
+        hidden.target = self
+        let alwaysHidden = menu.addItem(withTitle: "显示或收起始终隐藏项目", action: #selector(toggleAlwaysHidden), keyEquivalent: "")
+        alwaysHidden.target = self
         let restore = menu.addItem(withTitle: "恢复菜单栏显示", action: #selector(restoreMenuBar), keyEquivalent: "")
         restore.target = self
         let settings = menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",")
@@ -43,6 +47,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         let quit = menu.addItem(withTitle: "退出桌面工具箱", action: #selector(quitApplication), keyEquivalent: "q")
         quit.target = self
+        menu.delegate = self
         item.menu = menu
         statusItem = item
         actions.setEntrance(item)
@@ -52,6 +57,9 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_ notification: Notification) {
         actions.onActivate()
     }
+
+    func menuWillOpen(_ menu: NSMenu) { actions.setStatusMenuOpen(true) }
+    func menuDidClose(_ menu: NSMenu) { actions.setStatusMenuOpen(false) }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         actions.restoreMenuBar()
@@ -69,6 +77,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate {
 
     @objc private func showSettings() { actions.openSettings() }
     @objc private func showMenuBarInventory() { actions.openMenuBarInventory() }
+    @objc private func toggleHidden() { actions.toggleSection(alwaysHidden: false) }
+    @objc private func toggleAlwaysHidden() { actions.toggleSection(alwaysHidden: true) }
     @objc private func restoreMenuBar() { actions.restoreMenuBar() }
     @objc private func quitApplication() { actions.quit() }
 }

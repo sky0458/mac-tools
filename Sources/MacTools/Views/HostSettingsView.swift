@@ -106,6 +106,12 @@ struct HostSettingsView: View {
                 ))
                 LabeledContent("辅助功能权限", value: menuBar.authorized ? "已授权" : "未授权")
                 LabeledContent("运行状态", value: statusText)
+                Stepper(value: Binding(
+                    get: { menuBar.settings.menuBarCollapseDelay ?? 5 },
+                    set: { menuBar.setCollapseDelay($0) }
+                ), in: 2...30) {
+                    LabeledContent("自动收起延时", value: "\(menuBar.settings.menuBarCollapseDelay ?? 5) 秒")
+                }
                 Button("打开系统权限设置…") { menuBar.openPrivacySettings() }
                 if let problem = menuBar.problem {
                     Text(problem).font(.callout).foregroundStyle(.secondary)
