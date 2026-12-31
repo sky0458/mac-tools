@@ -28,6 +28,8 @@ public struct LauncherRestorePreview: Sendable {
     public let changesGroupLayout: Bool
     public var currentFileIsDamaged: Bool { currentLibrary == nil }
     public var hasChanges: Bool { currentLibrary != restoredLibrary }
+    public var changesPanelLayout: Bool { currentLibrary?.layout != restoredLibrary.layout }
+    public var restoredLayout: LauncherLibrary.Layout { restoredLibrary.layout }
 
     let expectedFile: Data?
     let currentLibrary: LauncherLibrary?

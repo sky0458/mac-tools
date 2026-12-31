@@ -9,10 +9,15 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     private let handler: LauncherHandler
     private let search = NSSearchField()
     private let groupPicker = NSPopUpButton()
+    private let layoutPicker = NSSegmentedControl()
     private let table = NSTableView()
+    private let resultsView = NSView()
+    private let listResults = NSScrollView()
     private let footer = NSTextField(labelWithString: "")
+    private var gridResults: LauncherGridView?
     private var rows: [LauncherSearchResult] = []
     private var showingResults = false
+    private var usingGrid = false
     private var opening: Task<Void, Never>?
     private var openingID: UUID?
     private var confirmingSystemAction = false
@@ -41,7 +46,18 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         groupPicker.action = #selector(changeGroup)
         groupPicker.setAccessibilityLabel("按分组筛选")
         groupPicker.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        let tools = NSStackView(views: [search, groupPicker])
+        layoutPicker.segmentCount = 2
+        layoutPicker.trackingMode = .selectOne
+        layoutPicker.segmentStyle = .rounded
+        layoutPicker.target = self
+        layoutPicker.action = #selector(changeLayout)
+        layoutPicker.setAccessibilityLabel("结果布局")
+        for (index, symbol, title) in [(0, "square.grid.2x2", "网格"), (1, "list.bullet", "列表")] {
+            layoutPicker.setImage(NSImage(systemSymbolName: symbol, accessibilityDescription: title), forSegment: index)
+            layoutPicker.setToolTip(title, forSegment: index)
+            layoutPicker.setWidth(27, forSegment: index)
+        }
+        let tools = NSStackView(views: [search, groupPicker, layoutPicker])
         tools.orientation = .horizontal
         tools.spacing = 8
 
@@ -60,11 +76,11 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         table.setAccessibilityLabel("启动器搜索结果")
         table.registerForDraggedTypes([.fileURL, .URL])
 
-        let results = NSScrollView()
-        results.documentView = table
-        results.drawsBackground = false
-        results.hasVerticalScroller = true
-        results.autohidesScrollers = true
+        listResults.documentView = table
+        listResults.drawsBackground = false
+        listResults.hasVerticalScroller = true
+        listResults.autohidesScrollers = true
+        addResultsView(listResults)
 
         let divider = NSBox()
         divider.boxType = .separator
@@ -72,7 +88,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         footer.textColor = .secondaryLabelColor
         footer.lineBreakMode = .byTruncatingTail
 
-        for subview in [tools, divider, results, footer] {
+        for subview in [tools, divider, resultsView, footer] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             background.addSubview(subview)
         }
@@ -84,10 +100,10 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
             divider.topAnchor.constraint(equalTo: tools.bottomAnchor, constant: 12),
             divider.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 16),
             divider.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -16),
-            results.topAnchor.constraint(equalTo: divider.bottomAnchor, constant: 5),
-            results.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 7),
-            results.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -7),
-            footer.topAnchor.constraint(equalTo: results.bottomAnchor, constant: 5),
+            resultsView.topAnchor.constraint(equalTo: divider.bottomAnchor, constant: 5),
+            resultsView.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 7),
+            resultsView.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -7),
+            footer.topAnchor.constraint(equalTo: resultsView.bottomAnchor, constant: 5),
             footer.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 17),
             footer.trailingAnchor.constraint(lessThanOrEqualTo: background.trailingAnchor, constant: -17),
             footer.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -12),
@@ -147,14 +163,25 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
 
     @objc private func changeGroup() { reloadResults(keepingSelection: false) }
 
+    @objc private func changeLayout() {
+        handler.edit(.setLayout(layoutPicker.selectedSegment == 0 ? .grid : .list))
+    }
+
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         guard !textView.hasMarkedText() else { return false }
+        let step = usingGrid ? LauncherGridView.columns : 1
         switch commandSelector {
         case #selector(NSResponder.moveDown(_:)):
-            changeSelection(by: 1)
+            changeSelection(by: step)
             return true
         case #selector(NSResponder.moveUp(_:)):
+            changeSelection(by: -step)
+            return true
+        case #selector(NSResponder.moveLeft(_:)) where usingGrid && search.stringValue.isEmpty:
             changeSelection(by: -1)
+            return true
+        case #selector(NSResponder.moveRight(_:)) where usingGrid && search.stringValue.isEmpty:
+            changeSelection(by: 1)
             return true
         default:
             return false
@@ -164,6 +191,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        guard rows.indices.contains(row) else { return nil }
         let cell = tableView.makeView(withIdentifier: LauncherResultCell.reuseIdentifier, owner: self)
             as? LauncherResultCell ?? LauncherResultCell(frame: .zero)
         cell.show(rows[row])
@@ -174,8 +202,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         _ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
         proposedDropOperation operation: NSTableView.DropOperation
     ) -> NSDragOperation {
-        guard dropGroup != nil, !handler.working,
-              info.draggingPasteboard.availableType(from: [.fileURL, .URL]) != nil else { return [] }
+        guard acceptsDrop(info.draggingPasteboard) else { return [] }
         tableView.setDropRow(-1, dropOperation: .on)
         return .copy
     }
@@ -183,13 +210,56 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     func tableView(
         _ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int, dropOperation: NSTableView.DropOperation
     ) -> Bool {
-        guard let group = dropGroup else { return false }
-        let objects = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: nil) ?? []
-        return handler.addTargets(objects.compactMap { $0 as? URL }, group: group)
+        addDrop(info.draggingPasteboard)
     }
 
     private var dropGroup: String? {
         groupPicker.selectedItem?.representedObject as? String ?? handler.library?.groups.first?.id
+    }
+
+    private var selectedRow: Int { usingGrid ? gridResults?.selectedRow ?? -1 : table.selectedRow }
+
+    private func acceptsDrop(_ pasteboard: NSPasteboard) -> Bool {
+        dropGroup != nil && !handler.working && pasteboard.availableType(from: [.fileURL, .URL]) != nil
+    }
+
+    private func addDrop(_ pasteboard: NSPasteboard) -> Bool {
+        guard let group = dropGroup else { return false }
+        let objects = pasteboard.readObjects(forClasses: [NSURL.self], options: nil) ?? []
+        return handler.addTargets(objects.compactMap { $0 as? URL }, group: group)
+    }
+
+    private func addResultsView(_ content: NSView) {
+        content.translatesAutoresizingMaskIntoConstraints = false
+        resultsView.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.topAnchor.constraint(equalTo: resultsView.topAnchor),
+            content.leadingAnchor.constraint(equalTo: resultsView.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: resultsView.trailingAnchor),
+            content.bottomAnchor.constraint(equalTo: resultsView.bottomAnchor),
+        ])
+    }
+
+    private func updateLayout() {
+        let showGrid = (handler.library?.layout ?? .grid) == .grid
+        layoutPicker.isEnabled = handler.library != nil && !handler.working
+        layoutPicker.selectedSegment = showGrid ? 0 : 1
+        if showGrid, gridResults == nil {
+            let grid = LauncherGridView(frame: .zero)
+            grid.open = { [weak self] row in self?.open(row: row) }
+            grid.acceptsDrop = { [weak self] pasteboard in self?.acceptsDrop(pasteboard) ?? false }
+            grid.drop = { [weak self] pasteboard in self?.addDrop(pasteboard) ?? false }
+            addResultsView(grid)
+            gridResults = grid
+        }
+        if !showGrid { releaseGrid() }
+        usingGrid = showGrid
+        listResults.isHidden = showGrid
+    }
+
+    private func releaseGrid() {
+        gridResults?.removeFromSuperview()
+        gridResults = nil
     }
 
     private func releaseResults() {
@@ -198,21 +268,30 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         handler.setSearchVisible(false)
         rows.removeAll()
         table.reloadData()
+        releaseGrid()
+        usingGrid = false
     }
 
     private func reloadResults(keepingSelection: Bool = true) {
         guard showingResults else { return }
-        let selection = keepingSelection && rows.indices.contains(table.selectedRow) ? rows[table.selectedRow].id : nil
+        let row = selectedRow
+        let selection = keepingSelection && rows.indices.contains(row) ? rows[row].id : nil
+        updateLayout()
         rows = handler.search(search.stringValue, group: groupPicker.selectedItem?.representedObject as? String)
-        table.reloadData()
+        if usingGrid {
+            gridResults?.show(rows)
+        } else {
+            table.reloadData()
+        }
         if rows.isEmpty {
             table.deselectAll(nil)
             let loading = handler.working || handler.indexing
             footer.stringValue = handler.problem ?? handler.notice ?? (loading ? "正在准备搜索…" : "没有匹配的项目。")
         } else {
             select(rows.firstIndex { $0.id == selection } ?? 0)
+            let arrows = usingGrid && search.stringValue.isEmpty ? "← ↑ ↓ →" : "↑ ↓"
             footer.stringValue = handler.problem ?? handler.notice
-                ?? "↑ ↓ 选择     ↩ 打开     ⌘1–9 快速打开     Esc 关闭"
+                ?? "\(arrows) 选择     ↩ 打开     ⌘1–9 快速打开     Esc 关闭"
         }
     }
 
@@ -233,19 +312,23 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
 
     private func changeSelection(by offset: Int) {
         guard !rows.isEmpty else { return }
-        let row = min(rows.count - 1, max(0, table.selectedRow + offset))
+        let row = min(rows.count - 1, max(0, selectedRow + offset))
         select(row)
     }
 
     private func select(_ row: Int) {
-        table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
-        table.scrollRowToVisible(row)
+        if usingGrid {
+            gridResults?.select(row)
+        } else {
+            table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+            table.scrollRowToVisible(row)
+        }
     }
 
     @objc private func openClicked() { open(row: table.clickedRow) }
 
     private func open(row: Int?) {
-        let selected = row ?? table.selectedRow
+        let selected = row ?? selectedRow
         guard rows.indices.contains(selected) else { return }
         open(rows[selected].item)
     }
@@ -371,9 +454,21 @@ private final class LauncherResultCell: NSTableCellView {
     required init?(coder: NSCoder) { return nil }
 
     func show(_ result: LauncherSearchResult) {
+        let appearance = LauncherResultAppearance(result)
+        title.stringValue = result.item.name
+        alias.stringValue = appearance.details
+        icon.image = NSImage(systemSymbolName: appearance.symbol, accessibilityDescription: nil)
+    }
+}
+
+@MainActor
+struct LauncherResultAppearance {
+    let symbol: String
+    let details: String
+    let compactDetails: String
+
+    init(_ result: LauncherSearchResult) {
         let item = result.item
-        title.stringValue = item.name
-        let symbol: String
         let kind: String
         let source: String?
         switch item.target {
@@ -397,10 +492,15 @@ private final class LauncherResultCell: NSTableCellView {
             default: "app"
             }
         }
-        var details = [result.groupName, kind]
-        if let source, source != item.name { details.append(source) }
-        alias.stringValue = details.joined(separator: " · ")
-        icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        var labels = [result.groupName, kind]
+        if let source, source != item.name { labels.append(source) }
+        details = labels.joined(separator: " · ")
+        if let source, source != item.name {
+            let compactSource = source.split(separator: "/").suffix(2).joined(separator: "/")
+            compactDetails = [result.groupName, compactSource].joined(separator: " · ")
+        } else {
+            compactDetails = labels.joined(separator: " · ")
+        }
     }
 }
 #endif

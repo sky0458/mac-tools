@@ -256,8 +256,9 @@ final class LauncherHandler: ObservableObject {
 
     private func setLibrary(_ value: LauncherLibrary) {
         guard value != library else { return }
+        let itemsChanged = value.groups != library?.groups
         library = value
-        rebuildSearchIndex()
+        if itemsChanged { rebuildSearchIndex() }
     }
 
     private func rebuildSearchIndex() {

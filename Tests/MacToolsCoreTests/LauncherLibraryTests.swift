@@ -3,6 +3,23 @@ import MacToolsCore
 import Testing
 
 struct LauncherLibraryTests {
+    @Test func opensExistingLibrariesInGridAndPersistsTheChosenLayout() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let repository = LauncherLibraryRepository(file: directory.appendingPathComponent("library.json"))
+        let old = Data(#"{"schemaVersion":1,"groups":[{"id":"saved","name":"预存","items":[]}]}"#.utf8)
+        let legacy = try JSONDecoder().decode(LauncherLibrary.self, from: old)
+        #expect(legacy.layout == .grid)
+        try repository.save(legacy)
+        let store = LauncherLibraryStore(repository: repository)
+
+        let changed = try await store.edit(.setLayout(.list))
+        let reopened = try await LauncherLibraryStore(repository: repository).load()
+        #expect(reopened == changed)
+        #expect(reopened.layout == .list)
+        #expect(reopened.groups == legacy.groups)
+    }
+
     @Test func conflictingShortcutLeavesBothItemsUnchanged() throws {
         var library = LauncherLibrary.initial
         let first = "com.apple.finder"

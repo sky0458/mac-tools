@@ -14,6 +14,10 @@ public struct LauncherGroup: Identifiable, Codable, Equatable, Sendable {
 
 /// An ordered library with stable group and item identifiers.
 public struct LauncherLibrary: Codable, Equatable, Sendable {
+    public enum Layout: String, Codable, CaseIterable, Sendable {
+        case grid, list
+    }
+
     public enum Edit: Sendable {
         case addGroup(id: String, name: String)
         case renameGroup(id: String, name: String)
@@ -28,6 +32,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case reviewScript(id: String, reference: LauncherFileReference, digest: String)
         case reviewSystemAction(id: String, action: LauncherSystemAction)
         case setShortcut(item: String, shortcut: Shortcut?)
+        case setLayout(Layout)
     }
 
     public enum Failure: Error, Equatable {
@@ -49,6 +54,9 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
 
     public let schemaVersion: Int
     public private(set) var groups: [LauncherGroup]
+    private var savedLayout: Layout?
+
+    public var layout: Layout { savedLayout ?? .grid }
 
     public init(groups: [LauncherGroup]) {
         schemaVersion = 1
@@ -182,6 +190,8 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
                 else { throw Failure.shortcutTaken }
             }
             groups[group].items[index].shortcut = shortcut
+        case .setLayout(let layout):
+            if layout != self.layout { savedLayout = layout }
         }
     }
 

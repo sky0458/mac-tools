@@ -86,6 +86,16 @@ struct LauncherSettingsView: View {
             } else if let notice = launcher.notice {
                 Text(notice).foregroundStyle(.secondary)
             }
+            Section("界面") {
+                Picker("结果布局", selection: Binding(
+                    get: { launcher.library?.layout ?? .grid },
+                    set: { launcher.edit(.setLayout($0)) }
+                )) {
+                    Text("网格").tag(LauncherLibrary.Layout.grid)
+                    Text("列表").tag(LauncherLibrary.Layout.list)
+                }
+                .disabled(launcher.working || launcher.library == nil)
+            }
             Section("备份") {
                 Button("管理启动器快照…") { showingSnapshots = true }
             }
