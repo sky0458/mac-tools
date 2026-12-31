@@ -18,6 +18,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     private var lastFocusedEditor: UUID?
     private var lastBackup: URL?
     private weak var activeMenu: NSMenu?
+    private var observingDisplays = false
     private var loading = false
 
     init(notes: NotesHandler) {
@@ -135,6 +136,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         if panel.isVisible || editors.values.contains(where: \.isVisible) {
             lastFocusedEditor = editors.first { $0.value === NSApp.keyWindow }?.key
             session.setPresented(false)
+            updateDisplayObservation()
             activeMenu?.cancelTracking()
             groups.menu?.cancelTracking()
             for editor in editors.values {
@@ -152,6 +154,8 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         NSApp.activate()
         if !session.isPresented {
             session.setPresented(true)
+            repositionPapers()
+            updateDisplayObservation()
             panel.orderFront(nil)
             for id in session.visibleNotes { editors[id]?.orderFront(nil) }
         }
@@ -167,12 +171,14 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     func finishEditorsForQuit() -> Task<Bool, Never>? {
         let pending = editors.values.compactMap { $0.contentViewController as? NoteEditorController }
             .filter(\.needsFlush)
-        guard !pending.isEmpty else { return nil }
+        let placements = notes.finishPlacementWrites()
+        guard !pending.isEmpty || placements != nil else { return nil }
         return Task {
             var saved = true
             for editor in pending {
                 if !(await editor.finishForQuit()) { saved = false }
             }
+            await placements?.value
             return saved
         }
     }
@@ -268,23 +274,50 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     private func showEditor(_ editor: NoteEditorHandler) {
         let id = editor.document.id
         guard session.open(id) else { return }
-        let controller = NoteEditorController(editor: editor)
+        let workspaceID = editor.document.workspaceID
+        let controller = NoteEditorController(editor: editor, placement: notes.placement(for: id))
         controller.onClose = { [weak self] in
             self?.session.close(id)
             self?.editors.removeValue(forKey: id)
+            self?.updateDisplayObservation()
+        }
+        controller.onPlacement = { [weak self] placement in
+            self?.notes.remember(placement, for: id, in: workspaceID)
         }
         let panel = controller.makePanel()
         editors[id] = panel
         let offset = CGFloat((editors.count - 1) % 5) * 18
-        if let window = view.window {
-            panel.setFrameTopLeftPoint(NSPoint(x: window.frame.maxX + 12 + offset, y: window.frame.maxY - offset))
-        } else {
-            panel.center()
-        }
-        if let screen = view.window?.screen ?? NSScreen.main {
-            panel.setFrame(panel.constrainFrameRect(panel.frame, to: screen), display: false)
-        }
+        let topLeft = view.window.map { NSPoint(x: $0.frame.maxX + 12 + offset, y: $0.frame.maxY - offset) }
+        controller.reposition(panel, using: NotesDisplayAdapter.available(), fallbackID: fallbackDisplayID,
+                              initialTopLeft: topLeft)
+        updateDisplayObservation()
         if session.isPresented { controller.show(in: panel) }
+    }
+
+    private var fallbackDisplayID: String? {
+        (view.window?.screen ?? NSScreen.main).map(NotesDisplayAdapter.identifier(for:))
+    }
+
+    private func updateDisplayObservation() {
+        let shouldObserve = session.isPresented && !editors.isEmpty
+        guard shouldObserve != observingDisplays else { return }
+        observingDisplays = shouldObserve
+        if shouldObserve {
+            NotificationCenter.default.addObserver(self, selector: #selector(displayConfigurationChanged),
+                                                   name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        } else {
+            NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        }
+    }
+
+    @objc private func displayConfigurationChanged() { repositionPapers() }
+
+    private func repositionPapers() {
+        let displays = NotesDisplayAdapter.available()
+        let fallback = fallbackDisplayID
+        for panel in editors.values {
+            (panel.contentViewController as? NoteEditorController)?.reposition(panel, using: displays, fallbackID: fallback)
+        }
     }
 
     private func showRows(_ workspace: NotesWorkspace, selected: UUID? = nil, filter: NotesWorkspace.Scope? = nil) {

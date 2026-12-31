@@ -13,13 +13,17 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     private let reveal = NSButton()
     private var closing = false
     private var paper: NotesWorkspace.Paper
+    private var placement: NoteWindowPlacement?
+    private var placing = false
     var onClose: (() -> Void)?
+    var onPlacement: ((NoteWindowPlacement) -> Void)?
 
     var needsFlush: Bool { editor.needsFlush || text.hasMarkedText() }
 
-    init(editor: NoteEditorHandler) {
+    init(editor: NoteEditorHandler, placement: NoteWindowPlacement? = nil) {
         self.editor = editor
         paper = editor.document.metadata.paper
+        self.placement = placement
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -119,6 +123,28 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         }
     }
 
+    func reposition(_ panel: NSPanel, using displays: [NotesDisplayAdapter.Display], fallbackID: String?,
+                    initialTopLeft: NSPoint? = nil) {
+        let preferred = placement.flatMap { saved in displays.first { $0.id == saved.displayID } }
+        let fallback = displays.first { $0.id == fallbackID } ?? displays.first
+        guard let display = preferred ?? fallback else { return }
+        var initial = panel.frame
+        if let initialTopLeft {
+            initial.origin = NSPoint(x: initialTopLeft.x, y: initialTopLeft.y - initial.height)
+        }
+        let suggested = placement ?? NoteWindowPlacement(displayID: display.id, frame: initial,
+                                                        visibleBounds: display.visibleBounds)
+        let fitted = suggested.frame(in: display.visibleBounds, minimumSize: panel.minSize)
+        if panel.frame != fitted {
+            placing = true
+            panel.setFrame(fitted, display: panel.isVisible)
+            placing = false
+        }
+        if placement == nil {
+            updatePlacement(NoteWindowPlacement(displayID: display.id, frame: panel.frame, visibleBounds: display.visibleBounds))
+        }
+    }
+
     func show(in panel: NSPanel) {
         _ = view
         panel.makeKeyAndOrderFront(nil)
@@ -145,6 +171,29 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     }
 
     func windowWillClose(_ notification: Notification) { onClose?() }
+
+    func windowDidMove(_ notification: Notification) {
+        guard !placing, NSEvent.pressedMouseButtons != 0, let window = notification.object as? NSWindow else { return }
+        recordPlacement(window)
+    }
+
+    func windowDidEndLiveResize(_ notification: Notification) {
+        if !placing, let window = notification.object as? NSWindow { recordPlacement(window) }
+    }
+
+    private func recordPlacement(_ window: NSWindow) {
+        let middle = NSPoint(x: window.frame.midX, y: window.frame.midY)
+        let display = window.screen ?? NSScreen.screens.first { $0.frame.contains(middle) }
+        guard let display else { return }
+        updatePlacement(NoteWindowPlacement(displayID: NotesDisplayAdapter.identifier(for: display), frame: window.frame,
+                                            visibleBounds: display.visibleFrame))
+    }
+
+    private func updatePlacement(_ next: NoteWindowPlacement) {
+        guard next.isValid, next != placement else { return }
+        placement = next
+        onPlacement?(next)
+    }
 
     func finishForQuit() async -> Bool {
         let safe = await pauseEditingAndSave()

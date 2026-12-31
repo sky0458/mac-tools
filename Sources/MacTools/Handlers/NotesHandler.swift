@@ -13,6 +13,10 @@ final class NotesHandler {
 
     private let workspaces: NotesWorkspaces
     private var store: NotesWorkspaceStore?
+    private var notePlacements: [UUID: NoteWindowPlacement] = [:]
+    private var pendingPlacements: [UUID: [UUID: NoteWindowPlacement]] = [:]
+    private var placementTimer: Task<Void, Never>?
+    private var placementWrite: Task<Void, Never>?
     private(set) var workspace: NotesWorkspace?
     private(set) var reference: NotesWorkspaces.Reference?
 
@@ -33,6 +37,7 @@ final class NotesHandler {
     }
 
     func select(_ choice: WorkspaceChoice) async throws -> NotesWorkspace {
+        if let saving = finishPlacementWrites() { await saving.value }
         let destination = await Task.detached { () -> NotesWorkspaces.Destination in
             switch choice {
             case .builtIn:
@@ -46,10 +51,69 @@ final class NotesHandler {
             }
         }.value
         let opened = try await workspaces.choose(destination)
+        let existing = (try? await workspaces.placements(in: opened.workspace.id)) ?? [:]
+        notePlacements = existing.merging(pendingPlacements[opened.workspace.id] ?? [:]) { _, pending in pending }
         workspace = opened.workspace
         store = opened.store
         reference = opened.reference
         return opened.workspace
+    }
+
+    func placement(for id: UUID) -> NoteWindowPlacement? { notePlacements[id] }
+
+    func remember(_ placement: NoteWindowPlacement, for id: UUID, in workspaceID: UUID) {
+        guard placement.isValid else { return }
+        if workspace?.id == workspaceID {
+            guard notePlacements[id] != placement else { return }
+            notePlacements[id] = placement
+        }
+        pendingPlacements[workspaceID, default: [:]][id] = placement
+        schedulePlacementWrite()
+    }
+
+    func finishPlacementWrites() -> Task<Void, Never>? {
+        placementTimer?.cancel()
+        placementTimer = nil
+        guard let current = placementWrite else { return writePlacements() }
+        return Task { [weak self] in
+            await current.value
+            guard let self else { return }
+            self.placementTimer?.cancel()
+            self.placementTimer = nil
+            await self.writePlacements()?.value
+        }
+    }
+
+    private func schedulePlacementWrite() {
+        guard !pendingPlacements.isEmpty, placementTimer == nil, placementWrite == nil else { return }
+        placementTimer = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(350))
+            } catch {
+                return
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.placementTimer = nil
+            _ = self.writePlacements()
+        }
+    }
+
+    private func writePlacements() -> Task<Void, Never>? {
+        guard !pendingPlacements.isEmpty, placementWrite == nil else { return nil }
+        let changes = pendingPlacements
+        pendingPlacements.removeAll(keepingCapacity: true)
+        placementWrite = Task { [weak self, workspaces] in
+            do {
+                try await workspaces.savePlacements(changes)
+                self?.placementWrite = nil
+                self?.schedulePlacementWrite()
+            } catch {
+                guard let self else { return }
+                self.placementWrite = nil
+                self.pendingPlacements.merge(changes) { newer, earlier in newer.merging(earlier) { current, _ in current } }
+            }
+        }
+        return placementWrite
     }
 
     func create(group: UUID? = nil) async throws -> NoteEditorHandler {

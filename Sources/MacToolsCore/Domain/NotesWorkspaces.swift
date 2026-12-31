@@ -31,6 +31,16 @@ public actor NotesWorkspaces {
         return try preferences(at: base).read()
     }
 
+    public func placements(in workspaceID: UUID) throws -> [UUID: NoteWindowPlacement] {
+        guard let base else { throw NotesWorkspaceRepository.Failure.unavailable }
+        return try preferences(at: base).placements(in: workspaceID)
+    }
+
+    public func savePlacements(_ changes: [UUID: [UUID: NoteWindowPlacement]]) throws {
+        guard let base else { throw NotesWorkspaceRepository.Failure.unavailable }
+        try preferences(at: base).savePlacements(changes)
+    }
+
     public func choose(_ destination: Destination) async throws -> Opened {
         guard let base else { throw NotesWorkspaceRepository.Failure.unavailable }
         guard !choosing else { throw NotesWorkspace.Failure.workspaceChanged }

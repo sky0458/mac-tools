@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import MacToolsCore
 import Testing
 
@@ -324,6 +327,38 @@ struct NotesWorkspaceTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: parent.path).isEmpty)
         #expect(try Data(contentsOf: outside) == outsideBytes)
         #expect(try await store.open(note.id, in: workspace.id).contents.isEmpty)
+    }
+
+    @Test func fitsTheLastPaperPlacementOnAnAvailableSmallerDisplay() {
+        let external = CGRect(x: -1440, y: 24, width: 1440, height: 936)
+        let original = CGRect(x: -400, y: 40, width: 350, height: 300)
+        let placement = NoteWindowPlacement(displayID: "External", frame: original, visibleBounds: external)
+        let minimum = CGSize(width: 290, height: 170)
+        let laptop = CGRect(x: 0, y: 28, width: 800, height: 590)
+
+        #expect(placement.frame(in: laptop, minimumSize: minimum) == CGRect(x: 450, y: 28, width: 350, height: 300))
+        #expect(placement.frame(in: external, minimumSize: minimum) == original)
+    }
+
+    @Test func storesPositionsByWorkspaceWithoutChangingTheWorkspaceChoiceOrBody() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let base = location.base.appendingPathComponent("App")
+        let workspaces = NotesWorkspaces(base: base)
+        let external = location.base.appendingPathComponent("Project", isDirectory: true)
+        try FileManager.default.createDirectory(at: external, withIntermediateDirectories: true)
+        let selected = try await workspaces.choose(.create(external, name: "项目", bookmark: nil))
+        let note = try await selected.store.create(in: selected.workspace.id).document
+        let screen = CGRect(x: 0, y: 25, width: 1440, height: 875)
+        let frame = CGRect(x: 940, y: 200, width: 370, height: 318)
+        let placement = NoteWindowPlacement(displayID: "Primary", frame: frame, visibleBounds: screen)
+
+        try await workspaces.savePlacements([selected.workspace.id: [note.id: placement]])
+        let reopened = NotesWorkspaces(base: base)
+        #expect(try await reopened.placements(in: selected.workspace.id)[note.id] == placement)
+        #expect(try await reopened.placements(in: UUID()).isEmpty)
+        #expect(try await reopened.preferred()?.id == selected.workspace.id)
+        #expect(try await selected.store.open(note.id, in: selected.workspace.id).contents.isEmpty)
     }
 
     @Test func decodesPortableWorkspaceDefaultsAndKeepsTheNoteMetadata() throws {
