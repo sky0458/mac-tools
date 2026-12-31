@@ -209,7 +209,10 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     }
 
     private var dropGroup: String? {
-        groupPicker.selectedItem?.representedObject as? String ?? handler.library?.groups.first?.id
+        let saved = handler.library?.groups ?? []
+        let selected = groupPicker.selectedItem?.representedObject as? String
+        if let selected, !saved.contains(where: { $0.id == selected }) { return nil }
+        return selected ?? saved.first?.id
     }
 
     private var selectedRow: Int { usingGrid ? gridResults?.selectedRow ?? -1 : table.selectedRow }
@@ -309,7 +312,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         let selected = groupPicker.selectedItem?.representedObject as? String
         groupPicker.removeAllItems()
         groupPicker.addItem(withTitle: "全部分组")
-        for group in handler.library?.groups ?? [] {
+        for group in handler.searchGroups {
             let item = NSMenuItem(title: group.name, action: nil, keyEquivalent: "")
             item.representedObject = group.id
             groupPicker.menu?.addItem(item)

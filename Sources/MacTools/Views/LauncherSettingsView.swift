@@ -111,6 +111,11 @@ struct LauncherSettingsView: View {
                     .disabled(launcher.working || launcher.library == nil)
                 Toggle("打开项目后收起", isOn: panelOptions.closesAfterOpen)
                     .disabled(launcher.working || launcher.library == nil)
+                Toggle("同时搜索已安装应用", isOn: Binding(
+                    get: { launcher.library?.includesInstalledApplications ?? false },
+                    set: { launcher.edit(.setInstalledApplications($0)) }
+                ))
+                .disabled(launcher.working || launcher.library == nil)
             }
             Section("备份") {
                 Button("管理启动器快照…") { showingSnapshots = true }

@@ -87,6 +87,29 @@ struct LauncherSearchIndexTests {
         #expect(library.groups.flatMap(\.items).map(\.id) == ["b", "a", "z"])
     }
 
+    @Test func installedApplicationsAreOptInDeduplicatedAndSearchableAsATransientGroup() throws {
+        var library = LauncherLibrary(groups: [
+            LauncherGroup(id: "custom", name: "工作", items: [
+                LauncherItem(id: "saved", name: "我的浏览器", target: .application(bundleIdentifier: "example.browser")),
+            ]),
+        ])
+        let discovered = [
+            LauncherItem(id: "installed:browser", name: "Browser", target: .application(bundleIdentifier: "example.Browser")),
+            LauncherItem(id: "installed:music", name: "音乐", target: .application(bundleIdentifier: "example.music")),
+            LauncherItem(id: "installed:duplicate", name: "音乐副本", target: .application(bundleIdentifier: "example.music")),
+        ]
+        #expect(library.includingInstalledApplications(discovered) == library)
+        try library.apply(.setInstalledApplications(true))
+        let snapshot = library.includingInstalledApplications(discovered)
+        let index = try LauncherSearchIndex(library: snapshot)
+
+        #expect(library.groups.map(\.id) == ["custom"])
+        #expect(index.search("", group: LauncherLibrary.applicationDirectoryGroupID).map(\.id) == ["installed:music"])
+        #expect(index.search("yy").first?.groupName == "应用目录")
+        try library.apply(.setInstalledApplications(false))
+        #expect(library.includingInstalledApplications(discovered) == library)
+    }
+
     @Test func findsTheExpectedItemInOneHundredQueriesAgainstOneThousandEntries() throws {
         let names = ["重庆", "微信", "Visual Studio Code", "QQ 音乐", "开发前端"]
         let terms = ["chongqing", "wx", "vsc", "qqyy", "前端"]

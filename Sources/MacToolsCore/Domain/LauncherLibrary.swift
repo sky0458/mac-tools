@@ -41,6 +41,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case setSort(Sort)
         case setPanelOptions(LauncherPanelOptions)
         case recordOpens([String: Int])
+        case setInstalledApplications(Bool)
     }
 
     public enum Failure: Error, Equatable {
@@ -66,10 +67,13 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
     private var savedLayout: Layout?
     private var savedSort: Sort?
     private var savedPanelOptions: LauncherPanelOptions?
+    private var installedApplicationsPreference: Bool?
 
     public var layout: Layout { savedLayout ?? .grid }
     public var sort: Sort { savedSort ?? .libraryOrder }
     public var panelOptions: LauncherPanelOptions { savedPanelOptions ?? LauncherPanelOptions() }
+    public var includesInstalledApplications: Bool { installedApplicationsPreference == true }
+    public static let applicationDirectoryGroupID = "application-directory"
 
     public init(groups: [LauncherGroup]) {
         schemaVersion = 1
@@ -112,6 +116,28 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
 
     public var shortcutItems: [LauncherItem] {
         groups.flatMap(\.items).filter { $0.shortcut != nil }
+    }
+
+    /// Adds a transient group to the search snapshot without changing the saved library.
+    public func includingInstalledApplications(_ applications: [LauncherItem]) -> LauncherLibrary {
+        guard includesInstalledApplications, !applications.isEmpty,
+              !groups.contains(where: { $0.id == Self.applicationDirectoryGroupID }) else { return self }
+        let savedItems = groups.flatMap(\.items)
+        var knownBundles = Set(savedItems.compactMap { item -> String? in
+            guard case .application(let identifier, _) = item.target else { return nil }
+            return identifier.lowercased()
+        })
+        var ids = Set(savedItems.map(\.id))
+        let discovered = applications.filter { item in
+            guard case .application(let identifier, _) = item.target, Self.validItem(item),
+                  !ids.contains(item.id), knownBundles.insert(identifier.lowercased()).inserted else { return false }
+            ids.insert(item.id)
+            return true
+        }
+        guard !discovered.isEmpty else { return self }
+        var expanded = self
+        expanded.groups.append(LauncherGroup(id: Self.applicationDirectoryGroupID, name: "应用目录", items: discovered))
+        return expanded
     }
 
     /// Looks up a launch target by its stable identity, independently of the current search.
@@ -221,6 +247,8 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
             if sort != self.sort { savedSort = sort }
         case .setPanelOptions(let options):
             if options != panelOptions { savedPanelOptions = options }
+        case .setInstalledApplications(let include):
+            installedApplicationsPreference = include ? true : nil
         case .recordOpens(let counts):
             guard counts.values.allSatisfy({ $0 > 0 }) else { throw Failure.invalidUsageCount }
             for group in groups.indices {

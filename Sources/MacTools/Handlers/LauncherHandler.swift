@@ -41,13 +41,18 @@ final class LauncherHandler: ObservableObject {
     private var knownShortcutIDs: Set<String> = []
     private var shortcutStartup: Task<Void, Never>?
     private var searchVisible = false
+    private var searchLibrary: LauncherLibrary?
     private var searchIndex: LauncherSearchIndex?
     private var searchWork: Task<Void, Never>?
+    private var directoryMonitor: LauncherApplicationDirectoryMonitor?
+    private var directoryWork: Task<Void, Never>?
+    private var directoryItems: [LauncherItem] = []
     private var pendingOpens: [String: Int] = [:]
     private var usageTimer: Task<Void, Never>?
     private var usageWrite: Task<Void, Never>?
 
     var indexing: Bool { searchWork != nil }
+    var searchGroups: [LauncherGroup] { searchLibrary?.groups ?? library?.groups ?? [] }
 
     init(store: LauncherLibraryStore, shortcuts: GlobalShortcutAdapter) {
         self.store = store
@@ -246,32 +251,39 @@ final class LauncherHandler: ObservableObject {
         guard searchVisible != visible else { return }
         searchVisible = visible
         if visible {
+            configureApplicationDirectory()
             rebuildSearchIndex()
         } else {
             searchWork?.cancel()
             searchWork = nil
             searchIndex = nil
+            searchLibrary = nil
+            stopApplicationDirectory()
         }
     }
 
     func search(_ query: String, group: String? = nil) -> [LauncherSearchResult] {
         if !indexing, let searchIndex { return searchIndex.search(query, group: group) }
-        return library?.directSearchResults(query, group: group) ?? []
+        return (searchLibrary ?? library)?.directSearchResults(query, group: group) ?? []
     }
 
     private func setLibrary(_ value: LauncherLibrary, refreshIndex: Bool = true) {
         guard value != library else { return }
         let itemsChanged = refreshIndex && (value.groups != library?.groups || value.sort != library?.sort)
+        let directoryChanged = value.includesInstalledApplications != library?.includesInstalledApplications
         library = value
-        if itemsChanged { rebuildSearchIndex() }
+        if directoryChanged { configureApplicationDirectory() }
+        if itemsChanged || directoryChanged { rebuildSearchIndex() }
     }
 
     private func rebuildSearchIndex() {
         guard searchVisible, let library else { return }
+        let snapshot = library.includingInstalledApplications(directoryItems)
+        searchLibrary = snapshot
         searchWork?.cancel()
         let previous = searchIndex
         let worker = Task.detached(priority: .userInitiated) {
-            try LauncherSearchIndex(library: library, reusing: previous)
+            try LauncherSearchIndex(library: snapshot, reusing: previous)
         }
         searchWork = Task { [weak self] in
             let next = await withTaskCancellationHandler {
@@ -286,6 +298,51 @@ final class LauncherHandler: ObservableObject {
         }
     }
 
+    private func configureApplicationDirectory() {
+        guard searchVisible, library?.includesInstalledApplications == true else {
+            stopApplicationDirectory()
+            return
+        }
+        if directoryMonitor == nil {
+            let monitor = LauncherApplicationDirectoryMonitor()
+            monitor.start { [weak self] in self?.refreshApplicationDirectory() }
+            directoryMonitor = monitor
+            refreshApplicationDirectory()
+        }
+    }
+
+    private func stopApplicationDirectory() {
+        directoryMonitor?.stop()
+        directoryMonitor = nil
+        directoryWork?.cancel()
+        directoryWork = nil
+        directoryItems.removeAll()
+    }
+
+    private func refreshApplicationDirectory() {
+        guard searchVisible, library?.includesInstalledApplications == true else { return }
+        directoryWork?.cancel()
+        let scan = Task.detached(priority: .utility) {
+            try await Task.sleep(for: .milliseconds(90))
+            return try LauncherApplicationDirectory.scan()
+        }
+        directoryWork = Task { [weak self] in
+            let applications = await withTaskCancellationHandler {
+                try? await scan.value
+            } onCancel: {
+                scan.cancel()
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.directoryWork = nil
+            self.directoryMonitor?.start { [weak self] in self?.refreshApplicationDirectory() }
+            if let applications, applications != self.directoryItems {
+                self.directoryItems = applications
+                self.rebuildSearchIndex()
+                self.onCatalogChange?()
+            }
+        }
+    }
+
     func open(_ item: LauncherItem, systemConfirmed: Bool = false) async -> OpenResult {
         if case .script(let script) = item.target, script.reviewedDigest == nil { return .scriptNeedsReview }
         if case .system(let action, let reviewed) = item.target {
@@ -294,15 +351,19 @@ final class LauncherHandler: ObservableObject {
         }
         let system = self.system
         let resolved = await Task.detached(priority: .userInitiated) { system.resolve(item.target) }.value
-        guard !Task.isCancelled, library?.item(id: item.id)?.target == item.target else {
+        let saved = library?.item(id: item.id)
+        let current = saved ?? searchLibrary?.item(id: item.id)
+        guard !Task.isCancelled, current?.target == item.target else {
             return .unavailable
         }
         if let resolved, await system.open(resolved.destination) {
             unavailableItems.remove(item.id)
-            if let target = resolved.refreshedTarget { edit(.rebindItem(id: item.id, target: target)) }
-            let pending = pendingOpens[item.id, default: 0]
-            if pending < Int.max { pendingOpens[item.id] = pending + 1 }
-            scheduleUsageWrite()
+            if saved != nil {
+                if let target = resolved.refreshedTarget { edit(.rebindItem(id: item.id, target: target)) }
+                let pending = pendingOpens[item.id, default: 0]
+                if pending < Int.max { pendingOpens[item.id] = pending + 1 }
+                scheduleUsageWrite()
+            }
             return .opened
         }
         unavailableItems.insert(item.id)

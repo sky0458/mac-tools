@@ -97,6 +97,7 @@ struct LauncherSnapshotsSheet: View {
                 }
                 if preview.changesSort { Text("排序切换为「\(preview.restoredSort.title)」。") }
                 if preview.changesPanelOptions { Text("应用快照中的面板位置和显隐设置。") }
+                if preview.changesApplicationDirectory { Text("应用快照中的应用目录搜索设置。") }
                 Text("恢复前会保存当前项目库。")
             } else {
                 Text("此快照与当前项目库一致。")
