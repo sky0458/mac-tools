@@ -52,7 +52,8 @@ extension VerticalScrollSettings {
         if updatedRule == ScrollApplicationRule() {
             rules.removeValue(forKey: bundleIdentifier)
         } else {
-            guard rules[bundleIdentifier] != nil || rules.count < 16 else { return false }
+            let savedSources = Set(rules.keys).union((applicationVariants ?? [:]).keys)
+            guard savedSources.contains(bundleIdentifier) || savedSources.count < 16 else { return false }
             rules[bundleIdentifier] = updatedRule
         }
         applications = rules.isEmpty ? nil : rules

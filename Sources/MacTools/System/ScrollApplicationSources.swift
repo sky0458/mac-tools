@@ -24,6 +24,7 @@ final class ScrollApplicationSources: @unchecked Sendable {
         var readyAt: UInt64 = 0
         var lastAttempt: UInt64 = 0
         var rule: ScrollApplicationRule?
+        var variants: ScrollSourceVariants<ScrollApplicationRule>?
         var verticalGesture = ScrollGesture()
         var horizontalGesture = ScrollGesture()
     }
@@ -33,11 +34,13 @@ final class ScrollApplicationSources: @unchecked Sendable {
     private let resolver = DispatchSource.makeUserDataAddSource(queue: .main)
     private var slots = Array(repeating: Slot(), count: 16)
     private var rules: [String: ScrollApplicationRule]
+    private var variants: [String: ScrollSourceVariants<ScrollApplicationRule>]
     private var nextTicket: UInt64 = 0
     private var lastEnqueue: UInt64 = 0
 
-    init(rules: [String: ScrollApplicationRule], resolved: @escaping @MainActor @Sendable ([Observation]) -> Void) {
-        self.rules = rules
+    init(settings: VerticalScrollSettings, resolved: @escaping @MainActor @Sendable ([Observation]) -> Void) {
+        rules = settings.applications ?? [:]
+        variants = settings.applicationVariants ?? [:]
         self.resolved = resolved
         resolver.setEventHandler { [weak self] in
             MainActor.assumeIsolated { self?.resolvePending() }
@@ -50,23 +53,25 @@ final class ScrollApplicationSources: @unchecked Sendable {
         for slot in slots { slot.monitor?.cancel() }
     }
 
-    func update(_ rules: [String: ScrollApplicationRule]) {
+    func update(_ settings: VerticalScrollSettings) {
         lock.withLock {
-            self.rules = rules
+            rules = settings.applications ?? [:]
+            variants = settings.applicationVariants ?? [:]
             for index in slots.indices {
                 if let id = slots[index].observation?.bundleIdentifier {
                     slots[index].rule = rules[id]
+                    slots[index].variants = variants[id]
                 }
             }
         }
     }
 
-    func adjustment(pid: Int32, timestamp: UInt64, phase: ScrollGesture.Phase) -> Adjustment? {
+    func adjustment(pid: Int32, timestamp: UInt64, phase: ScrollGesture.Phase, continuous: Bool) -> Adjustment? {
         guard pid > 0, timestamp != 0, lock.try() else { return nil }
         defer { lock.unlock() }
         guard let index = slotIndex(for: pid, timestamp: timestamp) else { return nil }
         let ready = slots[index].observation != nil && timestamp >= slots[index].readyAt
-        let rule = ready ? slots[index].rule : nil
+        let rule = ready ? slots[index].variants?[continuous] ?? slots[index].rule : nil
         let verticalReverse = slots[index].verticalGesture.shouldReverse(
             phase: phase, proposed: rule?.vertical.reverses == true
         )
@@ -77,10 +82,10 @@ final class ScrollApplicationSources: @unchecked Sendable {
         return Adjustment(verticalReverse: verticalReverse, horizontalReverse: horizontalReverse, step: rule?.step)
     }
 
-    func name(of pid: Int32, timestamp: UInt64) -> String? {
+    func name(of pid: Int32, timestamp: UInt64, continuous: Bool) -> String? {
         lock.withLock {
             guard let slot = slots.first(where: { $0.pid == pid && timestamp >= $0.readyAt }) else { return nil }
-            return slot.rule?.alias ?? slot.observation?.name
+            return slot.variants?[continuous]?.alias ?? slot.rule?.alias ?? slot.observation?.name
         }
     }
 
@@ -143,6 +148,7 @@ final class ScrollApplicationSources: @unchecked Sendable {
                 slots[index].readyAt = DispatchTime.now().uptimeNanoseconds
                 slots[index].monitor = monitor
                 slots[index].rule = rules[bundleIdentifier]
+                slots[index].variants = variants[bundleIdentifier]
                 slots[index].pending = false
                 return true
             }

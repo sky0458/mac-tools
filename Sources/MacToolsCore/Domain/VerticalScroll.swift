@@ -28,6 +28,8 @@ public struct VerticalScrollSettings: Codable, Equatable, Sendable {
     public var trackpadStep: DiscreteScrollStep?
     public var applications: [String: ScrollApplicationRule]?
     public var devices: [String: ScrollDeviceRule]?
+    public var deviceVariants: [String: ScrollSourceVariants<ScrollDeviceRule>]?
+    public var applicationVariants: [String: ScrollSourceVariants<ScrollApplicationRule>]?
 
     /// Uses the legacy three-line wheel step when the user has not chosen a value.
     public var effectiveMouseStep: DiscreteScrollStep {
@@ -48,7 +50,9 @@ public struct VerticalScrollSettings: Codable, Equatable, Sendable {
         mouseStep: DiscreteScrollStep? = nil,
         trackpadStep: DiscreteScrollStep? = nil,
         applications: [String: ScrollApplicationRule]? = nil,
-        devices: [String: ScrollDeviceRule]? = nil
+        devices: [String: ScrollDeviceRule]? = nil,
+        deviceVariants: [String: ScrollSourceVariants<ScrollDeviceRule>]? = nil,
+        applicationVariants: [String: ScrollSourceVariants<ScrollApplicationRule>]? = nil
     ) {
         self.enabled = enabled
         self.mouse = mouse
@@ -59,6 +63,26 @@ public struct VerticalScrollSettings: Codable, Equatable, Sendable {
         self.trackpadStep = trackpadStep
         self.applications = applications
         self.devices = devices
+        self.deviceVariants = deviceVariants
+        self.applicationVariants = applicationVariants
+    }
+}
+
+/// Separate settings for a source's wheel ticks and smooth gestures.
+public struct ScrollSourceVariants<Rule: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
+    public var discrete: Rule?
+    public var continuous: Rule?
+
+    public init(discrete: Rule? = nil, continuous: Rule? = nil) {
+        self.discrete = discrete
+        self.continuous = continuous
+    }
+
+    public subscript(continuous: Bool) -> Rule? {
+        get { continuous ? self.continuous : discrete }
+        set {
+            if continuous { self.continuous = newValue } else { discrete = newValue }
+        }
     }
 }
 

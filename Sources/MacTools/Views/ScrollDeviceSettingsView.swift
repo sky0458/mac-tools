@@ -12,9 +12,10 @@ struct ScrollDeviceSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(sources) { source in
-                ScrollDeviceRuleRow(
-                    source: source, saved: scroll.settings.devices?[source.id] ?? ScrollDeviceRule()
-                ) { rule in
+                ScrollDeviceRuleRow(source: source, saved: scroll.settings.devices?[source.id] ?? ScrollDeviceRule(),
+                                    imported: scroll.settings.deviceVariants?[source.id], clearImport: {
+                    scroll.clearImportedDeviceRule(for: source.id)
+                }) { rule in
                     scroll.setDeviceRule(rule, for: source.id)
                 }
             }
@@ -32,8 +33,11 @@ struct ScrollDeviceSettingsView: View {
     private var sources: [VerticalScrollHandler.DeviceSource] {
         var sources = scroll.deviceSources
         let observed = Set(sources.map(\.id))
-        for id in (scroll.settings.devices ?? [:]).keys.sorted() where !observed.contains(id) {
-            let name = scroll.settings.devices?[id]?.reportedName ?? "已保存设备"
+        let saved = Set((scroll.settings.devices ?? [:]).keys).union((scroll.settings.deviceVariants ?? [:]).keys)
+        for id in saved.sorted() where !observed.contains(id) {
+            let imported = scroll.settings.deviceVariants?[id]
+            let name = scroll.settings.devices?[id]?.reportedName ?? imported?.discrete?.reportedName
+                ?? imported?.continuous?.reportedName ?? "已保存设备"
             sources.append(.init(id: id, name: name, kind: nil, active: false))
         }
         return sources
@@ -43,16 +47,22 @@ struct ScrollDeviceSettingsView: View {
 private struct ScrollDeviceRuleRow: View {
     let source: VerticalScrollHandler.DeviceSource
     let saved: ScrollDeviceRule
+    let imported: ScrollSourceVariants<ScrollDeviceRule>?
+    let clearImport: () -> Void
     let save: (ScrollDeviceRule) -> Void
     @State private var draft: ScrollDeviceRule
 
     init(
         source: VerticalScrollHandler.DeviceSource,
         saved: ScrollDeviceRule,
+        imported: ScrollSourceVariants<ScrollDeviceRule>?,
+        clearImport: @escaping () -> Void,
         save: @escaping (ScrollDeviceRule) -> Void
     ) {
         self.source = source
         self.saved = saved
+        self.imported = imported
+        self.clearImport = clearImport
         self.save = save
         _draft = State(initialValue: saved)
     }
@@ -60,6 +70,10 @@ private struct ScrollDeviceRuleRow: View {
     var body: some View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 10) {
+                if let imported {
+                    ScrollImportedRuleNotice(continuous: imported.continuous != nil, discrete: imported.discrete != nil,
+                                             clear: clearImport)
+                }
                 TextField("显示名称", text: Binding(
                     get: { draft.alias ?? "" },
                     set: { draft.alias = $0.isEmpty ? nil : $0 }
@@ -109,7 +123,8 @@ private struct ScrollDeviceRuleRow: View {
             }
             .padding(.vertical, 8)
         } label: {
-            LabeledContent(saved.alias ?? source.name, value: statusText)
+            LabeledContent(imported?.discrete?.alias ?? imported?.continuous?.alias ?? saved.alias ?? source.name,
+                           value: statusText)
                 .help(source.name)
         }
         .onChange(of: saved) { _, latest in draft = latest }

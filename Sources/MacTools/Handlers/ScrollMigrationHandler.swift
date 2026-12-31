@@ -37,7 +37,10 @@ final class ScrollMigrationHandler: ObservableObject {
         feedback = nil
         let worker = Task.detached(priority: .userInitiated) {
             let bytes = try MigrationSourceAdapter.file(url, limit: ScrollMigrationPreview.maximumBytes)
-            return try Source(preview: ScrollMigrationPreview.inspect(bytes), id: MigrationSourceAdapter.fingerprint(bytes))
+            let preview = try ScrollMigrationPreview.inspect(bytes) { serial in
+                MigrationSourceAdapter.fingerprint(Data(serial.utf8))
+            }
+            return Source(preview: preview, id: MigrationSourceAdapter.fingerprint(bytes))
         }
         Task { [weak self] in
             guard let self else { return }
@@ -95,7 +98,7 @@ final class ScrollMigrationHandler: ObservableObject {
 
     private static func message(for error: any Error) -> String {
         switch error {
-        case ScrollMigrationPreview.Failure.unsupportedPreferences: "请选择包含 Scroll Reverser 1.x 规则的偏好副本。"
+        case ScrollMigrationPreview.Failure.unsupportedPreferences: "请选择包含 Scroll Reverser 规则的偏好副本。"
         case ScrollMigrationPreview.Failure.invalidPreferences: "无法解析这个偏好文件。"
         case ScrollMigrationPreview.Failure.sizeLimit, BoundedFileReader.Failure.sizeLimit: "偏好文件超过 2 MiB。"
         case ScrollMigrationStore.Failure.stateChanged: "滚动设置已变更。请核对当前设置后重试。"

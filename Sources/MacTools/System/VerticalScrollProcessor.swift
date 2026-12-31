@@ -17,6 +17,7 @@ final class VerticalScrollProcessor: @unchecked Sendable {
         var kind: HIDScrollKind?
         var observation: DeviceObservation?
         var rule: ScrollDeviceRule?
+        var variants: ScrollSourceVariants<ScrollDeviceRule>?
         var verticalGesture = ScrollGesture()
         var horizontalGesture = ScrollGesture()
     }
@@ -54,7 +55,7 @@ final class VerticalScrollProcessor: @unchecked Sendable {
         devicesChanged: @escaping @MainActor @Sendable ([DeviceObservation]) -> Void
     ) {
         self.settings = settings
-        applications = ScrollApplicationSources(rules: settings.applications ?? [:], resolved: applicationsChanged)
+        applications = ScrollApplicationSources(settings: settings, resolved: applicationsChanged)
         self.devicesChanged = devicesChanged
         let queue = DispatchQueue(label: "MacTools Scroll Device Resolver", qos: .utility)
         resolver = DispatchSource.makeUserDataOrSource(queue: queue)
@@ -78,9 +79,12 @@ final class VerticalScrollProcessor: @unchecked Sendable {
         lock.withLock {
             self.settings = settings
             for index in slots.indices {
-                if let key = slots[index].observation?.identifier { slots[index].rule = settings.devices?[key] }
+                if let key = slots[index].observation?.identifier {
+                    slots[index].rule = settings.devices?[key]
+                    slots[index].variants = settings.deviceVariants?[key]
+                }
             }
-            applications.update(settings.applications ?? [:])
+            applications.update(settings)
         }
     }
 
@@ -92,7 +96,7 @@ final class VerticalScrollProcessor: @unchecked Sendable {
         let phase = continuous ? gesturePhase(event, momentum: momentum) : .discrete
         let deviceEvent: Void? = reader.withEvent(event) { hid in
             guard hid.sender != 0, let index = deviceSlot(for: hid.sender, timestamp: event.timestamp) else { return }
-            let rule = slots[index].rule
+            let rule = slots[index].variants?[continuous] ?? slots[index].rule
             let vertical: ScrollDirection
             let horizontal: ScrollDirection
             let step: DiscreteScrollStep?
@@ -134,7 +138,7 @@ final class VerticalScrollProcessor: @unchecked Sendable {
         // A backing event with an unverified sender remains a device event.
         guard deviceEvent == nil, reader.senderAvailable,
               let pid = Int32(exactly: event.getIntegerValueField(.eventSourceUnixProcessID)),
-              let adjustment = applications.adjustment(pid: pid, timestamp: event.timestamp, phase: phase)
+              let adjustment = applications.adjustment(pid: pid, timestamp: event.timestamp, phase: phase, continuous: continuous)
         else { return }
         rewrite(.vertical, in: event, hid: nil, reverse: adjustment.verticalReverse,
                 step: adjustment.step, continuous: continuous)
@@ -144,10 +148,14 @@ final class VerticalScrollProcessor: @unchecked Sendable {
 
     func sourceName(of event: CGEvent) -> String? {
         guard reader.senderAvailable else { return nil }
+        let precise = event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
+            || event.getIntegerValueField(.scrollWheelEventMomentumPhase) != 0
         if let name = reader.withEvent(event, { hid in
             lock.withLock {
                 let slot = slots.first { $0.sender != 0 && $0.sender == hid.sender }
-                if let observation = slot?.observation { return slot?.rule?.alias ?? observation.name }
+                if let observation = slot?.observation {
+                    return slot?.variants?[precise]?.alias ?? slot?.rule?.alias ?? observation.name
+                }
                 return switch slot?.kind {
                 case .mouse: "鼠标"
                 case .trackpad: "触控板"
@@ -156,7 +164,7 @@ final class VerticalScrollProcessor: @unchecked Sendable {
             }
         }) { return name }
         guard let pid = Int32(exactly: event.getIntegerValueField(.eventSourceUnixProcessID)) else { return nil }
-        return applications.name(of: pid, timestamp: event.timestamp)
+        return applications.name(of: pid, timestamp: event.timestamp, continuous: precise)
     }
 
     private func rewrite(
@@ -219,7 +227,10 @@ final class VerticalScrollProcessor: @unchecked Sendable {
                 if let index = slots.firstIndex(where: { $0.sender == id }) {
                     slots[index].kind = device?.kind ?? .unknown
                     slots[index].observation = observation
-                    if let observation { slots[index].rule = settings.devices?[observation.identifier] }
+                    if let observation {
+                        slots[index].rule = settings.devices?[observation.identifier]
+                        slots[index].variants = settings.deviceVariants?[observation.identifier]
+                    }
                 }
             }
         }

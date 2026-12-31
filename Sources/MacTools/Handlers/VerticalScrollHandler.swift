@@ -118,6 +118,20 @@ final class VerticalScrollHandler: ObservableObject {
         update { $0.devices = updated.devices }
     }
 
+    func clearImportedApplicationRule(for identifier: String) {
+        update { settings in
+            settings.applicationVariants?[identifier] = nil
+            if settings.applicationVariants?.isEmpty == true { settings.applicationVariants = nil }
+        }
+    }
+
+    func clearImportedDeviceRule(for identifier: String) {
+        update { settings in
+            settings.deviceVariants?[identifier] = nil
+            if settings.deviceVariants?.isEmpty == true { settings.deviceVariants = nil }
+        }
+    }
+
     func refreshDeviceSources() { processor?.recheckDevices() }
 
     func sourceName(of event: CGEvent) -> String? { processor?.sourceName(of: event) }

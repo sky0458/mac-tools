@@ -121,7 +121,8 @@ extension VerticalScrollSettings {
            updatedRule.step == nil, updatedRule.alias == nil {
             rules.removeValue(forKey: deviceKey)
         } else {
-            guard rules[deviceKey] != nil || rules.count < 16 else { return false }
+            let savedSources = Set(rules.keys).union((deviceVariants ?? [:]).keys)
+            guard savedSources.contains(deviceKey) || savedSources.count < 16 else { return false }
             rules[deviceKey] = updatedRule
         }
         devices = rules.isEmpty ? nil : rules

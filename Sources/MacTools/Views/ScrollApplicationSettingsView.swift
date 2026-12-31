@@ -12,9 +12,10 @@ struct ScrollApplicationSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(sources) { source in
-                ScrollApplicationRuleRow(
-                    source: source, saved: scroll.settings.applications?[source.id] ?? ScrollApplicationRule()
-                ) { rule in
+                ScrollApplicationRuleRow(source: source, saved: scroll.settings.applications?[source.id] ?? ScrollApplicationRule(),
+                                         imported: scroll.settings.applicationVariants?[source.id], clearImport: {
+                    scroll.clearImportedApplicationRule(for: source.id)
+                }) { rule in
                     scroll.setApplicationRule(rule, for: source.id)
                 }
             }
@@ -25,7 +26,8 @@ struct ScrollApplicationSettingsView: View {
     private var sources: [VerticalScrollHandler.ApplicationSource] {
         var sources = scroll.applicationSources
         let observed = Set(sources.map(\.id))
-        for id in (scroll.settings.applications ?? [:]).keys.sorted() where !observed.contains(id) {
+        let saved = Set((scroll.settings.applications ?? [:]).keys).union((scroll.settings.applicationVariants ?? [:]).keys)
+        for id in saved.sorted() where !observed.contains(id) {
             sources.append(.init(id: id, name: id, active: false))
         }
         return sources
@@ -35,16 +37,22 @@ struct ScrollApplicationSettingsView: View {
 private struct ScrollApplicationRuleRow: View {
     let source: VerticalScrollHandler.ApplicationSource
     let saved: ScrollApplicationRule
+    let imported: ScrollSourceVariants<ScrollApplicationRule>?
+    let clearImport: () -> Void
     let save: (ScrollApplicationRule) -> Void
     @State private var draft: ScrollApplicationRule
 
     init(
         source: VerticalScrollHandler.ApplicationSource,
         saved: ScrollApplicationRule,
+        imported: ScrollSourceVariants<ScrollApplicationRule>?,
+        clearImport: @escaping () -> Void,
         save: @escaping (ScrollApplicationRule) -> Void
     ) {
         self.source = source
         self.saved = saved
+        self.imported = imported
+        self.clearImport = clearImport
         self.save = save
         _draft = State(initialValue: saved)
     }
@@ -52,6 +60,10 @@ private struct ScrollApplicationRuleRow: View {
     var body: some View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 10) {
+                if let imported {
+                    ScrollImportedRuleNotice(continuous: imported.continuous != nil, discrete: imported.discrete != nil,
+                                             clear: clearImport)
+                }
                 TextField("显示名称", text: Binding(
                     get: { draft.alias ?? "" },
                     set: { draft.alias = $0.isEmpty ? nil : $0 }
@@ -89,10 +101,27 @@ private struct ScrollApplicationRuleRow: View {
             }
             .padding(.vertical, 8)
         } label: {
-            LabeledContent(saved.alias ?? source.name, value: source.active ? "已识别" : "离线")
+            LabeledContent(imported?.discrete?.alias ?? imported?.continuous?.alias ?? saved.alias ?? source.name,
+                           value: source.active ? "已识别" : "离线")
                 .help(source.name)
         }
         .onChange(of: saved) { _, latest in draft = latest }
+    }
+}
+
+struct ScrollImportedRuleNotice: View {
+    let continuous: Bool
+    let discrete: Bool
+    let clear: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(continuous && discrete ? "来自 Scroll Reverser · 平滑与离散" :
+                    continuous ? "来自 Scroll Reverser · 平滑" : "来自 Scroll Reverser · 离散")
+                .foregroundStyle(.secondary)
+            Button("移除来源的导入规则", action: clear)
+        }
+        .font(.callout)
     }
 }
 #endif
