@@ -160,13 +160,16 @@ final class LauncherHandler: ObservableObject {
         }
     }
 
-    func previewRolanImport(_ groups: [LauncherGroup], batch: String) async throws -> LauncherRolanImportProposal {
-        try await store.previewRolanImport(groups: groups, batchID: batch)
+    func previewRolanImport(
+        _ groups: [LauncherGroup], batch: String, preferences: RolanMigrationPreview.Preferences? = nil
+    ) async throws -> LauncherRolanImportProposal {
+        try await store.previewRolanImport(groups: groups, batchID: batch, preferences: preferences)
     }
 
     func mergeRolanImport(_ proposal: LauncherRolanImportProposal, finish: @escaping (Bool) -> Void) -> Bool {
         run(finish: finish) { store in
-            Update(library: try await store.mergeRolanImport(proposal), notice: "已导入 Rolan 项目。")
+            let notice = proposal.addedItems > 0 || proposal.addedGroups > 0 ? "已导入 Rolan 项目。" : "已应用 Rolan 设置。"
+            return Update(library: try await store.mergeRolanImport(proposal), notice: notice)
         } != nil
     }
 

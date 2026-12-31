@@ -6,7 +6,13 @@ import UniformTypeIdentifiers
 
 struct RolanMigrationSettingsView: View {
     @ObservedObject var migration: RolanMigrationHandler
+    @ObservedObject private var preferences: RolanPreferencesMigrationHandler
     @State private var snapshots = false
+
+    init(migration: RolanMigrationHandler) {
+        self.migration = migration
+        preferences = migration.preferences
+    }
 
     var body: some View {
         Form {
@@ -17,7 +23,7 @@ struct RolanMigrationSettingsView: View {
                         migration.inspect(url)
                     }
                 }
-                .disabled(migration.working)
+                .disabled(migration.working || preferences.working)
                 if migration.working { ProgressView().controlSize(.small) }
                 if let problem = migration.problem { Text(problem).foregroundStyle(.secondary) }
                 if let notice = migration.notice { Text(notice).foregroundStyle(.secondary) }
@@ -36,7 +42,7 @@ struct RolanMigrationSettingsView: View {
                             LabeledContent("需要重新定位", value: "\(proposal.needsLocation) 项")
                         }
                         if proposal.hasChanges {
-                            Button("合并到启动器…", action: confirmImport).disabled(migration.working)
+                            Button("合并到启动器…", action: confirmImport).disabled(migration.working || preferences.working)
                         } else {
                             Text("项目库中已包含可导入的记录。")
                         }
@@ -49,26 +55,10 @@ struct RolanMigrationSettingsView: View {
                         }
                     }
                 }
-                if let preferences = preview.preferences {
-                    Section("来源中的设置") {
-                        if let value = preferences.hideOnClickOutside {
-                            LabeledContent("失焦时收起", value: value ? "开启" : "关闭")
-                        }
-                        if let value = preferences.hideAfterLaunch {
-                            LabeledContent("打开后收起", value: value ? "开启" : "关闭")
-                        }
-                        if let value = preferences.searchApplicationsFolder {
-                            LabeledContent("搜索本机应用", value: value ? "开启" : "关闭")
-                        }
-                        if let shortcut = preferences.shortcut {
-                            switch shortcut {
-                            case .assigned(let key): LabeledContent("呼出快捷键", value: key.description)
-                            case .disabled: LabeledContent("呼出快捷键", value: "关闭")
-                            }
-                        }
-                    }
-                }
+
             }
+            RolanPreferencesMigrationSections(migration: preferences)
+                .disabled(migration.working)
         }
         .formStyle(.grouped)
         .sheet(isPresented: $snapshots) { LauncherSnapshotsSheet(launcher: migration.launcher) }

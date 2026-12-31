@@ -69,6 +69,44 @@ struct LauncherRolanImportTests {
         #expect(!repeated.hasChanges)
     }
 
+    @Test func standalonePanelSettingsHaveTheirOwnBackupAndDoNotAddProjects() async throws {
+        let context = setup()
+        defer { try? FileManager.default.removeItem(at: context.root) }
+        let store = LauncherLibraryStore(repository: context.repository)
+        let initial = try await store.load()
+        let bytes = Data(#"{"layoutAxis":"horizontal","hideAfterLaunch":false,"searchApplicationsFolder":true}"#.utf8)
+        let source = try RolanMigrationPreview.settings(bytes)
+        #expect(source.shortcut == .disabled)
+        let proposal = try await store.previewRolanImport(groups: [], batchID: batchID, preferences: source)
+        #expect(proposal.hasChanges)
+        #expect(proposal.addedItems == 0)
+        let imported = try await store.mergeRolanImport(proposal)
+        #expect(imported.groups == initial.groups)
+        #expect(imported.panelOptions.hidesOnFocusLoss)
+        #expect(!imported.panelOptions.closesAfterOpen)
+        #expect(imported.includesInstalledApplications)
+        let backup = try #require(try await store.snapshots().snapshots.first { $0.kind == .beforeImport })
+        let restore = try await store.previewRestore(id: backup.id)
+        #expect(try await store.restore(restore) == initial)
+    }
+
+    @Test func launcherShortcutImportAndUndoRemainScopedAcrossOtherChanges() async throws {
+        let context = setup()
+        defer { try? FileManager.default.removeItem(at: context.root) }
+        let repository = SettingsRepository(file: context.root.appendingPathComponent("settings.json"))
+        let store = RolanShortcutMigrationStore(settings: repository, journalDirectory: context.root.appendingPathComponent("Migrations"))
+        let proposal = try await store.propose(.disabled, id: batchID)
+        #expect(proposal.before.effectiveShortcut == Shortcut(keyCode: 49, keyLabel: "空格", modifiers: .option))
+        #expect(proposal.after.effectiveShortcut == nil)
+        #expect(try await store.apply(proposal).outcome == .applied)
+        #expect(try await store.apply(proposal).outcome == .alreadyApplied)
+
+        try repository.update { $0.menuBarEnabled = true }
+        let undo = try await store.proposeUndo(batchID)
+        #expect(try await store.undo(undo).outcome == .undone)
+        #expect(try repository.read() == SavedSettings(menuBarEnabled: true))
+    }
+
     private func setup() -> (root: URL, repository: LauncherLibraryRepository) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         return (root, LauncherLibraryRepository(file: root.appendingPathComponent("library.json")))

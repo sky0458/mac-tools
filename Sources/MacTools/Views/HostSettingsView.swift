@@ -22,6 +22,7 @@ struct HostSettingsView: View {
     @ObservedObject var scrollMigration: ScrollMigrationHandler
     @ObservedObject var keySwitchMigration: KeySwitchMigrationHandler
     @ObservedObject var rolanMigration: RolanMigrationHandler
+    @ObservedObject var rolanPreferencesMigration: RolanPreferencesMigrationHandler
 
     var body: some View {
         TabView {
@@ -31,7 +32,7 @@ struct HostSettingsView: View {
                 .disabled(migration.working)
                 .tabItem { Label("菜单栏", systemImage: "menubar.rectangle") }
             shortcutSettings
-                .disabled(migration.working || keySwitchMigration.working)
+                .disabled(migration.working || keySwitchMigration.working || rolanPreferencesMigration.working)
                 .tabItem { Label("快捷键", systemImage: "keyboard") }
             VerticalScrollSettingsView(scroll: scroll)
                 .disabled(scrollMigration.working)

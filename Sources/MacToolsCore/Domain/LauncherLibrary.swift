@@ -386,7 +386,9 @@ public actor LauncherLibraryStore {
                                 id: "manual-\(UUID().uuidString)", in: repository)
     }
 
-    public func previewRolanImport(groups: [LauncherGroup], batchID: String) throws -> LauncherRolanImportProposal {
+    public func previewRolanImport(
+        groups: [LauncherGroup], batchID: String, preferences: RolanMigrationPreview.Preferences? = nil
+    ) throws -> LauncherRolanImportProposal {
         guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
         guard LauncherScript.validDigest(batchID) else { throw LauncherLibrary.Failure.invalidLibrary }
         let lease = try repository.lease()
@@ -395,6 +397,15 @@ public actor LauncherLibraryStore {
         let original = Set(before.groups.flatMap(\.items).map(\.id))
         var after = before
         after.mergeRolanGroups(groups)
+        if let preferences {
+            var options = before.panelOptions
+            options.hidesOnFocusLoss = preferences.hideOnClickOutside ?? options.hidesOnFocusLoss
+            options.closesAfterOpen = preferences.hideAfterLaunch ?? options.closesAfterOpen
+            if options != before.panelOptions { try after.apply(.setPanelOptions(options)) }
+            if let enabled = preferences.searchApplicationsFolder, enabled != before.includesInstalledApplications {
+                try after.apply(.setInstalledApplications(enabled))
+            }
+        }
         try after.validate()
         let added = after.groups.flatMap(\.items).filter { !original.contains($0.id) }
         return LauncherRolanImportProposal(batchID: batchID, before: before, after: after,

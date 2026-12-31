@@ -51,6 +51,21 @@ public struct RolanMigrationPreview: Equatable, Sendable {
     public var itemCount: Int { groups.reduce(0) { $0 + $1.items.count } }
     public var customIconCount: Int { groups.reduce(0) { $0 + $1.items.filter { $0.customIconFile != nil }.count } }
 
+    /// Reads a standalone launcher settings export selected separately from the project library.
+    public static func settings(_ bytes: Data) throws -> Preferences {
+        guard bytes.count <= maximumBytes else { throw Failure.sizeLimit }
+        guard let object = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any] else {
+            throw Failure.invalidDocument
+        }
+        var issues: Set<Issue> = []
+        guard let preferences = readPreferences(object, issues: &issues),
+              preferences.hideOnClickOutside != nil || preferences.hideAfterLaunch != nil
+                || preferences.searchApplicationsFolder != nil || preferences.shortcut != nil else {
+            throw Failure.invalidDocument
+        }
+        return preferences
+    }
+
     public static func json(_ bytes: Data) throws -> Self {
         guard bytes.count <= maximumBytes else { throw Failure.sizeLimit }
         guard let root = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any],
@@ -229,6 +244,8 @@ public struct RolanMigrationPreview: Equatable, Sendable {
             if value is NSNull { preference = .disabled }
             else if let key = shortcut(value) { preference = .assigned(key) }
             else { issues.insert(.invalidMetadata) }
+        } else if ["layoutAxis", "hideAfterLaunch", "searchApplicationsFolder"].allSatisfy({ settings[$0] != nil }) {
+            preference = .disabled
         }
         return Preferences(hideOnClickOutside: pinned ? false : flag(settings["hideOnClickOutside"]),
                            hideAfterLaunch: pinned ? false : flag(settings["hideAfterLaunch"]),

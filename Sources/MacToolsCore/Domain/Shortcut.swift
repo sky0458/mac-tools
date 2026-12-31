@@ -94,11 +94,7 @@ public struct ShortcutPreferences {
         case .settings:
             return settings.settingsShortcut
         case .launcher:
-            return switch settings.launcherShortcut {
-            case .assigned(let shortcut): shortcut
-            case .disabled: nil
-            case nil: Shortcut(keyCode: 49, keyLabel: "空格", modifiers: .option)
-            }
+            return Self.launcherShortcut(from: settings.launcherShortcut)
         case .notes:
             return switch settings.notesShortcut {
             case .assigned(let shortcut): shortcut
@@ -109,6 +105,14 @@ public struct ShortcutPreferences {
             return settings.menuBarShortcuts?[action.rawValue]
         case .keyboardToggle, .keyboardRestore:
             return action.keyboardShortcut(in: settings.keyboardShortcuts)
+        }
+    }
+
+    static func launcherShortcut(from preference: ShortcutPreference?) -> Shortcut? {
+        switch preference {
+        case .assigned(let shortcut): shortcut
+        case .disabled: nil
+        case nil: Shortcut(keyCode: 49, keyLabel: "空格", modifiers: .option)
         }
     }
 

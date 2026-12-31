@@ -18,12 +18,16 @@ final class RolanMigrationHandler: ObservableObject {
     @Published private(set) var problem: String?
     @Published private(set) var notice: String?
     let launcher: LauncherHandler
+    let preferences: RolanPreferencesMigrationHandler
     private var source: Source?
 
-    init(launcher: LauncherHandler) { self.launcher = launcher }
+    init(launcher: LauncherHandler, preferences: RolanPreferencesMigrationHandler) {
+        self.launcher = launcher
+        self.preferences = preferences
+    }
 
     func inspect(_ url: URL) {
-        guard !working else { return }
+        guard !working, !preferences.working else { return }
         working = true
         problem = nil
         notice = nil
@@ -49,6 +53,7 @@ final class RolanMigrationHandler: ObservableObject {
                 self.source = source
                 self.preview = source.preview
                 self.proposal = try await self.launcher.previewRolanImport(source.groups, batch: source.batchID)
+                if let settings = source.preview.preferences { await self.preferences.stage(settings, batch: source.batchID) }
             } catch {
                 self.problem = switch error {
                 case RolanMigrationPreview.Failure.invalidDocument: "无法读取 Rolan 数据或导出 JSON。"
@@ -63,7 +68,7 @@ final class RolanMigrationHandler: ObservableObject {
     }
 
     func apply() {
-        guard !working, let source, let proposal, proposal.hasChanges else { return }
+        guard !working, !preferences.working, let source, let proposal, proposal.hasChanges else { return }
         working = true
         problem = nil
         notice = nil
@@ -79,6 +84,7 @@ final class RolanMigrationHandler: ObservableObject {
                     self.problem = self.launcher.problem ?? "无法验证导入前的快照。"
                 }
                 self.proposal = try? await self.launcher.previewRolanImport(source.groups, batch: source.batchID)
+                if success { await self.preferences.refreshPanelPreview() }
             }
         }
         if !started {
