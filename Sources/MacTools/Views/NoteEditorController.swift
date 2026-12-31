@@ -7,16 +7,19 @@ import UniformTypeIdentifiers
 final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextViewDelegate {
     private let editor: NoteEditorHandler
     private let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 370, height: 290))
+    private let scroll = NSScrollView()
     private let status = NSTextField(labelWithString: "")
     private let export = NSButton()
     private let reveal = NSButton()
     private var closing = false
+    private var paper: NotesWorkspace.Paper
     var onClose: (() -> Void)?
 
     var needsFlush: Bool { editor.needsFlush || text.hasMarkedText() }
 
     init(editor: NoteEditorHandler) {
         self.editor = editor
+        paper = editor.document.metadata.paper
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -46,7 +49,6 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         text.delegate = self
         text.setAccessibilityLabel("Markdown 正文")
 
-        let scroll = NSScrollView()
         scroll.documentView = text
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
@@ -109,6 +111,12 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         panel.title = metadata.name
         panel.isFloatingPanel = metadata.pinned
         panel.level = metadata.pinned ? .floating : .normal
+        if paper != metadata.paper {
+            paper = metadata.paper
+            let color = paperColor
+            text.backgroundColor = color
+            scroll.backgroundColor = color
+        }
     }
 
     func show(in panel: NSPanel) {
@@ -155,11 +163,17 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     func resumeEditing() { text.isEditable = true }
 
     private var paperColor: NSColor {
-        NSColor(name: nil) { appearance in
-            if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
-                return NSColor(calibratedRed: 0.16, green: 0.15, blue: 0.13, alpha: 1)
+        NSColor(name: nil) { [paper] appearance in
+            let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            let rgb: (CGFloat, CGFloat, CGFloat)
+            switch paper {
+            case .yellow: rgb = dark ? (0.16, 0.15, 0.13) : (1, 0.981, 0.925)
+            case .blue: rgb = dark ? (0.105, 0.143, 0.188) : (0.922, 0.957, 1)
+            case .green: rgb = dark ? (0.12, 0.16, 0.128) : (0.935, 0.98, 0.94)
+            case .rose: rgb = dark ? (0.18, 0.128, 0.145) : (0.99, 0.943, 0.95)
+            case .plain: return .textBackgroundColor
             }
-            return NSColor(calibratedRed: 1, green: 0.981, blue: 0.925, alpha: 1)
+            return NSColor(calibratedRed: rgb.0, green: rgb.1, blue: rgb.2, alpha: 1)
         }
     }
 

@@ -177,7 +177,7 @@ struct NotesWorkspaceTests {
         #expect(session.canOpenAnother)
     }
 
-    @Test func storesThePinWithWorkspaceMetadataAndKeepsTheMarkdownUntouched() async throws {
+    @Test func storesPaperAndPinWithWorkspaceMetadataAndKeepsTheMarkdownUntouched() async throws {
         let location = makeLocation()
         defer { try? FileManager.default.removeItem(at: location.base) }
         let store = NotesWorkspaceStore(repository: location.repository)
@@ -188,10 +188,12 @@ struct NotesWorkspaceTests {
             Issue.record("Expected the initial body to be saved")
             return
         }
-        _ = try await store.edit(.setPinned(id: added.document.id, pinned: true), in: added.workspace)
+        let pinned = try await store.edit(.setPinned(id: added.document.id, pinned: true), in: added.workspace)
+        _ = try await store.edit(.setPaper(id: added.document.id, paper: .rose), in: pinned)
         let reopened = try await NotesWorkspaceStore(repository: location.repository)
             .open(added.document.id, in: workspace.id)
         #expect(reopened.metadata.pinned)
+        #expect(reopened.metadata.paper == .rose)
         #expect(reopened.contents == Data(text.utf8))
     }
 

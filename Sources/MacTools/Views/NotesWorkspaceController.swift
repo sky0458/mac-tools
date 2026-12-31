@@ -369,6 +369,23 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             return
         }
         menu.addItem(command(selectedEntry.metadata.pinned ? "取消置顶" : "置顶便签", #selector(togglePin)))
+        let paper = NSMenuItem(title: "纸色", action: nil, keyEquivalent: "")
+        let colors = NSMenu()
+        for color in NotesWorkspace.Paper.allCases {
+            let title = switch color {
+            case .yellow: "暖黄"
+            case .blue: "淡蓝"
+            case .green: "浅绿"
+            case .rose: "浅玫瑰"
+            case .plain: "系统底色"
+            }
+            let choice = command(title, #selector(changePaper(_:)))
+            choice.representedObject = color.rawValue
+            choice.state = selectedEntry.metadata.paper == color ? .on : .off
+            colors.addItem(choice)
+        }
+        paper.submenu = colors
+        menu.addItem(paper)
         menu.addItem(command("重命名便签…", #selector(renameNote)))
         let move = NSMenuItem(title: "移动到", action: nil, keyEquivalent: "")
         let destinations = NSMenu()
@@ -505,6 +522,12 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     @objc private func togglePin() {
         guard let selectedEntry else { return }
         edit(.setPinned(id: selectedEntry.id, pinned: !selectedEntry.metadata.pinned))
+    }
+
+    @objc private func changePaper(_ sender: NSMenuItem) {
+        guard let selectedEntry, let raw = sender.representedObject as? String,
+              let paper = NotesWorkspace.Paper(rawValue: raw) else { return }
+        edit(.setPaper(id: selectedEntry.id, paper: paper))
     }
 
     @objc private func moveNote(_ sender: NSMenuItem) {
