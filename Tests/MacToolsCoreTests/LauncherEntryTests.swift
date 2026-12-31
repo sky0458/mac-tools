@@ -3,6 +3,16 @@ import MacToolsCore
 import Testing
 
 struct LauncherEntryTests {
+    @Test func placesThePanelOnASecondaryDisplayAndClampsItToSmallBounds() {
+        let size = CGSize(width: 490, height: 274)
+        let secondary = CGRect(x: -1500, y: 24, width: 1440, height: 900)
+
+        #expect(LauncherPanelOptions.Position.center.origin(for: size, in: secondary) == CGPoint(x: -1025, y: 375))
+        #expect(LauncherPanelOptions.Position.upper.origin(for: size, in: secondary) == CGPoint(x: -1025, y: 590))
+        let small = CGRect(x: -120, y: 21, width: 400, height: 250)
+        #expect(LauncherPanelOptions.Position.upper.origin(for: size, in: small) == small.origin)
+    }
+
     @Test func findsApplicationsByDisplayedNameOrAllAliasTerms() {
         let first = LauncherItem(id: "one", name: "系统设置", aliases: ["System Settings"],
                                  target: .application(bundleIdentifier: "example.first"))

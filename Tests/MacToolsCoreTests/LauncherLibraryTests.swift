@@ -34,6 +34,22 @@ struct LauncherLibraryTests {
         #expect(saved.groups.first?.items.map(\.id) == LauncherLibrary.initial.groups.first?.items.map(\.id))
     }
 
+    @Test func persistsPanelBehaviorAndIncludesItInSnapshotPreviews() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let repository = LauncherLibraryRepository(file: directory.appendingPathComponent("library.json"))
+        let store = LauncherLibraryStore(repository: repository)
+        let listing = try await store.createSnapshot()
+        let snapshot = try #require(listing.snapshots.first)
+        let options = LauncherPanelOptions(position: .upper, hidesOnFocusLoss: false, closesAfterOpen: false)
+
+        _ = try await store.edit(.setPanelOptions(options))
+        #expect(try await LauncherLibraryStore(repository: repository).load().panelOptions == options)
+        let preview = try await store.previewRestore(id: snapshot.id)
+        #expect(preview.changesPanelOptions)
+        #expect(try await store.restore(preview).panelOptions == LauncherPanelOptions())
+    }
+
     @Test func batchesUsagePersistsItAndOrdersPinnedItemsBeforeFrequentItems() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

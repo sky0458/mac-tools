@@ -102,6 +102,15 @@ struct LauncherSettingsView: View {
                     ForEach(LauncherLibrary.Sort.allCases, id: \.self) { sort in Text(sort.title).tag(sort) }
                 }
                 .disabled(launcher.working || launcher.library == nil)
+                Picker("面板位置", selection: panelOptions.position) {
+                    Text("居中").tag(LauncherPanelOptions.Position.center)
+                    Text("靠上").tag(LauncherPanelOptions.Position.upper)
+                }
+                .disabled(launcher.working || launcher.library == nil)
+                Toggle("面板失焦时收起", isOn: panelOptions.hidesOnFocusLoss)
+                    .disabled(launcher.working || launcher.library == nil)
+                Toggle("打开项目后收起", isOn: panelOptions.closesAfterOpen)
+                    .disabled(launcher.working || launcher.library == nil)
             }
             Section("备份") {
                 Button("管理启动器快照…") { showingSnapshots = true }
@@ -132,6 +141,11 @@ struct LauncherSettingsView: View {
                 Button("移除", role: .destructive) { launcher.edit(removal.edit) }
             }
         }
+    }
+
+    private var panelOptions: Binding<LauncherPanelOptions> {
+        Binding(get: { launcher.library?.panelOptions ?? LauncherPanelOptions() },
+                set: { launcher.edit(.setPanelOptions($0)) })
     }
 
     private func nameSheet(_ selection: Editor) -> some View {

@@ -39,6 +39,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case setLayout(Layout)
         case setPinned(item: String, pinned: Bool)
         case setSort(Sort)
+        case setPanelOptions(LauncherPanelOptions)
         case recordOpens([String: Int])
     }
 
@@ -64,9 +65,11 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
     public private(set) var groups: [LauncherGroup]
     private var savedLayout: Layout?
     private var savedSort: Sort?
+    private var savedPanelOptions: LauncherPanelOptions?
 
     public var layout: Layout { savedLayout ?? .grid }
     public var sort: Sort { savedSort ?? .libraryOrder }
+    public var panelOptions: LauncherPanelOptions { savedPanelOptions ?? LauncherPanelOptions() }
 
     public init(groups: [LauncherGroup]) {
         schemaVersion = 1
@@ -216,6 +219,8 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
             groups[group].items[item].setPinned(pinned)
         case .setSort(let sort):
             if sort != self.sort { savedSort = sort }
+        case .setPanelOptions(let options):
+            if options != panelOptions { savedPanelOptions = options }
         case .recordOpens(let counts):
             guard counts.values.allSatisfy({ $0 > 0 }) else { throw Failure.invalidUsageCount }
             for group in groups.indices {

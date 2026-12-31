@@ -96,6 +96,7 @@ struct LauncherSnapshotsSheet: View {
                     Text(preview.restoredLayout == .grid ? "结果切换为网格。" : "结果切换为列表。")
                 }
                 if preview.changesSort { Text("排序切换为「\(preview.restoredSort.title)」。") }
+                if preview.changesPanelOptions { Text("应用快照中的面板位置和显隐设置。") }
                 Text("恢复前会保存当前项目库。")
             } else {
                 Text("此快照与当前项目库一致。")

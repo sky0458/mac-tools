@@ -21,6 +21,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     private var opening: Task<Void, Never>?
     private var openingID: UUID?
     private var confirmingSystemAction = false
+    private var appliedPosition: LauncherPanelOptions.Position?
 
     init(handler: LauncherHandler) {
         self.handler = handler
@@ -123,7 +124,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         panel.titlebarAppearsTransparent = true
         panel.isFloatingPanel = true
         panel.isReleasedWhenClosed = false
-        panel.hidesOnDeactivate = true
+        panel.hidesOnDeactivate = panelOptions.hidesOnFocusLoss
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         panel.contentViewController = self
         panel.delegate = self
@@ -136,26 +137,20 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         _ = view
         search.stringValue = ""
         showingResults = true
+        let pointer = NSEvent.mouseLocation
+        let display = NSScreen.screens.first { $0.frame.contains(pointer) }
+        appliedPosition = nil
+        applyPanelOptions(to: panel, on: display)
         handler.setSearchVisible(true)
         handler.loadIfNeeded()
         updateGroups()
-        let pointer = NSEvent.mouseLocation
-        let display = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
-        if let bounds = display?.visibleFrame {
-            let size = panel.frame.size
-            panel.setFrameOrigin(NSPoint(x: (bounds.midX - size.width / 2).rounded(),
-                                         y: (bounds.midY - size.height / 2 + 38).rounded()))
-        }
         NSApp.activate()
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(search)
     }
 
     func windowDidResignKey(_ notification: Notification) {
-        guard !confirmingSystemAction else { return }
-        opening?.cancel()
-        opening = nil
-        openingID = nil
+        guard !confirmingSystemAction, panelOptions.hidesOnFocusLoss else { return }
         view.window?.orderOut(nil)
     }
 
@@ -218,6 +213,16 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     }
 
     private var selectedRow: Int { usingGrid ? gridResults?.selectedRow ?? -1 : table.selectedRow }
+    private var panelOptions: LauncherPanelOptions { handler.library?.panelOptions ?? LauncherPanelOptions() }
+
+    private func applyPanelOptions(to panel: NSPanel, on display: NSScreen? = nil) {
+        let options = panelOptions
+        panel.hidesOnDeactivate = options.hidesOnFocusLoss
+        guard appliedPosition != options.position, let bounds = (display ?? panel.screen ?? NSScreen.main)?.visibleFrame
+        else { return }
+        panel.setFrameOrigin(options.position.origin(for: panel.frame.size, in: bounds))
+        appliedPosition = options.position
+    }
 
     private func acceptsDrop(_ pasteboard: NSPasteboard) -> Bool {
         dropGroup != nil && !handler.working && pasteboard.availableType(from: [.fileURL, .URL]) != nil
@@ -265,6 +270,9 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     private func releaseResults() {
         guard showingResults else { return }
         showingResults = false
+        opening?.cancel()
+        opening = nil
+        openingID = nil
         handler.setSearchVisible(false)
         rows.removeAll()
         table.reloadData()
@@ -297,6 +305,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
 
     private func updateGroups() {
         guard showingResults else { return }
+        if let panel = view.window as? NSPanel { applyPanelOptions(to: panel) }
         let selected = groupPicker.selectedItem?.representedObject as? String
         groupPicker.removeAllItems()
         groupPicker.addItem(withTitle: "全部分组")
@@ -357,7 +366,11 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     func show(_ result: LauncherHandler.OpenResult, for item: LauncherItem) {
         switch result {
         case .opened:
-            view.window?.orderOut(nil)
+            if panelOptions.closesAfterOpen {
+                view.window?.orderOut(nil)
+            } else {
+                footer.stringValue = "已打开「\(item.name)」。"
+            }
         case .unavailable:
             footer.stringValue = "无法打开「\(item.name)」。"
         case .scriptNeedsReview:
