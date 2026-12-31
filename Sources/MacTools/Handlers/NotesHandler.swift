@@ -165,6 +165,8 @@ final class NotesHandler {
 
 @MainActor
 final class NoteEditorHandler {
+    private static let images = NoteImageAdapter()
+
     enum Status {
         case saved, pending, saving, recoveryFound, copySaved
         case needsAttention(NotesWorkspaceStore.SaveResult.Issue, recovery: URL?)
@@ -224,6 +226,26 @@ final class NoteEditorHandler {
             protectedRevision = version
             cancelTimer()
             report(.copySaved)
+        }
+    }
+
+    func attach(_ input: NoteImageAdapter.Input) async throws -> NoteAttachment {
+        let baseline = document
+        let image = try await Self.images.prepare(input)
+        try Task.checkCancellation()
+        return try await store.attach(image, to: baseline)
+    }
+
+    func attachmentMessage(_ error: any Error) -> String {
+        switch error {
+        case NoteImage.Failure.limits, NotesWorkspaceRepository.Failure.sizeLimit:
+            return "图片超过 16 MiB、8,192 像素长边或 1,200 万像素限制。"
+        case NoteImage.Failure.unsupported:
+            return "请选择可读取的 PNG 或 JPEG 图片。"
+        case NoteImage.Failure.assetConflict:
+            return "相同标识的附件已存在且内容有差异。"
+        default:
+            return "无法保存图片附件。"
         }
     }
 

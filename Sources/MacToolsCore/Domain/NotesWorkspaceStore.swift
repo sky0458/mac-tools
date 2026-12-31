@@ -149,6 +149,21 @@ public actor NotesWorkspaceStore {
         }
     }
 
+    /// Commits a verified attachment before the caller can refer to it from Markdown.
+    public func attach(_ image: NoteImage, to document: NoteDocument) throws -> NoteAttachment {
+        guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        guard let loaded = try repository.readIndex(), loaded.workspace.id == document.workspaceID else {
+            throw NotesWorkspace.Failure.workspaceChanged
+        }
+        try loaded.workspace.validate()
+        guard let record = loaded.workspace.metadata(for: document.id), !record.trashed else {
+            throw NotesWorkspace.Failure.unknownNote
+        }
+        return try repository.storeImage(image)
+    }
+
     /// Writes an explicitly chosen copy of the editor's text, including oversized drafts.
     public func export(_ text: String, to destination: URL) throws {
         try NotesWorkspaceRepository.export(Data(text.utf8), to: destination)

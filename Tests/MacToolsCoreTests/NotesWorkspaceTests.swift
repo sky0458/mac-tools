@@ -361,6 +361,49 @@ struct NotesWorkspaceTests {
         #expect(try await selected.store.open(note.id, in: selected.workspace.id).contents.isEmpty)
     }
 
+    @Test func commitsAndReusesAnAttachmentBeforeAnyMarkdownReferenceIsWritten() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let store = NotesWorkspaceStore(repository: location.repository)
+        let workspace = try await store.load()
+        let note = try await store.create(in: workspace.id).document
+        let bytes = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1])
+        let digest = String(repeating: "a", count: 64)
+        let image = try NoteImage(bytes: bytes, format: .png, width: 1, height: 1, contentID: digest)
+
+        let first = try await store.attach(image, to: note)
+        let second = try await store.attach(image, to: note)
+        let assets = location.root.appendingPathComponent("assets")
+        #expect(first == second)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: assets.path) == [first.fileName])
+        #expect(try Data(contentsOf: body(location.root, id: note.id)) == note.contents)
+        #expect(try Data(contentsOf: assets.appendingPathComponent(first.fileName)) == bytes)
+
+        let conflicting = try NoteImage(bytes: bytes + Data([2]), format: .png, width: 1, height: 1, contentID: digest)
+        await #expect(throws: NoteImage.Failure.assetConflict) { try await store.attach(conflicting, to: note) }
+        #expect(try Data(contentsOf: assets.appendingPathComponent(first.fileName)) == bytes)
+
+        guard case .saved(let saved) = await store.save(note, text: first.markdown) else {
+            Issue.record("Expected the reference to the verified attachment to save")
+            return
+        }
+        #expect(saved.text == "![图片](../assets/\(digest).png)")
+    }
+
+    @Test func rejectsOversizedDimensionsInvalidNamesAndMismatchedImageHeaders() throws {
+        let signature = Data([0xFF, 0xD8, 0xFF])
+        let digest = String(repeating: "0", count: 64)
+        #expect(throws: NoteImage.Failure.limits) {
+            try NoteImage(bytes: signature, format: .jpeg, width: 8192, height: 8192, contentID: digest)
+        }
+        #expect(throws: NoteImage.Failure.invalidIdentifier) {
+            try NoteImage(bytes: signature, format: .jpeg, width: 20, height: 20, contentID: "../outside")
+        }
+        #expect(throws: NoteImage.Failure.unsupported) {
+            try NoteImage(bytes: signature, format: .png, width: 20, height: 20, contentID: digest)
+        }
+    }
+
     @Test func decodesPortableWorkspaceDefaultsAndKeepsTheNoteMetadata() throws {
         let bytes = Data(#"""
         {

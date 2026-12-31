@@ -1,9 +1,4 @@
 import Foundation
-#if canImport(Darwin)
-import Darwin
-#else
-import Glibc
-#endif
 
 /// Stores the portable workspace and keeps application recovery drafts outside it.
 public struct NotesWorkspaceRepository: Sendable {
@@ -21,6 +16,7 @@ public struct NotesWorkspaceRepository: Sendable {
 
     private var index: URL { root.appendingPathComponent("workspace.json", isDirectory: false) }
     private var bodies: URL { root.appendingPathComponent("notes", isDirectory: true) }
+    private var assets: URL { root.appendingPathComponent("assets", isDirectory: true) }
     private var history: URL { root.appendingPathComponent(".recovery", isDirectory: true) }
 
     func lease(createRoot: Bool = false) throws -> ExclusiveFileLease {
@@ -28,13 +24,13 @@ public struct NotesWorkspaceRepository: Sendable {
     }
 
     func prepareWorkspace() throws {
-        for directory in [bodies, history, root.appendingPathComponent("assets", isDirectory: true)] {
+        for directory in [bodies, history, assets] {
             try prepare(directory)
         }
     }
 
     func verifyWorkspaceFolders() throws {
-        for directory in [bodies, history, root.appendingPathComponent("assets", isDirectory: true)] {
+        for directory in [bodies, history, assets] {
             try verifyDirectory(directory)
         }
     }
@@ -63,24 +59,24 @@ public struct NotesWorkspaceRepository: Sendable {
 
     func readIndexBytes() throws -> Data? {
         try verifyDirectory(root)
-        return try read(index, limit: NotesWorkspace.maximumIndexBytes)
+        return try NotesFileReader.read(index, limit: NotesWorkspace.maximumIndexBytes)
     }
 
     func saveIndex(_ workspace: NotesWorkspace, replacing expected: Data?) throws {
         let limit = NotesWorkspace.maximumIndexBytes
-        guard try read(index, limit: limit) == expected else { throw NotesWorkspace.Failure.workspaceChanged }
+        guard try NotesFileReader.read(index, limit: limit) == expected else { throw NotesWorkspace.Failure.workspaceChanged }
         let bytes = try JSONEncoder().encode(workspace)
         if let expected {
             try verifyDirectory(history)
             try write(expected, to: history.appendingPathComponent("workspace.json"), limit: limit)
         }
-        guard try read(index, limit: limit) == expected else { throw NotesWorkspace.Failure.workspaceChanged }
+        guard try NotesFileReader.read(index, limit: limit) == expected else { throw NotesWorkspace.Failure.workspaceChanged }
         try write(bytes, to: index, limit: limit)
     }
 
     func readNote(_ id: UUID) throws -> Data? {
         try verifyDirectory(bodies)
-        return try read(bodyURL(id), limit: NotesWorkspace.maximumTextBytes)
+        return try NotesFileReader.read(bodyURL(id), limit: NotesWorkspace.maximumTextBytes)
     }
 
     func createNote(_ id: UUID) throws {
@@ -96,6 +92,23 @@ public struct NotesWorkspaceRepository: Sendable {
         guard try readNote(id) == expected else { return false }
         try write(bytes, to: bodyURL(id), limit: NotesWorkspace.maximumTextBytes)
         return true
+    }
+
+    func storeImage(_ image: NoteImage) throws -> NoteAttachment {
+        try verifyDirectory(assets)
+        let name = "\(image.contentID).\(image.format.rawValue)"
+        let destination = assets.appendingPathComponent(name)
+        let limit = NotesWorkspace.maximumAssetBytes
+        if let existing = try NotesFileReader.read(destination, limit: limit) {
+            guard existing == image.bytes else { throw NoteImage.Failure.assetConflict }
+        } else {
+            let temporary = assets.appendingPathComponent(".asset-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: temporary) }
+            try write(image.bytes, to: temporary, limit: limit)
+            try Task.checkCancellation()
+            try FileManager.default.moveItem(at: temporary, to: destination)
+        }
+        return NoteAttachment(fileName: name)
     }
 
     func retainDraft(_ bytes: Data, workspace: UUID, note: UUID) throws -> URL {
@@ -138,7 +151,7 @@ public struct NotesWorkspaceRepository: Sendable {
 
         let copied = try copyFolder(bodies, into: stage, kind: .notes, limit: NotesWorkspace.maximumTextBytes)
         guard requiredNotes.isSubset(of: copied) else { throw NotesWorkspace.Failure.unknownNote }
-        _ = try copyFolder(root.appendingPathComponent("assets"), into: stage, kind: .assets,
+        _ = try copyFolder(assets, into: stage, kind: .assets,
                            limit: NotesWorkspace.maximumAssetBytes)
         _ = try copyFolder(history, into: stage, kind: .history, limit: NotesWorkspace.maximumIndexBytes)
         try write(bytes, to: stage.appendingPathComponent("workspace.json"), limit: NotesWorkspace.maximumIndexBytes)
@@ -187,7 +200,7 @@ public struct NotesWorkspaceRepository: Sendable {
             let name = source.lastPathComponent
             guard name.utf8.count <= 240, !name.contains(":"), !name.hasSuffix(" "),
                   foldedNames.insert(name.precomposedStringWithCanonicalMapping.lowercased()).inserted,
-                  let bytes = try read(source, limit: limit) else { throw Failure.unsafeFile }
+                  let bytes = try NotesFileReader.read(source, limit: limit) else { throw Failure.unsafeFile }
             try write(bytes, to: destination.appendingPathComponent(name), limit: limit)
             names.insert(name)
         }
@@ -216,24 +229,6 @@ public struct NotesWorkspaceRepository: Sendable {
         guard values.isDirectory == true, values.isSymbolicLink != true else { throw Failure.unsafeFile }
     }
 
-    private func read(_ file: URL, limit: Int) throws -> Data? {
-        let descriptor = open(file.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
-        guard descriptor >= 0 else {
-            if errno == ENOENT { return nil }
-            throw Failure.unsafeFile
-        }
-        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-        defer { try? handle.close() }
-        var metadata = stat()
-        guard fstat(descriptor, &metadata) == 0, metadata.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG) else {
-            throw Failure.unsafeFile
-        }
-        guard metadata.st_size >= 0, metadata.st_size <= Int64(limit) else { throw Failure.sizeLimit }
-        let bytes = try handle.read(upToCount: limit + 1) ?? Data()
-        guard bytes.count <= limit else { throw Failure.sizeLimit }
-        return bytes
-    }
-
     private func write(_ bytes: Data, to destination: URL, limit: Int) throws {
         guard bytes.count <= limit else { throw Failure.sizeLimit }
         do {
@@ -243,6 +238,6 @@ public struct NotesWorkspaceRepository: Sendable {
             // Atomic writes create a new ordinary file here.
         }
         try bytes.write(to: destination, options: .atomic)
-        guard try read(destination, limit: limit) == bytes else { throw Failure.verificationFailed }
+        guard try NotesFileReader.read(destination, limit: limit) == bytes else { throw Failure.verificationFailed }
     }
 }

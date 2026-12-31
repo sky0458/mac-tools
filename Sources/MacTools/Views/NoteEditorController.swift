@@ -7,13 +7,14 @@ import UniformTypeIdentifiers
 final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextViewDelegate {
     private static let renderer = NoteMarkdownRenderer()
     private let editor: NoteEditorHandler
-    private let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 370, height: 290))
+    private let text = NoteTextView(frame: NSRect(x: 0, y: 0, width: 370, height: 290))
     private let scroll = NSScrollView()
     private let split = NSSplitView()
     private let status = NSTextField(labelWithString: "")
     private let export = NSButton()
     private let reveal = NSButton()
     private let previewButton = NSButton()
+    private let imageButton = NSButton()
     private var closing = false
     private var paper: NotesWorkspace.Paper
     private var placement: NoteWindowPlacement?
@@ -23,6 +24,8 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     private var previewFrames: (original: CGRect, expanded: CGRect)?
     private var sourceRevision: UInt64 = 0
     private var previewRevision: UInt64?
+    private var attachmentWork: Task<Void, Never>?
+    private var pendingAttachment: NoteAttachment?
     var onClose: (() -> Void)?
     var onPlacement: ((NoteWindowPlacement) -> Void)?
 
@@ -60,6 +63,8 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         text.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         text.delegate = self
         text.setAccessibilityLabel("Markdown 正文")
+        text.onImage = { [weak self] input in self?.attachImage(input) ?? false }
+        text.registerForDraggedTypes(Array(Set(text.registeredDraggedTypes + [.fileURL, .png, .tiff])))
 
         scroll.documentView = text
         scroll.hasVerticalScroller = true
@@ -90,7 +95,12 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         previewButton.controlSize = .small
         previewButton.target = self
         previewButton.action = #selector(togglePreview)
-        let footer = NSStackView(views: [status, reveal, export, previewButton])
+        imageButton.title = "图片…"
+        imageButton.bezelStyle = .rounded
+        imageButton.controlSize = .small
+        imageButton.target = self
+        imageButton.action = #selector(chooseImage)
+        let footer = NSStackView(views: [status, reveal, export, imageButton, previewButton])
         footer.spacing = 5
         footer.alignment = .centerY
 
@@ -198,6 +208,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
 
     func windowWillClose(_ notification: Notification) {
         suspendPreview()
+        attachmentWork?.cancel()
         onClose?()
     }
 
@@ -275,6 +286,10 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     }
 
     private func apply(_ edit: NoteMarkdown.TextEdit, preservingSelection: Bool) {
+        replaceSource(edit.replacement, in: edit.range, preservingSelection: preservingSelection)
+    }
+
+    private func replaceSource(_ replacement: String, in range: NSRange, preservingSelection: Bool = false) {
         let selection = text.selectedRange()
         let undo = text.undoManager
         text.breakUndoCoalescing()
@@ -283,8 +298,58 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
             undo?.endUndoGrouping()
             text.breakUndoCoalescing()
         }
-        text.insertText(edit.replacement, replacementRange: edit.range)
+        text.insertText(replacement, replacementRange: range)
         if preservingSelection { text.setSelectedRange(selection) }
+    }
+
+    @objc private func chooseImage() {
+        if let pendingAttachment {
+            commitComposition()
+            self.pendingAttachment = nil
+            imageButton.title = "图片…"
+            replaceSource(pendingAttachment.markdown, in: text.selectedRange())
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.png, .jpeg]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        _ = attachImage(.file(url))
+    }
+
+    private func attachImage(_ input: NoteImageAdapter.Input) -> Bool {
+        guard attachmentWork == nil, pendingAttachment == nil, text.isEditable, !closing else { return false }
+        commitComposition()
+        let selected = text.selectedRange()
+        let revision = sourceRevision
+        status.stringValue = "正在保存图片…"
+        imageButton.isEnabled = false
+        attachmentWork = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                self.attachmentWork = nil
+                self.imageButton.isEnabled = true
+            }
+            do {
+                let attachment = try await self.editor.attach(input)
+                guard !Task.isCancelled else { return }
+                if self.sourceRevision == revision, self.text.selectedRange() == selected,
+                   self.text.isEditable, !self.text.hasMarkedText() {
+                    self.replaceSource(attachment.markdown, in: selected)
+                } else {
+                    self.pendingAttachment = attachment
+                    self.imageButton.title = "插入图片"
+                    self.status.stringValue = "附件已保存，可在当前光标处插入。"
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                self.status.stringValue = self.editor.attachmentMessage(error)
+            }
+        }
+        return true
     }
 
     @objc private func togglePreview() {
