@@ -49,7 +49,7 @@ final class HostActions {
     func setStatusMenuOpen(_ open: Bool) { sections.setStatusMenuOpen(open) }
 
     func pauseInput() {
-        _ = InputPauseSequence.run([InputPauseParticipant(bypass: { scroll.pause() }, recover: {})])
+        _ = InputPauseSequence.run([InputPauseParticipant(bypass: { self.scroll.pause() }, recover: {})])
     }
 
     func toggleSection(alwaysHidden: Bool) {

@@ -19,10 +19,15 @@ final class VerticalScrollProcessor: @unchecked Sendable {
         let points: CGEventField
         let hid: HIDScrollDevices.Event.Axis
 
-        static let vertical = Self(lines: .scrollWheelEventDeltaAxis1, fixed: .scrollWheelEventFixedPtDeltaAxis1,
-                                   points: .scrollWheelEventPointDeltaAxis1, hid: .vertical)
-        static let horizontal = Self(lines: .scrollWheelEventDeltaAxis2, fixed: .scrollWheelEventFixedPtDeltaAxis2,
-                                     points: .scrollWheelEventPointDeltaAxis2, hid: .horizontal)
+        static var vertical: Self {
+            Self(lines: .scrollWheelEventDeltaAxis1, fixed: .scrollWheelEventFixedPtDeltaAxis1,
+                 points: .scrollWheelEventPointDeltaAxis1, hid: .vertical)
+        }
+
+        static var horizontal: Self {
+            Self(lines: .scrollWheelEventDeltaAxis2, fixed: .scrollWheelEventFixedPtDeltaAxis2,
+                 points: .scrollWheelEventPointDeltaAxis2, hid: .horizontal)
+        }
     }
 
     private let reader = HIDScrollDevices()
