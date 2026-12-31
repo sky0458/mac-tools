@@ -36,7 +36,7 @@ actor LocalKeyboardMappingWorker {
         }
     }
 
-    func recover() async throws -> LocalKeyboardMapping.Recovery {
+    func recover(removedService: UInt64?) async throws -> LocalKeyboardMapping.Recovery {
         generation &+= 1
         let expectedGeneration = generation
         let journal = try journal()
@@ -46,6 +46,19 @@ actor LocalKeyboardMappingWorker {
         }
         try claim(journal.directory)
         let mapping = LocalKeyboardMapping(hardware: hardware, journal: journal.repository)
+        do {
+            if let retired = try mapping.retire(.bootChanged) {
+                lease = nil
+                return retired
+            }
+            if let removedService, let retired = try mapping.retire(.serviceTerminated(removedService)) {
+                lease = nil
+                return retired
+            }
+        } catch {
+            releaseIfClear(journal.repository)
+            throw error
+        }
         let result: LocalKeyboardMapping.Recovery
         do {
             result = try mapping.recover()

@@ -34,6 +34,7 @@ public protocol LocalKeyboardMappingJournal {
     func load() throws -> LocalKeyboardMappingRecord?
     func begin(_ record: LocalKeyboardMappingRecord) throws
     func finish(_ record: LocalKeyboardMappingRecord) throws
+    func archive(_ record: LocalKeyboardMappingRecord) throws
 }
 
 /// Applies one verified mapping and recovers through the same evidence used by the initial write.
@@ -53,6 +54,13 @@ public struct LocalKeyboardMapping {
         case nothingPending
         case alreadyRestored
         case restored
+        case removedServiceArchived
+        case previousBootArchived
+    }
+
+    public enum InactiveServiceEvidence: Sendable {
+        case bootChanged
+        case serviceTerminated(UInt64)
     }
 
     private let hardware: any LocalKeyboardMappingHardware
@@ -88,11 +96,7 @@ public struct LocalKeyboardMapping {
 
     public func recover() throws -> Recovery {
         guard let record = try journal.load() else { return .nothingPending }
-        let plan = record.transaction
-        guard record.device.id == plan.service,
-              plan.recovery(boot: plan.boot, service: plan.service, current: plan.original) == .alreadyRestored else {
-            throw Failure.invalidRecord
-        }
+        let plan = try verifiedPlan(record)
         try confirm(record.device, boot: plan.boot)
         let current = try hardware.mapping(for: record.device)
         switch plan.recovery(boot: plan.boot, service: plan.service, current: current) {
@@ -113,6 +117,36 @@ public struct LocalKeyboardMapping {
         case .conflict:
             throw Failure.mappingChanged
         }
+    }
+
+    /// Archives a validated record after the system has invalidated the original service.
+    /// This operation never reads or changes the mapping on a replacement service.
+    public func retire(_ evidence: InactiveServiceEvidence) throws -> Recovery? {
+        guard let record = try journal.load() else { return .nothingPending }
+        let plan = try verifiedPlan(record)
+        let boot = try hardware.bootSession()
+        guard !boot.isEmpty else { throw Failure.differentBoot }
+        let result: Recovery
+        switch evidence {
+        case .bootChanged:
+            guard boot != plan.boot else { return nil }
+            result = .previousBootArchived
+        case .serviceTerminated(let service):
+            guard boot == plan.boot, service == plan.service else { return nil }
+            guard try hardware.currentDevice(service) == nil else { throw Failure.deviceUnavailable }
+            result = .removedServiceArchived
+        }
+        try journal.archive(record)
+        return result
+    }
+
+    private func verifiedPlan(_ record: LocalKeyboardMappingRecord) throws -> MappingTransaction {
+        let plan = record.transaction
+        guard record.device.id == plan.service,
+              plan.recovery(boot: plan.boot, service: plan.service, current: plan.original) == .alreadyRestored else {
+            throw Failure.invalidRecord
+        }
+        return plan
     }
 
     private func confirm(_ device: LocalKeyboardDevice, boot: String) throws {

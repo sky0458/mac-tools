@@ -43,7 +43,7 @@ final class VerticalScrollProcessor: @unchecked Sendable {
     private let lock = NSLock()
     private let resolver: any DispatchSourceUserDataOr
     private let devicesChanged: @MainActor @Sendable ([DeviceObservation]) -> Void
-    private var deviceMonitor: HIDScrollDeviceChanges?
+    private var deviceMonitor: HIDServiceRemovals?
     private var slots = Array(repeating: Slot(), count: 16)
     private var priorDeviceLookup: UInt64 = 0
     private var settings: VerticalScrollSettings
@@ -64,7 +64,7 @@ final class VerticalScrollProcessor: @unchecked Sendable {
         }
         resolver.resume()
         if reader.senderAvailable {
-            deviceMonitor = HIDScrollDeviceChanges(queue: queue) { [weak self] in self?.recheckDevices() }
+            deviceMonitor = HIDServiceRemovals(queue: queue) { [weak self] _ in self?.recheckDevices() }
         }
     }
 

@@ -2,11 +2,11 @@
 import Dispatch
 import IOKit
 
-/// Rechecks known sender IDs when a local HID service is removed.
-public final class HIDScrollDeviceChanges {
+/// Reports the registry identifiers of terminated HID event services.
+public final class HIDServiceRemovals {
     private final class Callback: Sendable {
-        let run: @Sendable () -> Void
-        init(_ run: @escaping @Sendable () -> Void) { self.run = run }
+        let run: @Sendable ([UInt64]) -> Void
+        init(_ run: @escaping @Sendable ([UInt64]) -> Void) { self.run = run }
     }
 
     private let port: IONotificationPortRef
@@ -14,15 +14,15 @@ public final class HIDScrollDeviceChanges {
     private let queue: DispatchQueue
     private let callback: Callback
 
-    public init?(queue: DispatchQueue, onChange: @escaping @Sendable () -> Void) {
+    public init?(queue: DispatchQueue, onRemoval: @escaping @Sendable ([UInt64]) -> Void) {
         guard let matching = IOServiceMatching("IOHIDEventService"),
               let port = IONotificationPortCreate(kIOMainPortDefault) else { return nil }
-        let callback = Callback(onChange)
+        let callback = Callback(onRemoval)
         var iterator: io_iterator_t = 0
         let result = IOServiceAddMatchingNotification(
             port, kIOTerminatedNotification, matching, { context, iterator in
-                if HIDScrollDeviceChanges.drain(iterator), let context {
-                    Unmanaged<Callback>.fromOpaque(context).takeUnretainedValue().run()
+                if let removed = HIDServiceRemovals.drain(iterator), let context {
+                    Unmanaged<Callback>.fromOpaque(context).takeUnretainedValue().run(removed)
                 }
             }, Unmanaged.passUnretained(callback).toOpaque(), &iterator
         )
@@ -47,14 +47,20 @@ public final class HIDScrollDeviceChanges {
         }
     }
 
-    private static func drain(_ iterator: io_iterator_t) -> Bool {
+    /// An empty result still indicates that a service disappeared without a readable identifier.
+    private static func drain(_ iterator: io_iterator_t) -> [UInt64]? {
         var service = IOIteratorNext(iterator)
-        let found = service != 0
+        guard service != 0 else { return nil }
+        var removed: [UInt64] = []
         while service != 0 {
+            var identifier: UInt64 = 0
+            if IORegistryEntryGetRegistryEntryID(service, &identifier) == KERN_SUCCESS, identifier != 0 {
+                removed.append(identifier)
+            }
             IOObjectRelease(service)
             service = IOIteratorNext(iterator)
         }
-        return found
+        return removed
     }
 }
 #endif

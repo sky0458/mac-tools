@@ -38,6 +38,7 @@ struct LocalKeyboardMappingTests {
         var saved: LocalKeyboardMappingRecord?
         var writable = true
         var didBegin: () -> Void = {}
+        var archived: [LocalKeyboardMappingRecord] = []
 
         func load() -> LocalKeyboardMappingRecord? { saved }
         func begin(_ record: LocalKeyboardMappingRecord) throws {
@@ -48,6 +49,10 @@ struct LocalKeyboardMappingTests {
         func finish(_ record: LocalKeyboardMappingRecord) throws {
             #expect(saved?.matches(record) == true)
             saved = nil
+        }
+        func archive(_ record: LocalKeyboardMappingRecord) throws {
+            try finish(record)
+            archived.append(record)
         }
     }
 
@@ -178,5 +183,58 @@ struct LocalKeyboardMappingTests {
 
         try reopened.finish(record)
         #expect(try repository.load() == nil)
+    }
+
+    @Test func onlyArchivesAfterTheExactServiceTerminationIsVerified() throws {
+        let fixture = Fixture()
+        let record = try fixture.mapping.apply(fixture.sides, to: fixture.device)
+        #expect(try fixture.mapping.retire(.serviceTerminated(90)) == nil)
+        #expect(throws: LocalKeyboardMapping.Failure.deviceUnavailable) {
+            try fixture.mapping.retire(.serviceTerminated(fixture.device.id))
+        }
+        #expect(fixture.journal.saved?.matches(record) == true)
+
+        fixture.hardware.connected = nil
+        #expect(throws: LocalKeyboardMapping.Failure.deviceUnavailable) { try fixture.mapping.recover() }
+        #expect(fixture.journal.archived.isEmpty)
+
+        #expect(try fixture.mapping.retire(.serviceTerminated(fixture.device.id)) == .removedServiceArchived)
+        #expect(fixture.journal.archived.first?.matches(record) == true)
+        #expect(fixture.journal.saved == nil)
+        #expect(fixture.hardware.writes.count == 1)
+    }
+
+    @Test func archivesAnOldBootWithoutContactingAReplacementKeyboard() throws {
+        let fixture = Fixture()
+        let record = try fixture.mapping.apply(fixture.sides, to: fixture.device)
+        #expect(try fixture.mapping.retire(.bootChanged) == nil)
+
+        fixture.hardware.boot = "next"
+        fixture.hardware.connected = LocalKeyboardDevice(id: fixture.device.id, name: "Another keyboard", transport: .usb)
+        #expect(try fixture.mapping.retire(.bootChanged) == .previousBootArchived)
+        #expect(fixture.journal.archived.first?.matches(record) == true)
+        #expect(fixture.hardware.writes.count == 1)
+    }
+
+    @Test func keepsArchivedRecoveryEvidenceAcrossMultipleTransactions() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let repository = LocalKeyboardRecoveryRepository(directory: directory)
+        let fixture = Fixture()
+        let record = try fixture.mapping.apply(fixture.sides, to: fixture.device)
+
+        try repository.begin(record)
+        try repository.archive(record)
+        try repository.begin(record)
+        try repository.archive(record)
+
+        let archive = directory.appendingPathComponent("Archive")
+        let files = try FileManager.default.contentsOfDirectory(at: archive, includingPropertiesForKeys: nil)
+        #expect(files.count == 2)
+        #expect(try repository.load() == nil)
+        for file in files {
+            let saved = try JSONDecoder().decode(LocalKeyboardMappingRecord.self, from: Data(contentsOf: file))
+            #expect(saved.matches(record))
+        }
     }
 }

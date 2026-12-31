@@ -1,6 +1,8 @@
 #if os(macOS)
 import Combine
+import Dispatch
 import Foundation
+import HIDScrollDevices
 import KeyboardMappingRules
 import MacToolsCore
 
@@ -30,6 +32,9 @@ final class LocalKeyboardHandler: ObservableObject {
     private var refreshTask: Task<Void, Never>?
     private var operation: Task<Bool, Never>?
     private var operationID: UUID?
+    private var serviceRemovals: HIDServiceRemovals?
+    private var observedService: UInt64?
+    private var removedService: UInt64?
 
     var canApply: Bool {
         mappingState == .ready && authorized && !refreshing && !sleeping
@@ -88,8 +93,16 @@ final class LocalKeyboardHandler: ObservableObject {
         guard refreshTask == nil else { return }
         problem = nil
         refreshing = true
+        let inspectedService = observedService
         refreshTask = Task { [weak self, keyboard] in
-            let result = await Task.detached(priority: .userInitiated) { try keyboard.devices() }.result
+            let result = await Task.detached(priority: .userInitiated) {
+                let devices = try keyboard.devices()
+                let present = try inspectedService.map { service in
+                    if devices.contains(where: { $0.id == service }) { return true }
+                    return try keyboard.currentDevice(service) != nil
+                }
+                return (devices, present)
+            }.result
             guard let self, !Task.isCancelled else { return }
             self.refreshing = false
             self.refreshTask = nil
@@ -99,11 +112,15 @@ final class LocalKeyboardHandler: ObservableObject {
                 return
             }
             switch result {
-            case .success(let devices):
+            case .success(let (devices, present)):
                 self.selection.replace(with: devices)
+                if present == false, self.observedService == inspectedService {
+                    self.noteUnconfirmedDevice()
+                }
             case .failure:
                 self.selection.replace(with: [])
                 self.problem = "无法读取外接键盘。请检查连接和输入监控权限。"
+                self.noteUnconfirmedDevice()
             }
         }
     }
@@ -119,6 +136,7 @@ final class LocalKeyboardHandler: ObservableObject {
     func apply() {
         guard canApply, let device = selection.selected else { return }
         let sides = MappingSides(left: swapLeft, right: swapRight)
+        observeRemoval(of: device.id)
         mappingState = .applying
         mappingMessage = nil
         let id = UUID()
@@ -130,9 +148,7 @@ final class LocalKeyboardHandler: ObservableObject {
                 self.complete(.active(record.device.name))
                 return true
             } catch {
-                let retained = await Self.currentRecovery(worker)
-                guard let self, self.operationID == id else { return false }
-                self.complete(retained, message: Self.text(for: error))
+                await self?.finishFailedOperation(id, error: error)
                 return false
             }
         }
@@ -150,17 +166,16 @@ final class LocalKeyboardHandler: ObservableObject {
         operationID = id
         mappingState = .restoring
         mappingMessage = nil
-        let task = Task { [weak self, worker] in
+        let task = Task { [weak self] in
             _ = await prior?.value
+            guard let self, self.operationID == id else { return false }
             do {
-                let result = try await worker.recover()
-                guard let self, self.operationID == id else { return false }
-                self.complete(.ready, message: result == .nothingPending ? nil : "原始映射已确认恢复。")
+                let result = try await self.recoverWithAvailableEvidence()
+                guard self.operationID == id else { return false }
+                self.completeRecovery(result)
                 return true
             } catch {
-                let retained = await Self.currentRecovery(worker)
-                guard let self, self.operationID == id else { return false }
-                self.complete(retained, message: Self.text(for: error))
+                await self.finishFailedOperation(id, error: error)
                 return false
             }
         }
@@ -190,15 +205,73 @@ final class LocalKeyboardHandler: ObservableObject {
         operationID = nil
         mappingState = state
         mappingMessage = message
+        if state == .ready {
+            serviceRemovals = nil
+            observedService = nil
+            removedService = nil
+        }
     }
 
-    private static func currentRecovery(_ worker: LocalKeyboardMappingWorker) async -> MappingState {
+    private func finishFailedOperation(_ id: UUID, error: any Error) async {
         do {
             let record = try await worker.pending()
-            return if let record { .needsRecovery(record.device.name) } else { .ready }
+            guard operationID == id else { return }
+            if let record {
+                observeRemoval(of: record.device.id)
+                complete(.needsRecovery(record.device.name), message: Self.text(for: error))
+            } else {
+                complete(.ready, message: Self.text(for: error))
+            }
         } catch {
-            return .needsRecovery(nil)
+            guard operationID == id else { return }
+            complete(.needsRecovery(nil), message: Self.text(for: error))
         }
+    }
+
+    private func recoverWithAvailableEvidence() async throws -> LocalKeyboardMapping.Recovery {
+        let evidence = removedService
+        do {
+            return try await worker.recover(removedService: evidence)
+        } catch {
+            guard removedService != evidence else { throw error }
+            return try await worker.recover(removedService: removedService)
+        }
+    }
+
+    private func observeRemoval(of service: UInt64) {
+        guard observedService != service else { return }
+        observedService = service
+        removedService = nil
+        let queue = DispatchQueue(label: "MacTools Keyboard Service Removals", qos: .utility)
+        serviceRemovals = HIDServiceRemovals(queue: queue) { [weak self] identifiers in
+            guard identifiers.contains(service) else { return }
+            Task { @MainActor [weak self] in
+                guard let self, self.observedService == service, self.removedService != service else { return }
+                self.removedService = service
+                self.restore()
+            }
+        }
+    }
+
+    private func completeRecovery(_ result: LocalKeyboardMapping.Recovery) {
+        let message: String? = switch result {
+        case .nothingPending: nil
+        case .alreadyRestored, .restored: "原始映射已确认恢复。"
+        case .removedServiceArchived: "系统已移除原键盘服务，恢复记录已归档。"
+        case .previousBootArchived: "上次启动的恢复记录已归档。"
+        }
+        if result == .removedServiceArchived {
+            cancelRefresh()
+            selection.replace(with: [])
+            refresh()
+        }
+        complete(.ready, message: message)
+    }
+
+    private func noteUnconfirmedDevice() {
+        guard case .active(let name) = mappingState else { return }
+        mappingState = .needsRecovery(name)
+        mappingMessage = "暂时无法确认原键盘服务，恢复记录已保留。"
     }
 
     private static func text(for error: any Error) -> String {

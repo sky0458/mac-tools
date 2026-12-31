@@ -18,7 +18,7 @@ public struct LocalKeyboardRecoveryRepository: LocalKeyboardMappingJournal {
 
     public func load() throws -> LocalKeyboardMappingRecord? {
         do {
-            try validateDirectory()
+            try validateDirectory(directory)
         } catch let error as CocoaError where Self.isMissing(error) {
             return nil
         }
@@ -36,7 +36,7 @@ public struct LocalKeyboardRecoveryRepository: LocalKeyboardMappingJournal {
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
         )
-        try validateDirectory()
+        try validateDirectory(directory)
         guard try load() == nil else { throw Failure.occupied }
         let data = try JSONEncoder().encode(record)
         guard data.count <= 1_048_576 else { throw Failure.unsafeRecord }
@@ -47,13 +47,28 @@ public struct LocalKeyboardRecoveryRepository: LocalKeyboardMappingJournal {
     }
 
     public func finish(_ record: LocalKeyboardMappingRecord) throws {
-        guard let stored = try load(), stored.matches(record) else { throw Failure.recordChanged }
+        try verifyCurrent(record)
         try FileManager.default.removeItem(at: file)
     }
 
-    private func validateDirectory() throws {
-        let values = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        let attributes = try FileManager.default.attributesOfItem(atPath: directory.path)
+    public func archive(_ record: LocalKeyboardMappingRecord) throws {
+        try verifyCurrent(record)
+        let archive = directory.appendingPathComponent("Archive", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: archive, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
+        )
+        try validateDirectory(archive)
+        let destination = archive.appendingPathComponent("\(UUID().uuidString).json")
+        try FileManager.default.moveItem(at: file, to: destination)
+    }
+
+    private func verifyCurrent(_ record: LocalKeyboardMappingRecord) throws {
+        guard let stored = try load(), stored.matches(record) else { throw Failure.recordChanged }
+    }
+
+    private func validateDirectory(_ path: URL) throws {
+        let values = try path.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        let attributes = try FileManager.default.attributesOfItem(atPath: path.path)
         guard values.isDirectory == true, values.isSymbolicLink != true,
               let permissions = attributes[.posixPermissions] as? Int, permissions & 0o077 == 0 else {
             throw Failure.unsafeDirectory
