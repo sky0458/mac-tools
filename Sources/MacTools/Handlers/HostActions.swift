@@ -23,7 +23,7 @@ final class HostActions {
     private var launcherPanel: NSPanel?
     private var launcherShortcutWork: Task<Void, Never>?
     private var notesPanel: NSPanel?
-    private lazy var notes = NotesHandler(store: NotesWorkspaceStore(repository: SettingsFile.notesRepository()))
+    private lazy var notes = NotesHandler(workspaces: NotesWorkspaces(base: SettingsFile.notesDirectory()))
     private lazy var launcher = LauncherHandler(
         store: LauncherLibraryStore(repository: SettingsFile.launcherRepository()), shortcuts: globalShortcuts
     )

@@ -21,15 +21,36 @@ public actor NotesWorkspaceStore {
     public init(repository: NotesWorkspaceRepository?) { self.repository = repository }
 
     /// Opens the default workspace, initializing an empty index on demand.
-    public func load() throws -> NotesWorkspace {
+    public func load(createIfMissing: Bool = true) throws -> NotesWorkspace {
         guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
-        let lease = try repository.lease()
+        if !createIfMissing {
+            guard let loaded = try repository.readIndex() else { throw NotesWorkspace.Failure.missingIndex }
+            try loaded.workspace.validate()
+            try repository.verifyWorkspaceFolders()
+            return loaded.workspace
+        }
+        let lease = try repository.lease(createRoot: true)
         defer { withExtendedLifetime(lease) {} }
         if let loaded = try repository.readIndex() {
             try loaded.workspace.validate()
+            try repository.verifyWorkspaceFolders()
             return loaded.workspace
         }
-        let workspace = NotesWorkspace()
+        return try initialize(named: "便签", using: repository)
+    }
+
+    public func initialize(named name: String) throws -> NotesWorkspace {
+        guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
+        try repository.verifyEmptyWorkspace()
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        return try initialize(named: name, using: repository)
+    }
+
+    private func initialize(named name: String, using repository: NotesWorkspaceRepository) throws -> NotesWorkspace {
+        let normalized = try NotesWorkspace.normalizedName(name, maximum: 80)
+        try repository.verifyEmptyWorkspace()
+        let workspace = NotesWorkspace(name: normalized)
         try repository.prepareWorkspace()
         try repository.saveIndex(workspace, replacing: nil)
         return workspace

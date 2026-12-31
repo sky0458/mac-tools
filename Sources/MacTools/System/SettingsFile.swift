@@ -13,12 +13,9 @@ enum SettingsFile {
             .first.map { LauncherLibraryRepository(file: $0.appendingPathComponent("MacTools/Launcher/library.json")) }
     }
 
-    static func notesRepository() -> NotesWorkspaceRepository? {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first.map {
-            let base = $0.appendingPathComponent("MacTools/Notes", isDirectory: true)
-            return NotesWorkspaceRepository(root: base.appendingPathComponent("Workspace", isDirectory: true),
-                                            recoveryRoot: base.appendingPathComponent("Recovery", isDirectory: true))
-        }
+    static func notesDirectory() -> URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+            .first?.appendingPathComponent("MacTools/Notes", isDirectory: true)
     }
 }
 #endif

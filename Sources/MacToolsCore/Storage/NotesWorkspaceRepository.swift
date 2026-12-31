@@ -23,11 +23,36 @@ public struct NotesWorkspaceRepository: Sendable {
     private var bodies: URL { root.appendingPathComponent("notes", isDirectory: true) }
     private var history: URL { root.appendingPathComponent(".recovery", isDirectory: true) }
 
-    func lease() throws -> ExclusiveFileLease { try ExclusiveFileLease(directory: root, scope: .notes) }
+    func lease(createRoot: Bool = false) throws -> ExclusiveFileLease {
+        try ExclusiveFileLease(directory: root, scope: .notes, createDirectoryIfMissing: createRoot)
+    }
 
     func prepareWorkspace() throws {
         for directory in [bodies, history, root.appendingPathComponent("assets", isDirectory: true)] {
             try prepare(directory)
+        }
+    }
+
+    func verifyWorkspaceFolders() throws {
+        for directory in [bodies, history, root.appendingPathComponent("assets", isDirectory: true)] {
+            try verifyDirectory(directory)
+        }
+    }
+
+    func verifyEmptyWorkspace() throws {
+        let entries = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+        for entry in entries {
+            switch entry.lastPathComponent {
+            case ".DS_Store", ExclusiveFileLease.Scope.notes.rawValue:
+                continue
+            case "notes", "assets", ".recovery":
+                try verifyDirectory(entry)
+                guard try FileManager.default.contentsOfDirectory(atPath: entry.path).isEmpty else {
+                    throw NotesWorkspace.Failure.directoryNotEmpty
+                }
+            default:
+                throw NotesWorkspace.Failure.directoryNotEmpty
+            }
         }
     }
 

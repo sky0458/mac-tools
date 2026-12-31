@@ -208,6 +208,65 @@ struct NotesWorkspaceTests {
         #expect(try preferences.chosen(for: .launcher) == launch)
     }
 
+    @Test func prefersTheChosenWorkspaceAndRelocatesOnlyTheSameWorkspaceIdentity() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let base = location.base.appendingPathComponent("App", isDirectory: true)
+        let workspaces = NotesWorkspaces(base: base)
+        let builtIn = try await workspaces.choose(.builtIn)
+        let external = location.base.appendingPathComponent("Visible", isDirectory: true)
+        try FileManager.default.createDirectory(at: external, withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o755])
+        let created = try await workspaces.choose(.create(external, name: "项目笔记", bookmark: nil))
+        #expect(created.workspace.id != builtIn.workspace.id)
+        #expect(try await workspaces.preferred()?.id == created.workspace.id)
+        let document = try await created.store.create(in: created.workspace.id).document
+        let moved = location.base.appendingPathComponent("Moved", isDirectory: true)
+        try FileManager.default.moveItem(at: external, to: moved)
+
+        await #expect(throws: NotesWorkspace.Failure.wrongWorkspace) {
+            try await workspaces.choose(.relocate(base.appendingPathComponent("Workspace"),
+                                                  expected: created.workspace.id, bookmark: nil))
+        }
+        #expect(try await workspaces.preferred()?.directory == external)
+        let resolved = try await workspaces.choose(.relocate(moved, expected: created.workspace.id, bookmark: nil))
+        #expect(resolved.workspace.id == created.workspace.id)
+        #expect(try await workspaces.preferred()?.directory == moved)
+        #expect(try await resolved.store.open(document.id, in: resolved.workspace.id).contents.isEmpty)
+
+        guard case .needsAttention(.unavailable, recovery: let draft?) = await created.store.save(document, text: "原窗口的修改")
+        else {
+            Issue.record("Expected the editor to keep a draft when its workspace moved")
+            return
+        }
+        #expect(!FileManager.default.fileExists(atPath: external.path))
+        #expect(try Data(contentsOf: draft) == Data("原窗口的修改".utf8))
+        let switchedBack = try await workspaces.choose(.builtIn)
+        #expect(switchedBack.workspace.id == builtIn.workspace.id)
+        #expect(try await workspaces.preferred() == nil)
+    }
+
+    @Test func neitherOpeningNorInitializingAnUnsuitableFolderAltersItsContents() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let workspaces = NotesWorkspaces(base: location.base.appendingPathComponent("App"))
+        let external = location.base.appendingPathComponent("Existing User Folder", isDirectory: true)
+        try FileManager.default.createDirectory(at: external, withIntermediateDirectories: true)
+        let file = external.appendingPathComponent("keep.md")
+        let bytes = Data("原有文件".utf8)
+        try bytes.write(to: file)
+
+        await #expect(throws: NotesWorkspace.Failure.missingIndex) {
+            try await workspaces.choose(.existing(external, bookmark: nil))
+        }
+        await #expect(throws: NotesWorkspace.Failure.directoryNotEmpty) {
+            try await workspaces.choose(.create(external, name: "空工作区", bookmark: nil))
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: external.path) == ["keep.md"])
+        #expect(try Data(contentsOf: file) == bytes)
+        #expect(try await workspaces.preferred() == nil)
+    }
+
     @Test func decodesPortableWorkspaceDefaultsAndKeepsTheNoteMetadata() throws {
         let bytes = Data(#"""
         {

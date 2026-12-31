@@ -4,31 +4,68 @@ import MacToolsCore
 
 @MainActor
 final class NotesHandler {
-    private let store: NotesWorkspaceStore
-    private(set) var workspace: NotesWorkspace?
+    enum WorkspaceChoice: Sendable {
+        case builtIn
+        case open(URL)
+        case create(URL, name: String)
+        case relocate(URL, expected: UUID)
+    }
 
-    init(store: NotesWorkspaceStore) { self.store = store }
+    private let workspaces: NotesWorkspaces
+    private var store: NotesWorkspaceStore?
+    private(set) var workspace: NotesWorkspace?
+    private(set) var reference: NotesWorkspaces.Reference?
+
+    init(workspaces: NotesWorkspaces) { self.workspaces = workspaces }
 
     func load() async throws -> NotesWorkspace {
-        let loaded = try await store.load()
-        workspace = loaded
-        return loaded
+        if let store {
+            let loaded = try await store.load(createIfMissing: false)
+            workspace = loaded
+            return loaded
+        }
+        reference = try await workspaces.preferred()
+        if let reference {
+            let directory = await Task.detached { NotesDirectoryAdapter.resolve(reference) }.value
+            return try await select(.relocate(directory, expected: reference.id))
+        }
+        return try await select(.builtIn)
+    }
+
+    func select(_ choice: WorkspaceChoice) async throws -> NotesWorkspace {
+        let destination = await Task.detached { () -> NotesWorkspaces.Destination in
+            switch choice {
+            case .builtIn:
+                return NotesWorkspaces.Destination.builtIn
+            case .open(let directory):
+                return .existing(directory, bookmark: NotesDirectoryAdapter.bookmark(for: directory))
+            case .create(let directory, let name):
+                return .create(directory, name: name, bookmark: NotesDirectoryAdapter.bookmark(for: directory))
+            case .relocate(let directory, let id):
+                return .relocate(directory, expected: id, bookmark: NotesDirectoryAdapter.bookmark(for: directory))
+            }
+        }.value
+        let opened = try await workspaces.choose(destination)
+        workspace = opened.workspace
+        store = opened.store
+        reference = opened.reference
+        return opened.workspace
     }
 
     func create(group: UUID? = nil) async throws -> NoteEditorHandler {
-        guard let workspace else { throw NotesWorkspace.Failure.invalidWorkspace }
+        guard let workspace, let store else { throw NotesWorkspace.Failure.invalidWorkspace }
         let created = try await store.create(in: workspace.id, group: group)
         self.workspace = created.workspace
         return NoteEditorHandler(document: created.document, store: store)
     }
 
     func open(_ id: UUID) async throws -> NoteEditorHandler {
-        guard let workspace else { throw NotesWorkspace.Failure.invalidWorkspace }
+        guard let workspace, let store else { throw NotesWorkspace.Failure.invalidWorkspace }
         return NoteEditorHandler(document: try await store.open(id, in: workspace.id), store: store)
     }
 
     func edit(_ edit: NotesWorkspace.Edit) async throws -> NotesWorkspace {
-        guard let workspace else { throw NotesWorkspace.Failure.invalidWorkspace }
+        guard let workspace, let store else { throw NotesWorkspace.Failure.invalidWorkspace }
         let updated = try await store.edit(edit, in: workspace)
         self.workspace = updated
         return updated
@@ -46,6 +83,9 @@ final class NotesHandler {
         case NotesWorkspace.Failure.unknownGroup: "分组已移除，请刷新。"
         case NotesWorkspace.Failure.invalidName: "请填写有效名称。"
         case NotesWorkspace.Failure.tooManyGroups: "工作区已达到 64 个分组。"
+        case NotesWorkspace.Failure.directoryNotEmpty: "请为新工作区选择空文件夹。"
+        case NotesWorkspace.Failure.missingIndex: "所选目录缺少工作区索引。"
+        case NotesWorkspace.Failure.wrongWorkspace: "所选目录属于另一个工作区。"
         case NotesWorkspace.Failure.invalidText: "便签正文需要使用 UTF-8。"
         case NotesWorkspace.Failure.textTooLarge, NotesWorkspaceRepository.Failure.sizeLimit: "便签文件超出大小限制。"
         default: "无法读取或保存便签工作区。"

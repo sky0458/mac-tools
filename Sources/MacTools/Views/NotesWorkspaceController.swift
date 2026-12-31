@@ -286,8 +286,8 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         if session.isPresented { controller.show(in: panel) }
     }
 
-    private func showRows(_ workspace: NotesWorkspace, selected: UUID? = nil) {
-        installFilters(workspace, selecting: scope)
+    private func showRows(_ workspace: NotesWorkspace, selected: UUID? = nil, filter: NotesWorkspace.Scope? = nil) {
+        installFilters(workspace, selecting: filter ?? scope)
         view.window?.title = workspace.name
         reloadRows(selected: selected)
     }
@@ -337,42 +337,117 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     @objc private func showManagement(_ sender: NSButton) {
-        guard let workspace = notes.workspace else { return }
         let menu = NSMenu()
-        menu.addItem(command("新建分组…", #selector(addGroup)))
-        if selectedGroup != nil {
-            menu.addItem(command("重命名分组…", #selector(renameGroup)))
-            menu.addItem(command("移除分组…", #selector(removeGroup)))
+        menu.addItem(command("新建工作区…", #selector(createWorkspace)))
+        menu.addItem(command("打开工作区…", #selector(openWorkspace)))
+        if notes.reference != nil {
+            menu.addItem(command("重新定位工作区…", #selector(relocateWorkspace)))
+            menu.addItem(command("打开默认工作区", #selector(openBuiltInWorkspace)))
         }
-        if let selectedEntry {
+        if let workspace = notes.workspace {
             menu.addItem(.separator())
-            if selectedEntry.metadata.trashed {
-                menu.addItem(command("恢复便签", #selector(openSelected)))
-            } else {
-                menu.addItem(command(selectedEntry.metadata.pinned ? "取消置顶" : "置顶便签", #selector(togglePin)))
-                menu.addItem(command("重命名便签…", #selector(renameNote)))
-                let move = NSMenuItem(title: "移动到", action: nil, keyEquivalent: "")
-                let destinations = NSMenu()
-                destinations.addItem(command("未分组", #selector(moveNote(_:))))
-                for group in workspace.orderedGroups where group.id != selectedEntry.metadata.group {
-                    let choice = command(group.name, #selector(moveNote(_:)))
-                    choice.representedObject = group.id
-                    destinations.addItem(choice)
-                }
-                move.submenu = destinations
-                menu.addItem(move)
-                menu.addItem(command("移到回收区", #selector(trashNote)))
-            }
+            addManagementItems(to: menu, workspace: workspace)
         }
         activeMenu = menu
         defer { activeMenu = nil }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.maxY), in: sender)
     }
 
+    private func addManagementItems(to menu: NSMenu, workspace: NotesWorkspace) {
+        menu.addItem(command("新建分组…", #selector(addGroup)))
+        if selectedGroup != nil {
+            menu.addItem(command("重命名分组…", #selector(renameGroup)))
+            menu.addItem(command("移除分组…", #selector(removeGroup)))
+        }
+        guard let selectedEntry else { return }
+        menu.addItem(.separator())
+        if selectedEntry.metadata.trashed {
+            menu.addItem(command("恢复便签", #selector(openSelected)))
+            return
+        }
+        menu.addItem(command(selectedEntry.metadata.pinned ? "取消置顶" : "置顶便签", #selector(togglePin)))
+        menu.addItem(command("重命名便签…", #selector(renameNote)))
+        let move = NSMenuItem(title: "移动到", action: nil, keyEquivalent: "")
+        let destinations = NSMenu()
+        destinations.addItem(command("未分组", #selector(moveNote(_:))))
+        for group in workspace.orderedGroups where group.id != selectedEntry.metadata.group {
+            let choice = command(group.name, #selector(moveNote(_:)))
+            choice.representedObject = group.id
+            destinations.addItem(choice)
+        }
+        move.submenu = destinations
+        menu.addItem(move)
+        menu.addItem(command("移到回收区", #selector(trashNote)))
+    }
+
     private func command(_ title: String, _ action: Selector) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
         item.target = self
         return item
+    }
+
+    @objc private func createWorkspace() {
+        guard let directory = chooseDirectory("选择用于新建工作区的空文件夹", label: "选取空文件夹", allowNew: true),
+              let name = prompt("工作区名称", current: directory.lastPathComponent) else { return }
+        switchWorkspace(.create(directory, name: name))
+    }
+
+    @objc private func openWorkspace() {
+        guard let directory = chooseDirectory("选择已有便签工作区", label: "打开") else { return }
+        switchWorkspace(.open(directory))
+    }
+
+    @objc private func relocateWorkspace() {
+        guard let reference = notes.reference,
+              let directory = chooseDirectory("选择原工作区的新位置", label: "重新定位") else { return }
+        switchWorkspace(.relocate(directory, expected: reference.id))
+    }
+
+    @objc private func openBuiltInWorkspace() { switchWorkspace(.builtIn) }
+
+    private func chooseDirectory(_ title: String, label: String, allowNew: Bool = false) -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = allowNew
+        panel.allowsMultipleSelection = false
+        panel.message = title
+        panel.prompt = label
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    private func switchWorkspace(_ choice: NotesHandler.WorkspaceChoice) {
+        guard start("正在切换工作区…") else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            let oldPanels = Array(self.editors.values)
+            let oldEditors = oldPanels.compactMap { $0.contentViewController as? NoteEditorController }
+            defer {
+                for editor in oldEditors { editor.resumeEditing() }
+                self.finish()
+            }
+            for editor in oldEditors {
+                guard await editor.pauseEditingAndSave() else {
+                    self.status.stringValue = "请先保存便签或另存为 Markdown。"
+                    return
+                }
+            }
+            do {
+                let previousID = self.notes.workspace?.id
+                let previousLocation = self.notes.reference?.directory.standardizedFileURL
+                let workspace = try await self.notes.select(choice)
+                if workspace.id != previousID || self.notes.reference?.directory.standardizedFileURL != previousLocation {
+                    for panel in oldPanels { panel.close() }
+                    self.lastFocusedEditor = nil
+                    self.search.stringValue = ""
+                    self.showRows(workspace, filter: .all)
+                } else {
+                    self.showRows(workspace)
+                }
+            } catch {
+                self.status.stringValue = self.notes.message(for: error)
+            }
+        }
     }
 
     @objc private func addGroup() {
@@ -475,7 +550,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
 
     private func updateControls() {
         add.isEnabled = !loading && notes.workspace != nil && scope != .trash
-        manage.isEnabled = !loading && notes.workspace != nil
+        manage.isEnabled = !loading
         openButton.isEnabled = !loading && rows.indices.contains(table.selectedRow)
         openButton.title = scope == .trash ? "恢复" : "打开"
     }

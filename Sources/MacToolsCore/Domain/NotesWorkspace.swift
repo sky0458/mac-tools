@@ -4,7 +4,7 @@ import Foundation
 public struct NotesWorkspace: Codable, Equatable, Sendable {
     public enum Failure: Error, Equatable {
         case invalidWorkspace, workspaceChanged, tooManyNotes, unknownNote, invalidText, textTooLarge
-        case invalidName, tooManyGroups, unknownGroup
+        case invalidName, tooManyGroups, unknownGroup, missingIndex, directoryNotEmpty, wrongWorkspace
     }
 
     public enum Edit: Sendable {
@@ -207,7 +207,7 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && name.unicodeScalars.count <= maximum
     }
 
-    private static func normalizedName(_ input: String, maximum: Int) throws -> String {
+    static func normalizedName(_ input: String, maximum: Int) throws -> String {
         let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard validName(name, maximum: maximum), !name.contains(where: \.isNewline) else { throw Failure.invalidName }
         return name
