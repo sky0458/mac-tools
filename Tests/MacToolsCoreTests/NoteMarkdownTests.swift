@@ -35,17 +35,32 @@ struct NoteMarkdownTests {
         #expect(Data(source.utf8) == original)
     }
 
-    @Test func leavesLocalReferencesAndCodeLiteralsUninterpretedAndBoundsPreviewSize() throws {
+    @Test func preservesCodeLiteralsAndExtractsOnlyTheWorkspaceImageReferences() throws {
         let inlineCode = "\u{60}x_y\u{60}"
-        let source = inlineCode + " ![图](../assets/shared.png) [文件](file:///tmp/demo.md) name_with_underscores"
+        let source = inlineCode + " ![图](<../assets/shared%20image.png>) ![远程](https://example.com/file.png) [文件](file:///tmp/demo.md)"
         let blocks = try NoteMarkdown.project(source)
         let block = try #require(blocks.first)
         #expect(block.spans.first?.style == .code)
         #expect(block.spans.first?.text == "x_y")
-        #expect(block.spans.dropFirst().allSatisfy { $0.style == .plain })
+        let imageStyles = block.spans.compactMap { span -> String? in
+            if case .image(let reference) = span.style { return reference?.fileName ?? "unavailable" }
+            return nil
+        }
+        #expect(imageStyles == ["shared image.png", "unavailable"])
+        #expect(block.spans.last?.style == .plain)
 
         let large = String(repeating: "字", count: NotesWorkspace.maximumTextBytes)
         #expect(throws: NotesWorkspace.Failure.textTooLarge) { try NoteMarkdown.project(large) }
+    }
+
+    @Test func rejectsImageReferencesOutsideTheWorkspaceAssetFolder() throws {
+        #expect(NoteAssetReference(markdownPath: "../assets/photo.jpeg")?.fileName == "photo.jpeg")
+        for path in [
+            "../assets/../elsewhere.png", "../assets/dir%2Foutside.png", "../assets/%2e%2e", "../assets/\\outside.png",
+            "../assets/example.svg", "../assets/.hidden.jpg", "file:///local/picture.png", "https://example.com/image.jpg",
+        ] {
+            #expect(NoteAssetReference(markdownPath: path) == nil)
+        }
     }
 
     @Test func togglesOnlyTheSelectedTaskMarkerInSourceWithUnicodeAndCRLF() throws {

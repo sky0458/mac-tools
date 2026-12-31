@@ -40,3 +40,22 @@ public struct NoteAttachment: Equatable, Sendable {
     public let fileName: String
     public var markdown: String { "![图片](../assets/\(fileName))" }
 }
+
+/// A single file in the active workspace's assets directory.
+public struct NoteAssetReference: Hashable, Sendable {
+    public let fileName: String
+
+    public init?(markdownPath: String) {
+        let trimmed = markdownPath.trimmingCharacters(in: .whitespaces)
+        let path = trimmed.hasPrefix("<") && trimmed.hasSuffix(">") ? String(trimmed.dropFirst().dropLast()) : trimmed
+        let prefix = "../assets/"
+        guard path.hasPrefix(prefix), let name = String(path.dropFirst(prefix.count)).removingPercentEncoding,
+              !name.hasPrefix("."), !name.hasSuffix(" "), !name.hasSuffix("."),
+              name.utf8.count <= 240, name.contains("."),
+              !name.contains(where: { "/\\:?#".contains($0) }),
+              name.unicodeScalars.allSatisfy({ $0.value >= 32 && $0.value != 127 }),
+              let ext = name.split(separator: ".").last?.lowercased(),
+              ["png", "jpg", "jpeg"].contains(ext) else { return nil }
+        fileName = name
+    }
+}

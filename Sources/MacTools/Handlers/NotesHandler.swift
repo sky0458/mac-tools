@@ -236,6 +236,10 @@ final class NoteEditorHandler {
         return try await store.attach(image, to: baseline)
     }
 
+    func thumbnail(for reference: NoteAssetReference) async -> Data? {
+        try? await Self.images.thumbnail(reference, workspace: document.workspaceID, note: document.id, store: store)
+    }
+
     func attachmentMessage(_ error: any Error) -> String {
         switch error {
         case NoteImage.Failure.limits, NotesWorkspaceRepository.Failure.sizeLimit:

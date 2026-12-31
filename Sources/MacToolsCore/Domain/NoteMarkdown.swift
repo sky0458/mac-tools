@@ -9,7 +9,7 @@ public enum NoteMarkdown {
 
     public struct Span: Equatable, Sendable {
         public enum Style: Equatable, Sendable {
-            case plain, strong, emphasis, code, strike, link(URL)
+            case plain, strong, emphasis, code, strike, link(URL), image(NoteAssetReference?)
         }
 
         public let text: String
@@ -52,7 +52,7 @@ public enum NoteMarkdown {
         pattern: #"^([ \t]*)([-+*]|[0-9]{1,9}[.)])[ \t]+(?:\[([ xX])\](?:[ \t]+|$))?(.*)$"#
     )
     private static let inline = try! NSRegularExpression(
-        pattern: #"(?<!\\)\x60([^\x60]+)\x60|(?<!\\)\*\*([^*]+)\*\*|(?<!\\)__([^_]+)__|(?<!\\)\*([^*]+)\*|(?<![\p{L}\p{N}\\])_([^_]+)_(?![\p{L}\p{N}])|(?<!\\)~~([^~]+)~~|(?<![!\\])\[([^\]]+)\]\((https?://[^)\s]+)\)"#
+        pattern: #"(?<!\\)\x60([^\x60]+)\x60|(?<!\\)\*\*([^*]+)\*\*|(?<!\\)__([^_]+)__|(?<!\\)\*([^*]+)\*|(?<![\p{L}\p{N}\\])_([^_]+)_(?![\p{L}\p{N}])|(?<!\\)~~([^~]+)~~|(?<![!\\])\[([^\[\]]{1,300})\]\((https?://[^)\s]{1,2048})\)|(?<!\\)!\[([^\[\]]{0,240})\]\((<[^>]{1,720}>|[^)]{1,720})\)"#
     )
 
     public static func project(_ source: String) throws -> [Block] {
@@ -225,6 +225,11 @@ public enum NoteMarkdown {
         let address = match.range(at: 8)
         if address.location != NSNotFound, let url = URL(string: raw.substring(with: address)), url.host?.isEmpty == false {
             return Span(text: raw.substring(with: match.range(at: 7)), style: .link(url))
+        }
+        let path = match.range(at: 10)
+        if path.location != NSNotFound {
+            let reference = NoteAssetReference(markdownPath: raw.substring(with: path))
+            return Span(text: raw.substring(with: match.range(at: 9)), style: .image(reference))
         }
         return Span(text: raw.substring(with: match.range), style: .plain)
     }

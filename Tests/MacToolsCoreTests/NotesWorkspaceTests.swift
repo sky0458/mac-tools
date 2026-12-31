@@ -378,6 +378,8 @@ struct NotesWorkspaceTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: assets.path) == [first.fileName])
         #expect(try Data(contentsOf: body(location.root, id: note.id)) == note.contents)
         #expect(try Data(contentsOf: assets.appendingPathComponent(first.fileName)) == bytes)
+        let reference = try #require(NoteAssetReference(markdownPath: "../assets/\(first.fileName)"))
+        #expect(try await store.image(reference, workspace: workspace.id, note: note.id) == bytes)
 
         let conflicting = try NoteImage(bytes: bytes + Data([2]), format: .png, width: 1, height: 1, contentID: digest)
         await #expect(throws: NoteImage.Failure.assetConflict) { try await store.attach(conflicting, to: note) }
@@ -388,6 +390,23 @@ struct NotesWorkspaceTests {
             return
         }
         #expect(saved.text == "![图片](../assets/\(digest).png)")
+    }
+
+    @Test func neverResolvesASymlinkedAttachmentAndReportsMissingImages() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let store = NotesWorkspaceStore(repository: location.repository)
+        let workspace = try await store.load()
+        let note = try await store.create(in: workspace.id).document
+        let reference = try #require(NoteAssetReference(markdownPath: "../assets/sample.png"))
+        #expect(try await store.image(reference, workspace: workspace.id, note: note.id) == nil)
+        let outside = location.base.appendingPathComponent("outside.png")
+        try Data([0x89, 0x50, 0x4e, 0x47]).write(to: outside)
+        try FileManager.default.createSymbolicLink(at: location.root.appendingPathComponent("assets/sample.png"),
+                                                   withDestinationURL: outside)
+        await #expect(throws: NotesWorkspaceRepository.Failure.unsafeFile) {
+            try await store.image(reference, workspace: workspace.id, note: note.id)
+        }
     }
 
     @Test func rejectsOversizedDimensionsInvalidNamesAndMismatchedImageHeaders() throws {

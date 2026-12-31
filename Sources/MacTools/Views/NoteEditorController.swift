@@ -371,6 +371,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
             let view = NoteMarkdownPreview(frame: .zero)
             view.setPaperBackground(paperColor)
             view.onToggleTask = { [weak self] offset in self?.toggleTask(at: offset) }
+            view.loadThumbnail = { [weak self] reference in await self?.editor.thumbnail(for: reference) }
             split.addArrangedSubview(view)
             preview = view
             previewButton.title = "关闭预览"

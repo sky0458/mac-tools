@@ -164,6 +164,15 @@ public actor NotesWorkspaceStore {
         return try repository.storeImage(image)
     }
 
+    public func image(_ reference: NoteAssetReference, workspace id: UUID, note noteID: UUID) throws -> Data? {
+        guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
+        guard let index = try repository.readIndex(), index.workspace.version == 1, index.workspace.id == id,
+              let note = index.workspace.metadata(for: noteID), !note.trashed else {
+            throw NotesWorkspace.Failure.workspaceChanged
+        }
+        return try repository.readImage(reference)
+    }
+
     /// Writes an explicitly chosen copy of the editor's text, including oversized drafts.
     public func export(_ text: String, to destination: URL) throws {
         try NotesWorkspaceRepository.export(Data(text.utf8), to: destination)

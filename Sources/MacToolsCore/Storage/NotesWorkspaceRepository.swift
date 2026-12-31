@@ -111,6 +111,11 @@ public struct NotesWorkspaceRepository: Sendable {
         return NoteAttachment(fileName: name)
     }
 
+    func readImage(_ reference: NoteAssetReference) throws -> Data? {
+        try verifyDirectory(assets)
+        return try NotesFileReader.read(assets.appendingPathComponent(reference.fileName), limit: NotesWorkspace.maximumAssetBytes)
+    }
+
     func retainDraft(_ bytes: Data, workspace: UUID, note: UUID) throws -> URL {
         try prepare(recoveryRoot)
         let destination = recoveryRoot.appendingPathComponent("\(draftPrefix(workspace, note))\(UUID().uuidString).md")
