@@ -18,6 +18,9 @@ struct MigrationSettingsView: View {
                 if let problem = migration.problem {
                     Text(problem).foregroundStyle(.secondary)
                 }
+                if let notice = migration.notice {
+                    Text(notice).foregroundStyle(.secondary)
+                }
             }
             if let preview = migration.icePreview {
                 settings(in: preview)
@@ -28,22 +31,68 @@ struct MigrationSettingsView: View {
                     }
                 }
             }
+            if let last = migration.lastImport {
+                Section("最近的 Ice 导入") {
+                    Text(last.date, format: .dateTime.year().month().day().hour().minute())
+                        .foregroundStyle(.secondary)
+                    Button("撤销这次导入…") { confirmUndo(last.batchID) }
+                        .disabled(migration.working)
+                }
+            }
         }
         .formStyle(.grouped)
+        .task { await migration.refreshHistory() }
     }
 
     private func settings(in preview: IceMigrationPreview) -> some View {
         Section("导入预览") {
-            if let enabled = preview.autoCollapse { LabeledContent("自动收起", value: enabled ? "开启" : "关闭") }
-            if let delay = preview.delay { LabeledContent("自动收起延时", value: "\(delay) 秒") }
+            if let enabled = preview.autoCollapse {
+                let current = migration.proposal.map { $0.before.autoCollapse != false ? "开启" : "关闭" }
+                LabeledContent("自动收起", value: transition(current, enabled ? "开启" : "关闭"))
+            }
+            if let delay = preview.delay {
+                let current = migration.proposal.map { "\($0.before.delay ?? 5) 秒" }
+                LabeledContent("自动收起延时", value: transition(current, "\(delay) 秒"))
+            }
             ForEach(IceMigrationPreview.Action.allCases, id: \.self) { action in
                 if let shortcut = preview.shortcuts[action] {
-                    LabeledContent(label(action), value: description(shortcut))
+                    let current = migration.proposal.map { $0.before.shortcut(for: action)?.description ?? "未设置" }
+                    LabeledContent(label(action), value: transition(current, description(shortcut)))
                 }
             }
             if preview.legacySectionCount > 0 { LabeledContent("旧分区记录", value: "\(preview.legacySectionCount) 条") }
             if preview.controlPositionCount > 0 { LabeledContent("控制项位置", value: "\(preview.controlPositionCount) 条") }
+            if let proposal = migration.proposal {
+                if proposal.alreadyApplied {
+                    Text("这份偏好已导入。").foregroundStyle(.secondary)
+                } else if proposal.hasChanges {
+                    Button("导入这些设置…", action: confirmImport).disabled(migration.working)
+                }
+            }
         }
+    }
+
+    private func transition(_ current: String?, _ next: String) -> String {
+        guard let current, current != next else { return next }
+        return "\(current) → \(next)"
+    }
+
+    private func confirmImport() {
+        let alert = NSAlert()
+        alert.messageText = "导入预览中的 Ice 设置？"
+        alert.informativeText = "应用会保留导入前的菜单栏设置，供稍后撤销。"
+        alert.addButton(withTitle: "导入")
+        alert.addButton(withTitle: "取消")
+        if alert.runModal() == .alertFirstButtonReturn { migration.applyIce() }
+    }
+
+    private func confirmUndo(_ batch: String) {
+        let alert = NSAlert()
+        alert.messageText = "撤销这次 Ice 导入？"
+        alert.informativeText = "将恢复该次导入之前的菜单栏收起选项和快捷键。"
+        alert.addButton(withTitle: "撤销导入")
+        alert.addButton(withTitle: "取消")
+        if alert.runModal() == .alertFirstButtonReturn { migration.undoIce(batch) }
     }
 
     private func chooseIce() {

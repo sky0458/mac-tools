@@ -18,6 +18,7 @@ public final class ExclusiveFileLease: Sendable {
         case keyboard = "mapping.lock"
         case launcher = "library.lock"
         case notes = "workspace.lock"
+        case settings = "settings.lock"
     }
 
     public init(directory: URL, scope: Scope, createDirectoryIfMissing: Bool = true) throws {
@@ -28,7 +29,7 @@ public final class ExclusiveFileLease: Sendable {
         }
         let attributes = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
         let permissions = try FileManager.default.attributesOfItem(atPath: directory.path)[.posixPermissions] as? Int
-        let prohibitedPermissions = scope == .notes ? 0o022 : 0o077
+        let prohibitedPermissions = scope == .notes || scope == .settings ? 0o022 : 0o077
         guard attributes.isDirectory == true, attributes.isSymbolicLink != true,
               let permissions, permissions & prohibitedPermissions == 0 else { throw Failure.unavailable }
 

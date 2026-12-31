@@ -17,5 +17,10 @@ enum SettingsFile {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
             .first?.appendingPathComponent("MacTools/Notes", isDirectory: true)
     }
+
+    static func migrationDirectory() -> URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+            .first?.appendingPathComponent("MacTools/Migrations", isDirectory: true)
+    }
 }
 #endif

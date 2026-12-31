@@ -45,6 +45,12 @@ final class MenuBarAccessHandler: ObservableObject {
         running = active
     }
 
+    func reloadAfterMigration() {
+        settingsLoaded = false
+        refresh()
+        onCollapseChanged()
+    }
+
     func setEnabled(_ enabled: Bool) {
         if update(.enabled(enabled)), !enabled { onDisabled() }
     }

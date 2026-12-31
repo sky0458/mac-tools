@@ -27,7 +27,7 @@ public struct SavedSettings: Codable, Equatable, Sendable {
     }
 }
 
-public struct SettingsRepository {
+public struct SettingsRepository: Sendable {
     private let file: URL
 
     public init(file: URL) {
@@ -43,15 +43,26 @@ public struct SettingsRepository {
     }
 
     public func save(_ settings: SavedSettings) throws {
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(settings).write(to: file, options: .atomic)
+        let lease = try lease()
+        defer { withExtendedLifetime(lease) {} }
+        try writeWhileLeased(settings)
     }
 
     @discardableResult
     public func update(_ change: (inout SavedSettings) -> Void) throws -> SavedSettings {
+        let lease = try lease()
+        defer { withExtendedLifetime(lease) {} }
         var settings = try read()
         change(&settings)
-        try save(settings)
+        try writeWhileLeased(settings)
         return settings
+    }
+
+    func lease() throws -> ExclusiveFileLease {
+        try ExclusiveFileLease(directory: file.deletingLastPathComponent(), scope: .settings)
+    }
+
+    func writeWhileLeased(_ settings: SavedSettings) throws {
+        try JSONEncoder().encode(settings).write(to: file, options: .atomic)
     }
 }

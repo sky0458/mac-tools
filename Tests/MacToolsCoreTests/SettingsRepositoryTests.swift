@@ -62,8 +62,10 @@ struct SettingsRepositoryTests {
     }
 
     @Test func updatesShortcutWithoutChangingMenuBarIntent() throws {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: file) }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("settings.json")
         // A file stored by the host before shortcut support had no shortcut field.
         try Data("{\"menuBarEnabled\":true}".utf8).write(to: file)
         let repository = SettingsRepository(file: file)

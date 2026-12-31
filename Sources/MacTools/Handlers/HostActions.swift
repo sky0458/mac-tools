@@ -7,7 +7,11 @@ import SwiftUI
 @MainActor
 final class HostActions {
     private var settings: NSWindowController?
-    private lazy var migration = MigrationHandler()
+    private lazy var migration = MigrationHandler(
+        store: IceMigrationStore(settings: SettingsFile.repository(), journalDirectory: SettingsFile.migrationDirectory()),
+        shortcuts: menuBarShortcuts,
+        didCommit: { [weak self] in self?.menuBar.reloadAfterMigration() }
+    )
     private let globalShortcuts = GlobalShortcutAdapter()
     private lazy var shortcutPreferences = ShortcutPreferences(repository: SettingsFile.repository())
     private lazy var shortcut = SettingsShortcutHandler(

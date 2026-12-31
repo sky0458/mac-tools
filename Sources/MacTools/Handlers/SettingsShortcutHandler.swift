@@ -5,6 +5,11 @@ import MacToolsCore
 
 @MainActor
 final class SettingsShortcutHandler: ObservableObject {
+    struct Prepared {
+        let shortcut: Shortcut?
+        fileprivate let registration: GlobalShortcutAdapter.Registration?
+    }
+
     @Published private(set) var active: Shortcut?
     @Published private(set) var saved: Shortcut?
     @Published private(set) var proposed: Shortcut?
@@ -71,18 +76,14 @@ final class SettingsShortcutHandler: ObservableObject {
             return
         }
         do {
-            let candidate = try adapter.register(proposed)
+            let candidate = try prepare(proposed)
             do {
                 try preferences.set(proposed, for: action)
             } catch {
-                adapter.discard(candidate)
+                discard(candidate)
                 throw error
             }
-            adapter.activate(candidate, for: .preference(action))
-            active = proposed
-            saved = proposed
-            self.proposed = nil
-            message = nil
+            activate(candidate)
         } catch {
             report(error)
         }
@@ -91,14 +92,34 @@ final class SettingsShortcutHandler: ObservableObject {
     func clear() {
         do {
             try preferences.set(nil, for: action)
-            adapter.clear(.preference(action))
-            active = nil
-            saved = nil
-            proposed = nil
-            message = nil
+            activate(Prepared(shortcut: nil, registration: nil))
         } catch {
             report(error)
         }
+    }
+
+    func prepare(_ shortcut: Shortcut?) throws -> Prepared {
+        guard let shortcut else { return Prepared(shortcut: nil, registration: nil) }
+        guard shortcut.isValid else { throw ShortcutPreferences.Failure.invalidShortcut }
+        let registration: GlobalShortcutAdapter.Registration? = active?.usesSameKeys(as: shortcut) == true
+            ? nil : try adapter.register(shortcut)
+        return Prepared(shortcut: shortcut, registration: registration)
+    }
+
+    func activate(_ prepared: Prepared) {
+        if let registration = prepared.registration {
+            adapter.activate(registration, for: .preference(action))
+        } else if prepared.shortcut == nil {
+            adapter.clear(.preference(action))
+        }
+        active = prepared.shortcut
+        saved = prepared.shortcut
+        proposed = nil
+        message = nil
+    }
+
+    func discard(_ prepared: Prepared) {
+        if let registration = prepared.registration { adapter.discard(registration) }
     }
 
     func stop() {

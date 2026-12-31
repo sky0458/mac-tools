@@ -9,6 +9,14 @@ public struct IceMigrationPreview: Equatable, Sendable {
         case hidden = "ToggleHiddenSection"
         case alwaysHidden = "ToggleAlwaysHiddenSection"
         case search = "SearchMenuBarItems"
+
+        public var destination: ShortcutAction {
+            switch self {
+            case .hidden: .menuBarHidden
+            case .alwaysHidden: .menuBarAlwaysHidden
+            case .search: .menuBarSearch
+            }
+        }
     }
 
     public enum Deferred: String, CaseIterable, Sendable {

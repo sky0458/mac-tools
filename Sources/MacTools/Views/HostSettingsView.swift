@@ -23,8 +23,10 @@ struct HostSettingsView: View {
             general
                 .tabItem { Label("通用", systemImage: "gearshape") }
             menuBarSettings
+                .disabled(migration.working)
                 .tabItem { Label("菜单栏", systemImage: "menubar.rectangle") }
             shortcutSettings
+                .disabled(migration.working)
                 .tabItem { Label("快捷键", systemImage: "keyboard") }
             VerticalScrollSettingsView(scroll: scroll)
                 .tabItem { Label("滚动", systemImage: "computermouse") }
