@@ -77,9 +77,10 @@ final class ScrollApplicationSources: @unchecked Sendable {
         return Adjustment(verticalReverse: verticalReverse, horizontalReverse: horizontalReverse, step: rule?.step)
     }
 
-    func observation(for pid: Int32, timestamp: UInt64) -> Observation? {
+    func name(of pid: Int32, timestamp: UInt64) -> String? {
         lock.withLock {
-            slots.first { $0.pid == pid && timestamp >= $0.readyAt }?.observation
+            guard let slot = slots.first(where: { $0.pid == pid && timestamp >= $0.readyAt }) else { return nil }
+            return slot.rule?.alias ?? slot.observation?.name
         }
     }
 

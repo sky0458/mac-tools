@@ -12,11 +12,19 @@ final class VerticalScrollHandler: ObservableObject {
         let active: Bool
     }
 
+    struct DeviceSource: Equatable, Identifiable {
+        let id: String
+        let name: String
+        let kind: ScrollDeviceKind?
+        let active: Bool
+    }
+
     @Published private(set) var settings = VerticalScrollSettings()
     @Published private(set) var authorized = false
     @Published private(set) var runtime: ModuleRuntime = .idle
     @Published private(set) var problem: String?
     @Published private(set) var applicationSources: [ApplicationSource] = []
+    @Published private(set) var deviceSources: [DeviceSource] = []
     private let accessibility = AccessibilityAdapter()
     private lazy var repository = SettingsFile.repository()
     private var loaded = false
@@ -35,6 +43,7 @@ final class VerticalScrollHandler: ObservableObject {
         authorized = accessibility.granted
         guard load() else { return }
         synchronize(retry: !previouslyAuthorized && authorized)
+        processor?.recheckDevices()
     }
 
     func update(_ change: (inout VerticalScrollSettings) -> Void) {
@@ -84,6 +93,19 @@ final class VerticalScrollHandler: ObservableObject {
         update { $0.applications = updated.applications }
     }
 
+    func setDeviceRule(_ rule: ScrollDeviceRule, for identifier: String) {
+        var updated = settings
+        var prepared = rule
+        prepared.reportedName = deviceSources.first { $0.id == identifier }?.name ?? prepared.reportedName
+        guard updated.setDeviceRule(prepared, for: identifier) else {
+            problem = "无法保存此设备的规则。最多可保留 16 条设备规则。"
+            return
+        }
+        update { $0.devices = updated.devices }
+    }
+
+    func refreshDeviceSources() { processor?.recheckDevices() }
+
     func sourceName(of event: CGEvent) -> String? { processor?.sourceName(of: event) }
 
     func openPrivacySettings() {
@@ -119,10 +141,17 @@ final class VerticalScrollHandler: ObservableObject {
         guard retry || runtime != .needsAttention else { return }
         generation += 1
         let current = generation
-        let processor = VerticalScrollProcessor(settings: settings, applicationsChanged: { [weak self] observations in
-            guard let self, current == self.generation else { return }
-            updateSources(observations)
-        })
+        let processor = VerticalScrollProcessor(
+            settings: settings,
+            applicationsChanged: { [weak self] observations in
+                guard let self, current == self.generation else { return }
+                self.updateSources(observations)
+            },
+            devicesChanged: { [weak self] observations in
+                guard let self, current == self.generation else { return }
+                self.updateDevices(observations)
+            }
+        )
         guard processor.senderAvailable else {
             problem = "系统未提供可用的滚动来源识别。滚动保持原样。"
             runtime = .needsAttention
@@ -159,6 +188,7 @@ final class VerticalScrollHandler: ObservableObject {
         tap = nil
         processor = nil
         updateSources([])
+        updateDevices([])
     }
 
     private func updateSources(_ observations: [ScrollApplicationSources.Observation]) {
@@ -170,6 +200,17 @@ final class VerticalScrollHandler: ObservableObject {
         }
         let limited = Array(next.prefix(16))
         if applicationSources != limited { applicationSources = limited }
+    }
+
+    private func updateDevices(_ observations: [VerticalScrollProcessor.DeviceObservation]) {
+        var next = deviceSources.map { DeviceSource(id: $0.id, name: $0.name, kind: $0.kind, active: false) }
+        for observation in observations {
+            let row = DeviceSource(id: observation.identifier, name: observation.name, kind: observation.kind, active: true)
+            next.removeAll { $0.id == row.id }
+            next.insert(row, at: 0)
+        }
+        let limited = Array(next.prefix(16))
+        if deviceSources != limited { deviceSources = limited }
     }
 }
 #endif

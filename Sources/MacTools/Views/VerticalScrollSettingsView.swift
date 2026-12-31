@@ -25,6 +25,7 @@ struct VerticalScrollSettingsView: View {
                 horizontalPicker(keyPath: \.trackpadHorizontal)
                 stepControls(keyPath: \.trackpadStep, current: scroll.settings.effectiveTrackpadStep)
             }
+            ScrollDeviceSettingsView(scroll: scroll)
             ScrollApplicationSettingsView(scroll: scroll)
             Section("测试滚动") {
                 ZStack {

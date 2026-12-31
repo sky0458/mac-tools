@@ -6,9 +6,17 @@ import MacToolsCore
 
 /// A fixed-size sender cache with an out-of-band resolver. Cache contention passes the event through.
 final class VerticalScrollProcessor: @unchecked Sendable {
+    struct DeviceObservation: Sendable {
+        let identifier: String
+        let name: String
+        let kind: ScrollDeviceKind
+    }
+
     private struct Slot {
         var sender: UInt64 = 0
         var kind: HIDScrollKind?
+        var observation: DeviceObservation?
+        var rule: ScrollDeviceRule?
         var verticalGesture = ScrollGesture()
         var horizontalGesture = ScrollGesture()
     }
@@ -33,27 +41,45 @@ final class VerticalScrollProcessor: @unchecked Sendable {
     private let reader = HIDScrollDevices()
     private let applications: ScrollApplicationSources
     private let lock = NSLock()
-    private let resolver = DispatchSource.makeUserDataAddSource(queue: .global(qos: .utility))
+    private let resolver: any DispatchSourceUserDataOr
+    private let devicesChanged: @MainActor @Sendable ([DeviceObservation]) -> Void
+    private var deviceMonitor: HIDScrollDeviceChanges?
     private var slots = Array(repeating: Slot(), count: 16)
+    private var priorDeviceLookup: UInt64 = 0
     private var settings: VerticalScrollSettings
 
     init(
         settings: VerticalScrollSettings,
-        applicationsChanged: @escaping @MainActor @Sendable ([ScrollApplicationSources.Observation]) -> Void
+        applicationsChanged: @escaping @MainActor @Sendable ([ScrollApplicationSources.Observation]) -> Void,
+        devicesChanged: @escaping @MainActor @Sendable ([DeviceObservation]) -> Void
     ) {
         self.settings = settings
         applications = ScrollApplicationSources(rules: settings.applications ?? [:], resolved: applicationsChanged)
-        resolver.setEventHandler { [weak self] in self?.resolvePending() }
+        self.devicesChanged = devicesChanged
+        let queue = DispatchQueue(label: "MacTools Scroll Device Resolver", qos: .utility)
+        resolver = DispatchSource.makeUserDataOrSource(queue: queue)
+        resolver.setEventHandler { [weak self] in
+            guard let self else { return }
+            self.resolvePending(recheck: self.resolver.data & 2 != 0)
+        }
         resolver.resume()
+        if reader.senderAvailable {
+            deviceMonitor = HIDScrollDeviceChanges(queue: queue) { [weak self] in self?.recheckDevices() }
+        }
     }
 
     deinit { resolver.cancel() }
 
     var senderAvailable: Bool { reader.senderAvailable }
 
+    func recheckDevices() { resolver.or(data: 2) }
+
     func update(_ settings: VerticalScrollSettings) {
         lock.withLock {
             self.settings = settings
+            for index in slots.indices {
+                if let key = slots[index].observation?.identifier { slots[index].rule = settings.devices?[key] }
+            }
             applications.update(settings.applications ?? [:])
         }
     }
@@ -65,24 +91,22 @@ final class VerticalScrollProcessor: @unchecked Sendable {
         let continuous = momentum != 0 || event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
         let phase = continuous ? gesturePhase(event, momentum: momentum) : .discrete
         let deviceEvent: Void? = reader.withEvent(event) { hid in
-            guard hid.sender != 0,
-                  let index = slots.firstIndex(where: { $0.sender == hid.sender || $0.sender == 0 }) else { return }
-            if slots[index].sender == 0 {
-                slots[index].sender = hid.sender
-                resolver.add(data: 1)
-            }
+            guard hid.sender != 0, let index = deviceSlot(for: hid.sender, timestamp: event.timestamp) else { return }
+            let rule = slots[index].rule
             let vertical: ScrollDirection
             let horizontal: ScrollDirection
             let step: DiscreteScrollStep?
             switch slots[index].kind {
             case .mouse:
-                vertical = settings.mouse
-                horizontal = settings.mouseHorizontal ?? vertical
-                step = settings.effectiveMouseStep
+                vertical = rule?.effectiveVertical(inheriting: settings.mouse) ?? settings.mouse
+                let baseHorizontal = settings.mouseHorizontal ?? settings.mouse
+                horizontal = rule?.effectiveHorizontal(inheriting: baseHorizontal, vertical: vertical) ?? baseHorizontal
+                step = rule?.step ?? settings.effectiveMouseStep
             case .trackpad:
-                vertical = settings.trackpad
-                horizontal = settings.trackpadHorizontal ?? vertical
-                step = settings.effectiveTrackpadStep
+                vertical = rule?.effectiveVertical(inheriting: settings.trackpad) ?? settings.trackpad
+                let baseHorizontal = settings.trackpadHorizontal ?? settings.trackpad
+                horizontal = rule?.effectiveHorizontal(inheriting: baseHorizontal, vertical: vertical) ?? baseHorizontal
+                step = rule?.step ?? settings.effectiveTrackpadStep
             default:
                 vertical = .system
                 horizontal = .system
@@ -121,16 +145,17 @@ final class VerticalScrollProcessor: @unchecked Sendable {
         guard reader.senderAvailable else { return nil }
         if let name = reader.withEvent(event, { hid in
             lock.withLock {
-                switch slots.first(where: { $0.sender != 0 && $0.sender == hid.sender })?.kind {
+                let slot = slots.first { $0.sender != 0 && $0.sender == hid.sender }
+                if let observation = slot?.observation { return slot?.rule?.alias ?? observation.name }
+                return switch slot?.kind {
                 case .mouse: "鼠标"
                 case .trackpad: "触控板"
                 default: "未识别设备"
                 }
             }
         }) { return name }
-        guard let pid = Int32(exactly: event.getIntegerValueField(.eventSourceUnixProcessID)),
-              let observation = applications.observation(for: pid, timestamp: event.timestamp) else { return nil }
-        return observation.name
+        guard let pid = Int32(exactly: event.getIntegerValueField(.eventSourceUnixProcessID)) else { return nil }
+        return applications.name(of: pid, timestamp: event.timestamp)
     }
 
     private func rewrite(
@@ -163,16 +188,53 @@ final class VerticalScrollProcessor: @unchecked Sendable {
         return .continuation
     }
 
-    private func resolvePending() {
-        let unresolved = lock.withLock { slots.filter { $0.sender != 0 && $0.kind == nil }.map(\.sender) }
-        for id in unresolved {
-            let kind = HIDScrollDevices.kind(of: id)
-            lock.withLock {
-                if let index = slots.firstIndex(where: { $0.sender == id }) {
-                    slots[index].kind = kind
+    private func deviceSlot(for sender: UInt64, timestamp: UInt64) -> Int? {
+        if let index = slots.firstIndex(where: { $0.sender == sender }) { return index }
+        let index = slots.firstIndex(where: { $0.sender == 0 })
+            ?? slots.firstIndex(where: { $0.kind == .unknown })
+        guard let index, timestamp > priorDeviceLookup, timestamp - priorDeviceLookup >= 125_000_000 else { return nil }
+        slots[index] = Slot()
+        slots[index].sender = sender
+        priorDeviceLookup = timestamp
+        resolver.or(data: 1)
+        return index
+    }
+
+    private func resolvePending(recheck: Bool) {
+        if recheck {
+            let known = lock.withLock { slots.filter { $0.sender != 0 }.map(\.sender) }
+            let absent = Set(known.filter { !HIDScrollDevices.contains($0) })
+            if !absent.isEmpty {
+                lock.withLock {
+                    for index in slots.indices where absent.contains(slots[index].sender) { slots[index] = Slot() }
                 }
             }
         }
+        let unresolved = lock.withLock { slots.filter { $0.sender != 0 && $0.kind == nil }.map(\.sender) }
+        for id in unresolved {
+            let device = HIDScrollDevices.device(of: id)
+            let observation = device.flatMap(Self.describe)
+            lock.withLock {
+                if let index = slots.firstIndex(where: { $0.sender == id }) {
+                    slots[index].kind = device?.kind ?? .unknown
+                    slots[index].observation = observation
+                    if let observation { slots[index].rule = settings.devices?[observation.identifier] }
+                }
+            }
+        }
+        let observations = lock.withLock { slots.compactMap(\.observation) }
+        Task { @MainActor [weak self] in self?.devicesChanged(observations) }
+    }
+
+    private static func describe(_ device: HIDScrollDevices.Device) -> DeviceObservation? {
+        let kind: ScrollDeviceKind = device.kind == .trackpad ? .trackpad : .mouse
+        guard let identifier = ScrollDeviceIdentity.key(
+            kind: kind, transport: device.transport, vendorID: device.vendorID, productID: device.productID,
+            serialDigest: device.serialDigest, productName: device.productName
+        ) else { return nil }
+        let name = device.productName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallback = kind == .trackpad ? "触控板" : "鼠标"
+        return DeviceObservation(identifier: identifier, name: name.flatMap { $0.isEmpty ? nil : $0 } ?? fallback, kind: kind)
     }
 }
 #endif
