@@ -16,7 +16,7 @@ jobs:
   menu-bar-probe:
     name: Package the macOS apps
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -24,20 +24,7 @@ jobs:
           persist-credentials: false
       - name: Verify the pinned toolchain
         run: bash Scripts/verify-ci-toolchain.sh
-      - name: Compile AppKit and run the Swift tests
-        run: bash Scripts/ci-swift-test.sh Probes/MenuBarCapability
-      - name: Build, sign and verify the application archive
-        run: bash Scripts/package-menu-bar-probe.sh
-      - name: Upload the macOS application and checksum
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: MenuBarProbe-macOS-arm64
-          path: |
-            dist/MenuBarProbe-macOS-arm64.zip
-            dist/MenuBarProbe-macOS-arm64.sha256
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
+        id: toolchain
       - name: Test MacTools
         run: bash Scripts/ci-swift-test.sh .
       - name: Build, sign and verify MacTools
@@ -60,23 +47,28 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
-
-  input-probe:
-    name: Test ${{ matrix.probe }}
-    runs-on: macos-26
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        probe: [ScrollCapability, KeyboardCapability]
-    steps:
-      - name: Check out source
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Test ScrollCapability
+        if: ${{ !cancelled() && steps.toolchain.conclusion == 'success' }}
+        run: bash Scripts/ci-swift-test.sh Probes/ScrollCapability
+      - name: Test KeyboardCapability
+        if: ${{ !cancelled() && steps.toolchain.conclusion == 'success' }}
+        run: bash Scripts/ci-swift-test.sh Probes/KeyboardCapability
+      - name: Test MenuBarCapability
+        id: menu_bar_test
+        if: ${{ !cancelled() && steps.toolchain.conclusion == 'success' }}
+        run: bash Scripts/ci-swift-test.sh Probes/MenuBarCapability
+      - name: Package MenuBarProbe
+        id: menu_bar_package
+        if: ${{ !cancelled() && steps.menu_bar_test.conclusion == 'success' }}
+        run: bash Scripts/package-menu-bar-probe.sh
+      - name: Upload MenuBarProbe
+        if: ${{ !cancelled() && steps.menu_bar_package.conclusion == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          persist-credentials: false
-      - name: Verify the pinned toolchain
-        run: bash Scripts/verify-ci-toolchain.sh
-      - name: Compile and test the probe
-        env:
-          PROBE: ${{ matrix.probe }}
-        run: bash Scripts/ci-swift-test.sh "Probes/$PROBE"
+          name: MenuBarProbe-macOS-arm64
+          path: |
+            dist/MenuBarProbe-macOS-arm64.zip
+            dist/MenuBarProbe-macOS-arm64.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
