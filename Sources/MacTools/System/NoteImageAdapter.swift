@@ -20,7 +20,7 @@ actor NoteImageAdapter {
         let mayConvert: Bool
         switch input {
         case .file(let url):
-            guard let loaded = try NotesFileReader.read(url, limit: NotesWorkspace.maximumAssetBytes) else {
+            guard let loaded = try BoundedFileReader.read(url, limit: NotesWorkspace.maximumAssetBytes) else {
                 throw NoteImage.Failure.unsupported
             }
             (bytes, mayConvert) = (loaded, false)

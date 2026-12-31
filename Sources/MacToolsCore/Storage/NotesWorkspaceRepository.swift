@@ -2,9 +2,7 @@ import Foundation
 
 /// Stores the portable workspace and keeps application recovery drafts outside it.
 public struct NotesWorkspaceRepository: Sendable {
-    public enum Failure: Error, Equatable {
-        case unavailable, unsafeFile, sizeLimit, verificationFailed
-    }
+    public typealias Failure = BoundedFileReader.Failure
 
     private let root: URL
     private let recoveryRoot: URL
@@ -59,24 +57,24 @@ public struct NotesWorkspaceRepository: Sendable {
 
     func readIndexBytes() throws -> Data? {
         try verifyDirectory(root)
-        return try NotesFileReader.read(index, limit: NotesWorkspace.maximumIndexBytes)
+        return try BoundedFileReader.read(index, limit: NotesWorkspace.maximumIndexBytes)
     }
 
     func saveIndex(_ workspace: NotesWorkspace, replacing expected: Data?) throws {
         let limit = NotesWorkspace.maximumIndexBytes
-        guard try NotesFileReader.read(index, limit: limit) == expected else { throw NotesWorkspace.Failure.workspaceChanged }
+        guard try BoundedFileReader.read(index, limit: limit) == expected else { throw NotesWorkspace.Failure.workspaceChanged }
         let bytes = try JSONEncoder().encode(workspace)
         if let expected {
             try verifyDirectory(history)
             try write(expected, to: history.appendingPathComponent("workspace.json"), limit: limit)
         }
-        guard try NotesFileReader.read(index, limit: limit) == expected else { throw NotesWorkspace.Failure.workspaceChanged }
+        guard try BoundedFileReader.read(index, limit: limit) == expected else { throw NotesWorkspace.Failure.workspaceChanged }
         try write(bytes, to: index, limit: limit)
     }
 
     func readNote(_ id: UUID) throws -> Data? {
         try verifyDirectory(bodies)
-        return try NotesFileReader.read(bodyURL(id), limit: NotesWorkspace.maximumTextBytes)
+        return try BoundedFileReader.read(bodyURL(id), limit: NotesWorkspace.maximumTextBytes)
     }
 
     func createNote(_ id: UUID) throws {
@@ -99,7 +97,7 @@ public struct NotesWorkspaceRepository: Sendable {
         let name = "\(image.contentID).\(image.format.rawValue)"
         let destination = assets.appendingPathComponent(name)
         let limit = NotesWorkspace.maximumAssetBytes
-        if let existing = try NotesFileReader.read(destination, limit: limit) {
+        if let existing = try BoundedFileReader.read(destination, limit: limit) {
             guard existing == image.bytes else { throw NoteImage.Failure.assetConflict }
         } else {
             let temporary = assets.appendingPathComponent(".asset-\(UUID().uuidString)")
@@ -113,7 +111,7 @@ public struct NotesWorkspaceRepository: Sendable {
 
     func readImage(_ reference: NoteAssetReference) throws -> Data? {
         try verifyDirectory(assets)
-        return try NotesFileReader.read(assets.appendingPathComponent(reference.fileName), limit: NotesWorkspace.maximumAssetBytes)
+        return try BoundedFileReader.read(assets.appendingPathComponent(reference.fileName), limit: NotesWorkspace.maximumAssetBytes)
     }
 
     func retainDraft(_ bytes: Data, workspace: UUID, note: UUID) throws -> URL {
@@ -205,7 +203,7 @@ public struct NotesWorkspaceRepository: Sendable {
             let name = source.lastPathComponent
             guard name.utf8.count <= 240, !name.contains(":"), !name.hasSuffix(" "),
                   foldedNames.insert(name.precomposedStringWithCanonicalMapping.lowercased()).inserted,
-                  let bytes = try NotesFileReader.read(source, limit: limit) else { throw Failure.unsafeFile }
+                  let bytes = try BoundedFileReader.read(source, limit: limit) else { throw Failure.unsafeFile }
             try write(bytes, to: destination.appendingPathComponent(name), limit: limit)
             names.insert(name)
         }
@@ -243,6 +241,6 @@ public struct NotesWorkspaceRepository: Sendable {
             // Atomic writes create a new ordinary file here.
         }
         try bytes.write(to: destination, options: .atomic)
-        guard try NotesFileReader.read(destination, limit: limit) == bytes else { throw Failure.verificationFailed }
+        guard try BoundedFileReader.read(destination, limit: limit) == bytes else { throw Failure.verificationFailed }
     }
 }

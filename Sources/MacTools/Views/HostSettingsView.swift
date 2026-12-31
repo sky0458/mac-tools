@@ -15,6 +15,7 @@ struct HostSettingsView: View {
     let itemShortcutRecorder: ShortcutRecorder
     @ObservedObject var keyboard: LocalKeyboardHandler
     @ObservedObject var remoteKeyboard: RemoteKeyboardHandler
+    @ObservedObject var migration: MigrationHandler
 
     var body: some View {
         TabView {
@@ -30,6 +31,8 @@ struct HostSettingsView: View {
                 .tabItem { Label("键盘", systemImage: "keyboard.badge.ellipsis") }
             LauncherSettingsView(launcher: launcher, shortcutRecorder: itemShortcutRecorder)
                 .tabItem { Label("启动器", systemImage: "square.grid.2x2") }
+            MigrationSettingsView(migration: migration)
+                .tabItem { Label("数据与迁移", systemImage: "arrow.left.arrow.right") }
         }
         .frame(width: 496, height: 330)
         .onAppear { menuBar.refresh() }

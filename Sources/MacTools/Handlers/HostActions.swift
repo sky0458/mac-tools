@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor
 final class HostActions {
     private var settings: NSWindowController?
+    private lazy var migration = MigrationHandler()
     private let globalShortcuts = GlobalShortcutAdapter()
     private lazy var shortcutPreferences = ShortcutPreferences(repository: SettingsFile.repository())
     private lazy var shortcut = SettingsShortcutHandler(
@@ -166,7 +167,7 @@ final class HostActions {
                                         shortcut: shortcut, launcherShortcut: launcherShortcut, notesShortcut: notesShortcut,
                                         loginItem: loginItem, scroll: scroll, launcher: launcher,
                                         itemShortcutRecorder: ShortcutRecorder(shortcuts: globalShortcuts),
-                                        keyboard: keyboard, remoteKeyboard: remoteKeyboard)
+                                        keyboard: keyboard, remoteKeyboard: remoteKeyboard, migration: migration)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
             window.styleMask = [.titled, .closable, .miniaturizable]
