@@ -42,7 +42,7 @@ final class SessionInputTap: @unchecked Sendable {
             return self.loop
         }
         if let loop {
-            CFRunLoopPerformBlock(loop, kCFRunLoopDefaultMode) {
+            CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) {
                 CFRunLoopStop(CFRunLoopGetCurrent())
             }
             CFRunLoopWakeUp(loop)
