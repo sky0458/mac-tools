@@ -67,6 +67,18 @@ struct LauncherTargetSystem: Sendable {
         }
     }
 
+    @MainActor
+    func iconLocation(for target: LauncherItem.Target) -> URL? {
+        switch target {
+        case .application(let identifier, let location):
+            return location ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier)
+        case .file(let reference), .folder(let reference):
+            return reference.location
+        case .website, .script, .system:
+            return nil
+        }
+    }
+
     func item(for url: URL) -> LauncherItem? {
         if !url.isFileURL {
             guard let website = LauncherItem.Target.websiteAddress(url.absoluteString), let host = website.host else {

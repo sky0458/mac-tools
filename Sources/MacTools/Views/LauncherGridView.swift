@@ -9,6 +9,7 @@ final class LauncherGridView: NSScrollView, NSCollectionViewDataSource, NSCollec
     private let flow = NSCollectionViewFlowLayout()
     private let collection = LauncherCollectionView()
     private var rows: [LauncherSearchResult] = []
+    var icons: LauncherIconLoader?
 
     var acceptsDrop: ((NSPasteboard) -> Bool)?
     var drop: ((NSPasteboard) -> Bool)?
@@ -74,7 +75,7 @@ final class LauncherGridView: NSScrollView, NSCollectionViewDataSource, NSCollec
         _ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath
     ) -> NSCollectionViewItem {
         let item = collectionView.makeItem(withIdentifier: Self.cardIdentifier, for: indexPath)
-        (item as? LauncherGridItem)?.show(rows[indexPath.item])
+        (item as? LauncherGridItem)?.show(rows[indexPath.item], using: icons)
         return item
     }
 
@@ -109,7 +110,7 @@ private final class LauncherCollectionView: NSCollectionView {
 @MainActor
 private final class LauncherGridItem: NSCollectionViewItem {
     private let card = NSBox()
-    private let icon = NSImageView()
+    private let icon = LauncherIconView()
     private let nameLabel = NSTextField(labelWithString: "")
     private let details = NSTextField(labelWithString: "")
     private let pin = NSImageView()
@@ -155,12 +156,12 @@ private final class LauncherGridItem: NSCollectionViewItem {
         updateColors()
     }
 
-    func show(_ result: LauncherSearchResult) {
+    func show(_ result: LauncherSearchResult, using icons: LauncherIconLoader?) {
         _ = view
         let appearance = LauncherResultAppearance(result)
         nameLabel.stringValue = result.item.name
         details.stringValue = appearance.compactDetails
-        icon.image = NSImage(systemSymbolName: appearance.symbol, accessibilityDescription: nil)
+        icon.show(result, placeholder: appearance.symbol, using: icons)
         card.toolTip = appearance.details
         pin.isHidden = !result.item.isPinned
         let pinnedText = result.item.isPinned ? "，已置顶" : ""

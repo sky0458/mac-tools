@@ -15,6 +15,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     private let listResults = NSScrollView()
     private let footer = NSTextField(labelWithString: "")
     private var gridResults: LauncherGridView?
+    private var icons: LauncherIconLoader?
     private var rows: [LauncherSearchResult] = []
     private var showingResults = false
     private var usingGrid = false
@@ -137,6 +138,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         _ = view
         search.stringValue = ""
         showingResults = true
+        if icons == nil { icons = LauncherIconLoader() }
         let pointer = NSEvent.mouseLocation
         let display = NSScreen.screens.first { $0.frame.contains(pointer) }
         appliedPosition = nil
@@ -189,7 +191,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         guard rows.indices.contains(row) else { return nil }
         let cell = tableView.makeView(withIdentifier: LauncherResultCell.reuseIdentifier, owner: self)
             as? LauncherResultCell ?? LauncherResultCell(frame: .zero)
-        cell.show(rows[row])
+        cell.show(rows[row], using: icons)
         return cell
     }
 
@@ -254,6 +256,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         layoutPicker.selectedSegment = showGrid ? 0 : 1
         if showGrid, gridResults == nil {
             let grid = LauncherGridView(frame: .zero)
+            grid.icons = icons
             grid.open = { [weak self] row in self?.open(row: row) }
             grid.acceptsDrop = { [weak self] pasteboard in self?.acceptsDrop(pasteboard) ?? false }
             grid.drop = { [weak self] pasteboard in self?.addDrop(pasteboard) ?? false }
@@ -277,6 +280,8 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         opening = nil
         openingID = nil
         handler.setSearchVisible(false)
+        icons?.stop()
+        icons = nil
         rows.removeAll()
         table.reloadData()
         releaseGrid()
@@ -434,7 +439,7 @@ private final class LauncherPanel: NSPanel {
 @MainActor
 private final class LauncherResultCell: NSTableCellView {
     static let reuseIdentifier = NSUserInterfaceItemIdentifier("launcher-result")
-    private let icon = NSImageView()
+    private let icon = LauncherIconView()
     private let title = NSTextField(labelWithString: "")
     private let alias = NSTextField(labelWithString: "")
     private let pin = NSImageView()
@@ -476,11 +481,11 @@ private final class LauncherResultCell: NSTableCellView {
 
     required init?(coder: NSCoder) { return nil }
 
-    func show(_ result: LauncherSearchResult) {
+    func show(_ result: LauncherSearchResult, using icons: LauncherIconLoader?) {
         let appearance = LauncherResultAppearance(result)
         title.stringValue = result.item.name
         alias.stringValue = appearance.details
-        icon.image = NSImage(systemSymbolName: appearance.symbol, accessibilityDescription: nil)
+        icon.show(result, placeholder: appearance.symbol, using: icons)
         pin.isHidden = !result.item.isPinned
     }
 }
