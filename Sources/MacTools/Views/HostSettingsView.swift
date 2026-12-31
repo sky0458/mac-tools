@@ -9,6 +9,7 @@ struct HostSettingsView: View {
     @ObservedObject var shortcut: SettingsShortcutHandler
     @ObservedObject var loginItem: LoginItemHandler
     @ObservedObject var scroll: VerticalScrollHandler
+    @ObservedObject var keyboard: LocalKeyboardHandler
 
     var body: some View {
         TabView {
@@ -20,6 +21,8 @@ struct HostSettingsView: View {
                 .tabItem { Label("快捷键", systemImage: "keyboard") }
             VerticalScrollSettingsView(scroll: scroll)
                 .tabItem { Label("滚动", systemImage: "computermouse") }
+            LocalKeyboardSettingsView(keyboard: keyboard)
+                .tabItem { Label("键盘", systemImage: "keyboard.badge.ellipsis") }
         }
         .frame(width: 496, height: 330)
         .onAppear { menuBar.refresh() }

@@ -13,6 +13,7 @@ final class HostActions {
     private let shelving = MenuBarShelvingHandler()
     private let sections = MenuBarSectionsHandler()
     private let scroll = VerticalScrollHandler()
+    private let keyboard = LocalKeyboardHandler()
     private lazy var menuBar = MenuBarAccessHandler(onDisabled: { [weak self] in self?.restoreMenuBar() })
 
     func start() {
@@ -35,11 +36,15 @@ final class HostActions {
 
     func onActivate() {
         scroll.refresh()
+        keyboard.refresh()
         shelving.recheckPermission()
         sections.recheckPermission()
     }
 
-    func onSleep(_ sleeping: Bool) { scroll.setSleeping(sleeping) }
+    func onSleep(_ sleeping: Bool) {
+        scroll.setSleeping(sleeping)
+        keyboard.setSleeping(sleeping)
+    }
 
     func restoreMenuBar() {
         shelving.restore()
@@ -73,7 +78,7 @@ final class HostActions {
             let loginItem = LoginItemHandler()
             self.loginItem = loginItem
             let root = HostSettingsView(version: version, menuBar: menuBar,
-                                        shortcut: shortcut, loginItem: loginItem, scroll: scroll)
+                                        shortcut: shortcut, loginItem: loginItem, scroll: scroll, keyboard: keyboard)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
             window.styleMask = [.titled, .closable, .miniaturizable]

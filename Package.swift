@@ -5,12 +5,16 @@ let package = Package(
     name: "MacTools",
     platforms: [.macOS(.v14)],
     products: [.executable(name: "MacTools", targets: ["MacTools"])],
-    dependencies: [.package(path: "Packages/HIDScrollDevices")],
+    dependencies: [
+        .package(path: "Packages/HIDScrollDevices"),
+        .package(path: "Packages/KeyboardHID"),
+    ],
     targets: [
         .target(name: "MacToolsCore"),
         .executableTarget(name: "MacTools", dependencies: [
             "MacToolsCore",
             .product(name: "HIDScrollDevices", package: "HIDScrollDevices", condition: .when(platforms: [.macOS])),
+            .product(name: "KeyboardHIDBridge", package: "KeyboardHID", condition: .when(platforms: [.macOS])),
         ]),
         .testTarget(name: "MacToolsCoreTests", dependencies: ["MacToolsCore"]),
     ],
