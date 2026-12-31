@@ -140,7 +140,10 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             activeMenu?.cancelTracking()
             groups.menu?.cancelTracking()
             for editor in editors.values {
-                (editor.contentViewController as? NoteEditorController)?.commitComposition()
+                if let controller = editor.contentViewController as? NoteEditorController {
+                    controller.commitComposition()
+                    controller.suspendPreview()
+                }
                 editor.orderOut(nil)
             }
             panel.orderOut(nil)
@@ -157,7 +160,11 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             repositionPapers()
             updateDisplayObservation()
             panel.orderFront(nil)
-            for id in session.visibleNotes { editors[id]?.orderFront(nil) }
+            for id in session.visibleNotes {
+                guard let panel = editors[id] else { continue }
+                panel.orderFront(nil)
+                (panel.contentViewController as? NoteEditorController)?.refreshPreview()
+            }
         }
         if restoreFocus, let lastFocusedEditor, let previous = editors[lastFocusedEditor] {
             (previous.contentViewController as? NoteEditorController)?.show(in: previous)

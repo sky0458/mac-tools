@@ -5,16 +5,22 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextViewDelegate {
+    private static let renderer = NoteMarkdownRenderer()
     private let editor: NoteEditorHandler
     private let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 370, height: 290))
     private let scroll = NSScrollView()
+    private let split = NSSplitView()
     private let status = NSTextField(labelWithString: "")
     private let export = NSButton()
     private let reveal = NSButton()
+    private let previewButton = NSButton()
     private var closing = false
     private var paper: NotesWorkspace.Paper
     private var placement: NoteWindowPlacement?
     private var placing = false
+    private var preview: NoteMarkdownPreview?
+    private var previewWork: Task<Void, Never>?
+    private var previewFrames: (original: CGRect, expanded: CGRect)?
     var onClose: (() -> Void)?
     var onPlacement: ((NoteWindowPlacement) -> Void)?
 
@@ -57,6 +63,9 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.backgroundColor = paperColor
+        split.isVertical = true
+        split.dividerStyle = .thin
+        split.addArrangedSubview(scroll)
         let divider = NSBox()
         divider.boxType = .separator
 
@@ -74,19 +83,24 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         reveal.controlSize = .small
         reveal.target = self
         reveal.action = #selector(revealRecovery)
-        let footer = NSStackView(views: [status, reveal, export])
+        previewButton.title = "预览"
+        previewButton.bezelStyle = .rounded
+        previewButton.controlSize = .small
+        previewButton.target = self
+        previewButton.action = #selector(togglePreview)
+        let footer = NSStackView(views: [status, reveal, export, previewButton])
         footer.spacing = 5
         footer.alignment = .centerY
 
-        for subview in [scroll, divider, footer] {
+        for subview in [split, divider, footer] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             background.addSubview(subview)
         }
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: background.topAnchor),
-            scroll.leadingAnchor.constraint(equalTo: background.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: background.trailingAnchor),
-            divider.topAnchor.constraint(equalTo: scroll.bottomAnchor),
+            split.topAnchor.constraint(equalTo: background.topAnchor),
+            split.leadingAnchor.constraint(equalTo: background.leadingAnchor),
+            split.trailingAnchor.constraint(equalTo: background.trailingAnchor),
+            divider.topAnchor.constraint(equalTo: split.bottomAnchor),
             divider.leadingAnchor.constraint(equalTo: background.leadingAnchor),
             divider.trailingAnchor.constraint(equalTo: background.trailingAnchor),
             footer.topAnchor.constraint(equalTo: divider.bottomAnchor, constant: 6),
@@ -120,6 +134,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
             let color = paperColor
             text.backgroundColor = color
             scroll.backgroundColor = color
+            preview?.setPaperBackground(color)
         }
     }
 
@@ -154,6 +169,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     func textDidChange(_ notification: Notification) {
         guard !text.hasMarkedText() else { return }
         editor.replaceText(text.string)
+        refreshPreview()
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -170,7 +186,10 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         return false
     }
 
-    func windowWillClose(_ notification: Notification) { onClose?() }
+    func windowWillClose(_ notification: Notification) {
+        suspendPreview()
+        onClose?()
+    }
 
     func windowDidMove(_ notification: Notification) {
         guard !placing, NSEvent.pressedMouseButtons != 0, let window = notification.object as? NSWindow else { return }
@@ -230,6 +249,72 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         guard text.hasMarkedText() else { return }
         text.unmarkText()
         editor.replaceText(text.string)
+    }
+
+    @objc private func togglePreview() {
+        commitComposition()
+        if let existing = preview {
+            suspendPreview()
+            split.removeArrangedSubview(existing)
+            existing.removeFromSuperview()
+            preview = nil
+            previewButton.title = "预览"
+            if let panel = view.window, let frames = previewFrames, panel.frame == frames.expanded {
+                placing = true
+                panel.setFrame(frames.original, display: true)
+                placing = false
+            }
+            previewFrames = nil
+        } else {
+            expandForPreview()
+            let view = NoteMarkdownPreview(frame: .zero)
+            view.setPaperBackground(paperColor)
+            split.addArrangedSubview(view)
+            preview = view
+            previewButton.title = "关闭预览"
+            split.setPosition(split.bounds.width / 2, ofDividerAt: 0)
+            refreshPreview()
+        }
+    }
+
+    func refreshPreview() {
+        guard let preview else { return }
+        previewWork?.cancel()
+        let source = text.string
+        previewWork = Task { [weak self, weak preview] in
+            do {
+                try await Task.sleep(for: .milliseconds(45))
+                let blocks = try await Self.renderer.project(source)
+                guard !Task.isCancelled else { return }
+                preview?.show(blocks)
+            } catch is CancellationError {
+                return
+            } catch {
+                guard !Task.isCancelled else { return }
+                preview?.showUnavailable()
+            }
+            self?.previewWork = nil
+        }
+    }
+
+    func suspendPreview() {
+        previewWork?.cancel()
+        previewWork = nil
+        preview?.clear()
+    }
+
+    private func expandForPreview() {
+        guard let panel = view.window, let bounds = panel.screen?.visibleFrame else { return }
+        let original = panel.frame
+        let width = min(bounds.width, 620)
+        guard width > original.width else { return }
+        var expanded = original
+        expanded.size.width = width
+        expanded.origin.x = max(bounds.minX, min(bounds.maxX - width, original.midX - width / 2))
+        placing = true
+        panel.setFrame(expanded, display: true)
+        placing = false
+        previewFrames = (original, panel.frame)
     }
 
     private func updateStatus() {
