@@ -42,6 +42,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         alwaysHidden.target = self
         let restore = menu.addItem(withTitle: "恢复菜单栏显示", action: #selector(restoreMenuBar), keyEquivalent: "")
         restore.target = self
+        let pauseInput = menu.addItem(withTitle: "暂停输入修改", action: #selector(suspendInput), keyEquivalent: "")
+        pauseInput.target = self
         let settings = menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(.separator())
@@ -80,6 +82,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     @objc private func toggleHidden() { actions.toggleSection(alwaysHidden: false) }
     @objc private func toggleAlwaysHidden() { actions.toggleSection(alwaysHidden: true) }
     @objc private func restoreMenuBar() { actions.restoreMenuBar() }
+    @objc private func suspendInput() { actions.pauseInput() }
     @objc private func quitApplication() { actions.quit() }
 }
 #else

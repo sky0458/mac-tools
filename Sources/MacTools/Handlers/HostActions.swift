@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import MacToolsCore
 import SwiftUI
 
 /// Handles application commands. The settings window is only created when requested.
@@ -11,15 +12,18 @@ final class HostActions {
     private var inventoryWindow: NSWindowController?
     private let shelving = MenuBarShelvingHandler()
     private let sections = MenuBarSectionsHandler()
+    private let scroll = VerticalScrollHandler()
     private lazy var menuBar = MenuBarAccessHandler(onDisabled: { [weak self] in self?.restoreMenuBar() })
 
     func start() {
         shelving.onShelvingChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         sections.onStateChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         shortcut.start { [weak self] in self?.openSettings() }
+        Task { @MainActor [weak self] in self?.scroll.refresh() }
     }
 
     func stop() {
+        pauseInput()
         shortcut.stop()
         restoreMenuBar()
     }
@@ -30,6 +34,7 @@ final class HostActions {
     }
 
     func onActivate() {
+        scroll.refresh()
         shelving.recheckPermission()
         sections.recheckPermission()
     }
@@ -40,6 +45,10 @@ final class HostActions {
     }
 
     func setStatusMenuOpen(_ open: Bool) { sections.setStatusMenuOpen(open) }
+
+    func pauseInput() {
+        _ = InputPauseSequence.run([InputPauseParticipant(bypass: { scroll.pause() }, recover: {})])
+    }
 
     func toggleSection(alwaysHidden: Bool) {
         Task { [weak self] in
@@ -62,7 +71,7 @@ final class HostActions {
             let loginItem = LoginItemHandler()
             self.loginItem = loginItem
             let root = HostSettingsView(version: version, menuBar: menuBar,
-                                        shortcut: shortcut, loginItem: loginItem)
+                                        shortcut: shortcut, loginItem: loginItem, scroll: scroll)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
             window.styleMask = [.titled, .closable, .miniaturizable]

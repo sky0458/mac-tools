@@ -33,6 +33,7 @@ install -m 0644 "$plist" "$app/Contents/Info.plist"
 mkdir -p "$app/Contents/Resources"
 install -m 0644 "$repo_root/LICENSE" "$app/Contents/Resources/LICENSE"
 install -m 0644 "$repo_root/THIRD_PARTY_NOTICES.md" "$app/Contents/Resources/THIRD_PARTY_NOTICES.md"
+ditto "$repo_root/LICENSES" "$app/Contents/Resources/LICENSES"
 
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - --timestamp=none "$app"

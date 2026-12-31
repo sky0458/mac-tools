@@ -8,11 +8,15 @@ let package = Package(
         .executable(name: "ScrollProbe", targets: ["ScrollProbe"]),
         .executable(name: "RemoteSessionProbe", targets: ["RemoteSessionProbe"]),
     ],
+    dependencies: [.package(path: "../../Packages/HIDScrollDevices")],
     targets: [
         .target(name: "ScrollProbeRules"),
         .target(name: "SessionTapProbe"),
         .target(name: "RemoteProbeRules"),
-        .executableTarget(name: "ScrollProbe", dependencies: ["ScrollProbeRules", "SessionTapProbe"]),
+        .executableTarget(name: "ScrollProbe", dependencies: [
+            "ScrollProbeRules", "SessionTapProbe",
+            .product(name: "HIDScrollDevices", package: "HIDScrollDevices", condition: .when(platforms: [.macOS])),
+        ]),
         .executableTarget(name: "RemoteSessionProbe", dependencies: ["RemoteProbeRules", "SessionTapProbe"]),
         .testTarget(name: "ScrollProbeTests", dependencies: ["ScrollProbeRules"]),
         .testTarget(name: "RemoteProbeRulesTests", dependencies: ["RemoteProbeRules"]),

@@ -1,12 +1,13 @@
 #if os(macOS)
 import CoreFoundation
 import CoreGraphics
+import HIDScrollDevices
 import ScrollProbeRules
 import SessionTapProbe
 
 /// Created, observed and torn down on one run loop.
 final class ScrollSampler {
-    private let reader = ScrollHIDReader()
+    private let reader = HIDScrollDevices()
     private var samples = ScrollSamples()
     func run(seconds: CFTimeInterval) -> Bool {
         print("Observing scroll for \(Int(seconds)) seconds. This tap does not modify events.")
@@ -22,7 +23,7 @@ final class ScrollSampler {
     }
 
     private func observe(_ event: CGEvent) {
-        samples.record(sender: reader.sender(of: event),
+        samples.record(sender: reader.withEvent(event) { $0.sender } ?? 0,
                        continuous: event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0,
                        momentum: event.getIntegerValueField(.scrollWheelEventMomentumPhase) != 0,
                        vertical: event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1) != 0
@@ -34,7 +35,12 @@ final class ScrollSampler {
     private func report(_ result: ProbeTapResult) {
         var totals: [ScrollOrigin: ScrollCounts] = [.unknown: samples.unassigned]
         for sample in samples.senders {
-            totals[reader.origin(of: sample.sender), default: ScrollCounts()].add(sample.counts)
+            let origin: ScrollOrigin = switch HIDScrollDevices.kind(of: sample.sender) {
+            case .mouse: .mouse
+            case .trackpad: .trackpad
+            case .unknown: .unknown
+            }
+            totals[origin, default: ScrollCounts()].add(sample.counts)
         }
         print("senderSPI=\(reader.senderAvailable) tap=\(result.rawValue) inputMonitoring=\(CGPreflightListenEventAccess())")
         for origin in [ScrollOrigin.mouse, .trackpad, .unknown] {
