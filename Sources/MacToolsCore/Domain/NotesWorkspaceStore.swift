@@ -35,7 +35,7 @@ public actor NotesWorkspaceStore {
         return workspace
     }
 
-    public func create(in workspaceID: UUID) throws -> Creation {
+    public func create(in workspaceID: UUID, group: UUID? = nil) throws -> Creation {
         guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
         let lease = try repository.lease()
         defer { withExtendedLifetime(lease) {} }
@@ -45,13 +45,31 @@ public actor NotesWorkspaceStore {
         var next = loaded.workspace
         try next.validate()
         let id = UUID()
-        let metadata = NotesWorkspace.Metadata(title: "便签 \(next.notes.count + 1)")
+        if let group, loaded.workspace.groups[NotesWorkspace.key(group)] == nil {
+            throw NotesWorkspace.Failure.unknownGroup
+        }
+        let metadata = NotesWorkspace.Metadata(title: "便签 \(next.notes.count + 1)", group: group)
         try next.add(metadata, for: id)
         try repository.createNote(id)
         try repository.saveIndex(next, replacing: loaded.bytes)
         return Creation(workspace: next, document: try NoteDocument(
             workspaceID: workspaceID, id: id, metadata: metadata, contents: Data(), recovery: nil
         ))
+    }
+
+    /// Applies a management edit to the same catalog that was presented to the user.
+    public func edit(_ edit: NotesWorkspace.Edit, in expected: NotesWorkspace) throws -> NotesWorkspace {
+        guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        guard let loaded = try repository.readIndex(), loaded.workspace == expected else {
+            throw NotesWorkspace.Failure.workspaceChanged
+        }
+        var next = loaded.workspace
+        try next.apply(edit)
+        try next.validate()
+        if next != loaded.workspace { try repository.saveIndex(next, replacing: loaded.bytes) }
+        return next
     }
 
     public func open(_ id: UUID, in workspaceID: UUID) throws -> NoteDocument {

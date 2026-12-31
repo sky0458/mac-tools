@@ -132,13 +132,20 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     func windowWillClose(_ notification: Notification) { onClose?() }
 
     func finishForQuit() async -> Bool {
+        let safe = await pauseEditingAndSave()
+        resumeEditing()
+        return safe
+    }
+
+    func pauseEditingAndSave() async -> Bool {
         commitMarkedText()
         text.isEditable = false
         let safe = await editor.flush()
-        text.isEditable = true
         if !safe { view.window?.makeKeyAndOrderFront(nil) }
         return safe
     }
+
+    func resumeEditing() { text.isEditable = true }
 
     private var paperColor: NSColor {
         NSColor(name: nil) { appearance in
@@ -186,7 +193,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         commitMarkedText()
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText]
-        let name = editor.document.metadata.name.replacingOccurrences(of: "/", with: "-")
+        let name = (view.window?.title ?? editor.document.metadata.name).replacingOccurrences(of: "/", with: "-")
         panel.nameFieldStringValue = "\(name).md"
         guard panel.runModal() == .OK, let destination = panel.url else { return }
         Task { [weak self] in

@@ -15,9 +15,9 @@ final class NotesHandler {
         return loaded
     }
 
-    func create() async throws -> NoteEditorHandler {
+    func create(group: UUID? = nil) async throws -> NoteEditorHandler {
         guard let workspace else { throw NotesWorkspace.Failure.invalidWorkspace }
-        let created = try await store.create(in: workspace.id)
+        let created = try await store.create(in: workspace.id, group: group)
         self.workspace = created.workspace
         return NoteEditorHandler(document: created.document, store: store)
     }
@@ -27,11 +27,25 @@ final class NotesHandler {
         return NoteEditorHandler(document: try await store.open(id, in: workspace.id), store: store)
     }
 
+    func edit(_ edit: NotesWorkspace.Edit) async throws -> NotesWorkspace {
+        guard let workspace else { throw NotesWorkspace.Failure.invalidWorkspace }
+        let updated = try await store.edit(edit, in: workspace)
+        self.workspace = updated
+        return updated
+    }
+
+    func search(_ query: String, in scope: NotesWorkspace.Scope) -> [NotesWorkspace.Entry] {
+        workspace?.search(query, in: scope) ?? []
+    }
+
     func message(for error: any Error) -> String {
         switch error {
         case NotesWorkspace.Failure.tooManyNotes: "工作区已达到 512 张便签。"
         case NotesWorkspace.Failure.unknownNote: "便签已移除或无法读取。"
         case NotesWorkspace.Failure.workspaceChanged: "工作区已变化，请刷新。"
+        case NotesWorkspace.Failure.unknownGroup: "分组已移除，请刷新。"
+        case NotesWorkspace.Failure.invalidName: "请填写有效名称。"
+        case NotesWorkspace.Failure.tooManyGroups: "工作区已达到 64 个分组。"
         case NotesWorkspace.Failure.invalidText: "便签正文需要使用 UTF-8。"
         case NotesWorkspace.Failure.textTooLarge, NotesWorkspaceRepository.Failure.sizeLimit: "便签文件超出大小限制。"
         default: "无法读取或保存便签工作区。"

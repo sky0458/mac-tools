@@ -4,6 +4,20 @@ import Foundation
 public struct NotesWorkspace: Codable, Equatable, Sendable {
     public enum Failure: Error, Equatable {
         case invalidWorkspace, workspaceChanged, tooManyNotes, unknownNote, invalidText, textTooLarge
+        case invalidName, tooManyGroups, unknownGroup
+    }
+
+    public enum Edit: Sendable {
+        case addGroup(id: UUID, name: String)
+        case renameGroup(id: UUID, name: String)
+        case removeGroup(UUID)
+        case renameNote(id: UUID, title: String)
+        case moveNote(id: UUID, group: UUID?)
+        case setTrashed(id: UUID, trashed: Bool)
+    }
+
+    public enum Scope: Equatable, Sendable {
+        case all, group(UUID), trash
     }
 
     public enum Paper: String, Codable, CaseIterable, Sendable {
@@ -64,6 +78,11 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
         public let metadata: Metadata
     }
 
+    public struct Group: Identifiable, Equatable, Sendable {
+        public let id: UUID
+        public let name: String
+    }
+
     public static let maximumNotes = 512
     public static let maximumGroups = 64
     public static let maximumVisible = 12
@@ -91,6 +110,62 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
         }.sorted {
             let order = $0.metadata.name.localizedStandardCompare($1.metadata.name)
             return order == .orderedSame ? $0.id.uuidString < $1.id.uuidString : order == .orderedAscending
+        }
+    }
+
+    public var orderedGroups: [Group] {
+        groups.compactMap { key, name in
+            UUID(uuidString: key).map { Group(id: $0, name: name) }
+        }.sorted {
+            let order = $0.name.localizedStandardCompare($1.name)
+            return order == .orderedSame ? $0.id.uuidString < $1.id.uuidString : order == .orderedAscending
+        }
+    }
+
+    /// Filters metadata without reading note bodies from disk.
+    public func search(_ query: String, in scope: Scope = .all) -> [Entry] {
+        let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        return entries.filter { entry in
+            let note = entry.metadata
+            let included = switch scope {
+            case .all: !note.trashed
+            case .group(let id): !note.trashed && note.group == id
+            case .trash: note.trashed
+            }
+            return included && terms.allSatisfy {
+                note.name.localizedStandardContains($0) || note.summary.localizedStandardContains($0)
+            }
+        }
+    }
+
+    public mutating func apply(_ edit: Edit) throws {
+        switch edit {
+        case .addGroup(let id, let name):
+            guard groups.count < Self.maximumGroups else { throw Failure.tooManyGroups }
+            let key = Self.key(id)
+            guard id != Self.emptyID, groups[key] == nil else { throw Failure.invalidWorkspace }
+            groups[key] = try Self.normalizedName(name, maximum: 64)
+        case .renameGroup(let id, let name):
+            let key = Self.key(id)
+            guard groups[key] != nil else { throw Failure.unknownGroup }
+            groups[key] = try Self.normalizedName(name, maximum: 64)
+        case .removeGroup(let id):
+            guard groups.removeValue(forKey: Self.key(id)) != nil else { throw Failure.unknownGroup }
+            for key in notes.keys where notes[key]?.group == id { notes[key]?.group = nil }
+        case .renameNote(let id, let title):
+            let key = Self.key(id)
+            guard notes[key] != nil else { throw Failure.unknownNote }
+            notes[key]?.title = try Self.normalizedName(title, maximum: 80)
+        case .moveNote(let id, let group):
+            let key = Self.key(id)
+            guard notes[key] != nil else { throw Failure.unknownNote }
+            if let group, groups[Self.key(group)] == nil { throw Failure.unknownGroup }
+            notes[key]?.group = group
+        case .setTrashed(let id, let trashed):
+            let key = Self.key(id)
+            guard notes[key] != nil else { throw Failure.unknownNote }
+            notes[key]?.trashed = trashed
+            if trashed { notes[key]?.open = false }
         }
     }
 
@@ -125,6 +200,12 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
 
     private static func validName(_ name: String, maximum: Int) -> Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && name.unicodeScalars.count <= maximum
+    }
+
+    private static func normalizedName(_ input: String, maximum: Int) throws -> String {
+        let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard validName(name, maximum: maximum), !name.contains(where: \.isNewline) else { throw Failure.invalidName }
+        return name
     }
 
     static func text(from data: Data) throws -> String {

@@ -103,6 +103,56 @@ struct NotesWorkspaceTests {
         #expect(try Data(contentsOf: draft) == Data("本地稿".utf8))
     }
 
+    @Test func groupsFindsTrashesAndRestoresNotesWithTheirOriginalBytes() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let store = NotesWorkspaceStore(repository: location.repository)
+        let original = try await store.load()
+        let work = UUID()
+        let home = UUID()
+        let first = try await store.edit(.addGroup(id: work, name: " 工作 "), in: original)
+        let grouped = try await store.edit(.addGroup(id: home, name: "生活"), in: first)
+        #expect(grouped.orderedGroups.map(\.name).contains("工作"))
+        let note = try await store.create(in: original.id, group: work)
+        let id = note.document.id
+        let text = "## 会议\r\n确定范围"
+        guard case .saved = await store.save(note.document, text: text) else {
+            Issue.record("Expected the note body to be committed")
+            return
+        }
+        let titled = try await store.edit(.renameNote(id: id, title: "  Café 会议  "), in: note.workspace)
+        #expect(titled.search("cafe 会议", in: .group(work)).map(\.id) == [id])
+        let moved = try await store.edit(.moveNote(id: id, group: home), in: titled)
+        #expect(moved.search("", in: .group(work)).isEmpty)
+        #expect(moved.search("会议", in: .group(home)).map(\.id) == [id])
+
+        let trashed = try await store.edit(.setTrashed(id: id, trashed: true), in: moved)
+        #expect(trashed.search("会议").isEmpty)
+        #expect(trashed.search("会议", in: .trash).map(\.id) == [id])
+        await #expect(throws: NotesWorkspace.Failure.unknownNote) { try await store.open(id, in: original.id) }
+        #expect(try Data(contentsOf: body(location.root, id: id)) == Data(text.utf8))
+
+        let restored = try await store.edit(.setTrashed(id: id, trashed: false), in: trashed)
+        #expect(restored.search("", in: .group(home)).map(\.id) == [id])
+        let detached = try await store.edit(.removeGroup(home), in: restored)
+        #expect(detached.search("").first?.metadata.group == nil)
+        #expect(try await store.open(id, in: original.id).contents == Data(text.utf8))
+    }
+
+    @Test func requiresManagementEditsToUseTheCatalogTheUserSaw() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let first = NotesWorkspaceStore(repository: location.repository)
+        let second = NotesWorkspaceStore(repository: location.repository)
+        let original = try await first.load()
+        let updated = try await second.edit(.addGroup(id: UUID(), name: "外部更新"), in: original)
+
+        await #expect(throws: NotesWorkspace.Failure.workspaceChanged) {
+            try await first.edit(.addGroup(id: UUID(), name: "过期编辑"), in: original)
+        }
+        #expect(try await first.load() == updated)
+    }
+
     @Test func decodesPortableWorkspaceDefaultsAndKeepsTheNoteMetadata() throws {
         let bytes = Data(#"""
         {
