@@ -57,7 +57,7 @@ public struct RemoteModifierSession: Sendable {
     public init() {}
 
     /// Emits at most four ordered edges before delivering the event. The callback need not allocate a plan.
-    public mutating func process(_ input: Input, flags: UInt64, emit: (Edge) -> Void) -> Delivery {
+    public mutating func process(_ input: Input, flags: UInt64, emit: (Edge) throws -> Void) rethrows -> Delivery {
         otherFlags = flags & ~Self.mappedFlags
         let source: Modifier?
         let keyboard: Bool
@@ -99,23 +99,24 @@ public struct RemoteModifierSession: Sendable {
         }
         let target = ((wanted & Self.commandSides) << 2) | ((wanted & Self.optionSides) >> 2)
         let changed = target != emitted
-        reconcile(target, emit: emit)
+        try reconcile(target, emit: emit)
         if source != nil { return .suppress }
-        let result = outputFlags
+        let result = outputFlags(for: emitted)
         return .deliver(flags: result, replayKeyboardEvent: keyboard && (changed || result != flags))
     }
 
     /// Releases the modifier edges emitted by this session and forgets its explicit input state.
-    public mutating func releaseAll(emit: (Edge) -> Void) {
+    public mutating func releaseAll(preserving flags: UInt64? = nil, emit: (Edge) throws -> Void) rethrows {
         explicitlyHeld = 0
-        reconcile(0, emit: emit)
+        if let flags { otherFlags = flags & ~Self.mappedFlags }
+        try reconcile(0, emit: emit)
         otherFlags = 0
     }
 
-    private var outputFlags: UInt64 {
-        var flags = otherFlags | emitted
-        if emitted & Self.commandSides != 0 { flags |= Self.command }
-        if emitted & Self.optionSides != 0 { flags |= Self.option }
+    private func outputFlags(for sides: UInt64) -> UInt64 {
+        var flags = otherFlags | sides
+        if sides & Self.commandSides != 0 { flags |= Self.command }
+        if sides & Self.optionSides != 0 { flags |= Self.option }
         return flags
     }
 
@@ -139,24 +140,26 @@ public struct RemoteModifierSession: Sendable {
         return UInt64(1) << family.trailingZeroBitCount
     }
 
-    private mutating func reconcile(_ target: UInt64, emit: (Edge) -> Void) {
+    private mutating func reconcile(_ target: UInt64, emit: (Edge) throws -> Void) rethrows {
         var releasing = emitted & ~target
         while releasing != 0 {
             let side = UInt64(1) << releasing.trailingZeroBitCount
             releasing &= ~side
-            emitted &= ~side
+            let next = emitted & ~side
             if let key = Modifier(sideFlag: side) {
-                emit(Edge(modifier: key, pressed: false, flags: outputFlags))
+                try emit(Edge(modifier: key, pressed: false, flags: outputFlags(for: next)))
             }
+            emitted = next
         }
         var pressing = target & ~emitted
         while pressing != 0 {
             let side = UInt64(1) << pressing.trailingZeroBitCount
             pressing &= ~side
-            emitted |= side
+            let next = emitted | side
             if let key = Modifier(sideFlag: side) {
-                emit(Edge(modifier: key, pressed: true, flags: outputFlags))
+                try emit(Edge(modifier: key, pressed: true, flags: outputFlags(for: next)))
             }
+            emitted = next
         }
     }
 }

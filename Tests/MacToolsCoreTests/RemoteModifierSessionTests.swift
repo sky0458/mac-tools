@@ -108,4 +108,22 @@ struct RemoteModifierSessionTests {
         #expect(edges.last?.flags == control | shift)
         #expect(next == .deliver(flags: shift, replayKeyboardEvent: false))
     }
+
+    @Test func cleanupReleasesOnlyEdgesTheTapAcceptedBeforeDeliveryFailed() {
+        enum Interrupted: Error, Equatable { case delivery }
+        var session = RemoteModifierSession()
+        var posted: [RemoteModifierSession.Edge] = []
+        #expect(throws: Interrupted.delivery) {
+            try session.process(.pointer, flags: option | command | shift) { edge in
+                guard posted.isEmpty else { throw Interrupted.delivery }
+                posted.append(edge)
+            }
+        }
+
+        session.releaseAll(preserving: control) { posted.append($0) }
+
+        #expect(posted.map { $0.modifier } == [.leftCommand, .leftCommand])
+        #expect(posted.map { $0.pressed } == [true, false])
+        #expect(posted.last?.flags == control)
+    }
 }

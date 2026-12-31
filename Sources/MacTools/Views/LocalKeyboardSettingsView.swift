@@ -4,6 +4,7 @@ import SwiftUI
 
 struct LocalKeyboardSettingsView: View {
     @ObservedObject var keyboard: LocalKeyboardHandler
+    @ObservedObject var remote: RemoteKeyboardHandler
 
     var body: some View {
         Form {
@@ -57,19 +58,50 @@ struct LocalKeyboardSettingsView: View {
                     Text(message).font(.callout).foregroundStyle(.secondary)
                 }
             }
+            Section("远程会话") {
+                Text("在当前 macOS 登录会话交换 Option 与 Command，本地键盘也会受到影响。")
+                    .foregroundStyle(.secondary)
+                LabeledContent("辅助功能", value: remote.authorized ? "已授权" : "未授权")
+                LabeledContent("转换状态", value: remoteStatusText)
+                if !remote.authorized {
+                    Button("打开辅助功能设置…") { remote.openPrivacySettings() }
+                }
+                if remote.active {
+                    Button("停止会话转换") { remote.stop() }
+                } else {
+                    Button("启用会话转换") { remote.start() }
+                        .disabled(!remote.authorized || !remote.sessionAvailable)
+                }
+                if let message = remote.problem {
+                    Text(message).font(.callout).foregroundStyle(.secondary)
+                }
+            }
         }
         .formStyle(.grouped)
-        .onAppear { keyboard.setVisible(true) }
+        .onAppear {
+            keyboard.setVisible(true)
+            remote.refresh()
+        }
         .onDisappear { keyboard.setVisible(false) }
     }
 
     private var statusText: String {
         switch keyboard.mappingState {
-        case .ready: "未应用"
+        case .ready: keyboard.remoteKeyboardActive ? "等待远程会话转换关闭" : "未应用"
         case .applying: "正在核验并应用…"
         case .active(let device): "已在 \(device) 应用"
         case .restoring: "正在恢复…"
         case .needsRecovery(let device): device.map { "\($0) 待恢复" } ?? "待检查恢复记录"
+        }
+    }
+
+    private var remoteStatusText: String {
+        guard remote.sessionAvailable else { return "会话暂停" }
+        return switch remote.state {
+        case .off: "已关闭"
+        case .starting: "正在启用…"
+        case .running: "运行中"
+        case .needsAttention: "需处理"
         }
     }
 }

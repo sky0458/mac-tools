@@ -25,14 +25,16 @@ final class VerticalScrollHandler: ObservableObject {
     @Published private(set) var problem: String?
     @Published private(set) var applicationSources: [ApplicationSource] = []
     @Published private(set) var deviceSources: [DeviceSource] = []
+    private let input: SessionInputCoordinator
     private let accessibility = AccessibilityAdapter()
     private lazy var repository = SettingsFile.repository()
     private var loaded = false
     private var paused = false
     private var sleeping = false
     private var generation = 0
-    private var tap: SessionInputTap?
     private var processor: VerticalScrollProcessor?
+
+    init(input: SessionInputCoordinator) { self.input = input }
 
     var status: ModuleStatus {
         ModuleStatus(enabled: settings.enabled, authorized: authorized, runtime: runtime)
@@ -58,7 +60,7 @@ final class VerticalScrollHandler: ObservableObject {
             settings = saved.verticalScroll ?? VerticalScrollSettings()
             if before != settings.enabled { paused = false }
             problem = nil
-            if tap == nil { runtime = .idle }
+            if processor == nil { runtime = .idle }
             authorized = accessibility.granted
             synchronize(retry: true)
         } catch {
@@ -157,18 +159,17 @@ final class VerticalScrollHandler: ObservableObject {
             runtime = .needsAttention
             return
         }
-        let tap = SessionInputTap(events: [.scrollWheel], transform: { type, event in
-            processor.transform(type, event)
-        }, report: { [weak self] result in
-            Task { @MainActor in self?.receive(result, generation: current) }
-        })
-        self.tap = tap
         self.processor = processor
         runtime = .idle
-        tap.start()
+        input.register(.scroll, events: [.scrollWheel], transform: { type, event in
+            processor.transform(type, event)
+            return true
+        }, report: { [weak self] result in
+            self?.receive(result, generation: current)
+        })
     }
 
-    private func receive(_ result: SessionInputTap.Status, generation: Int) {
+    private func receive(_ result: SessionInputCoordinator.Status, generation: Int) {
         guard generation == self.generation else { return }
         switch result {
         case .running:
@@ -184,8 +185,7 @@ final class VerticalScrollHandler: ObservableObject {
 
     private func stopTap() {
         generation += 1
-        tap?.stop()
-        tap = nil
+        if processor != nil { input.unregister(.scroll) }
         processor = nil
         updateSources([])
         updateDevices([])

@@ -12,8 +12,16 @@ final class HostActions {
     private var inventoryWindow: NSWindowController?
     private let shelving = MenuBarShelvingHandler()
     private let sections = MenuBarSectionsHandler()
-    private let scroll = VerticalScrollHandler()
+    private let input = SessionInputCoordinator()
+    private lazy var scroll = VerticalScrollHandler(input: input)
     private let keyboard = LocalKeyboardHandler()
+    private lazy var remoteKeyboard = RemoteKeyboardHandler(
+        input: input,
+        claim: { [weak self] in self?.keyboard.reserveForRemoteKeyboard() == true },
+        releaseClaim: { [weak self] in self?.keyboard.releaseRemoteKeyboard() }
+    )
+    private var sleeping = false
+    private var sessionActive = true
     private lazy var menuBar = MenuBarAccessHandler(onDisabled: { [weak self] in self?.restoreMenuBar() })
 
     func start() {
@@ -25,6 +33,7 @@ final class HostActions {
     }
 
     func stop() {
+        remoteKeyboard.stop()
         scroll.pause()
         shortcut.stop()
         restoreMenuBar()
@@ -38,13 +47,26 @@ final class HostActions {
     func onActivate() {
         scroll.refresh()
         keyboard.onActivate()
+        remoteKeyboard.refresh()
         shelving.recheckPermission()
         sections.recheckPermission()
     }
 
     func onSleep(_ sleeping: Bool) {
-        scroll.setSleeping(sleeping)
-        keyboard.setSleeping(sleeping)
+        self.sleeping = sleeping
+        updateInputAvailability()
+    }
+
+    func onSessionActive(_ active: Bool) {
+        sessionActive = active
+        updateInputAvailability()
+    }
+
+    private func updateInputAvailability() {
+        let suspended = sleeping || !sessionActive
+        remoteKeyboard.setSessionAvailable(!suspended)
+        scroll.setSleeping(suspended)
+        keyboard.setSleeping(suspended)
     }
 
     func restoreMenuBar() {
@@ -55,13 +77,17 @@ final class HostActions {
     func setStatusMenuOpen(_ open: Bool) { sections.setStatusMenuOpen(open) }
 
     func pauseInput() {
-        _ = InputPauseSequence.run([InputPauseParticipant(
-            bypass: { self.scroll.pause() },
-            recover: { self.keyboard.restore() }
-        )])
+        _ = InputPauseSequence.run([
+            InputPauseParticipant(bypass: { self.scroll.pause() }, recover: { self.keyboard.restore() }),
+            InputPauseParticipant(
+                bypass: { self.remoteKeyboard.bypass() },
+                recover: { self.remoteKeyboard.finishStop() }
+            ),
+        ])
     }
 
     func prepareToQuit(_ reply: @escaping @MainActor (Bool) -> Void) -> Bool {
+        remoteKeyboard.stop()
         guard keyboard.hasMappingWork else { return false }
         let recovery = keyboard.beginRecovery()
         Task { @MainActor [weak self] in
@@ -102,7 +128,8 @@ final class HostActions {
             let loginItem = LoginItemHandler()
             self.loginItem = loginItem
             let root = HostSettingsView(version: version, menuBar: menuBar,
-                                        shortcut: shortcut, loginItem: loginItem, scroll: scroll, keyboard: keyboard)
+                                        shortcut: shortcut, loginItem: loginItem, scroll: scroll,
+                                        keyboard: keyboard, remoteKeyboard: remoteKeyboard)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
             window.styleMask = [.titled, .closable, .miniaturizable]

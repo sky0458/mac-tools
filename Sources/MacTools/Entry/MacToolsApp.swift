@@ -57,6 +57,12 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
         workspace.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+        workspace.addObserver(
+            self, selector: #selector(sessionActivated), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil
+        )
+        workspace.addObserver(
+            self, selector: #selector(sessionDeactivated), name: NSWorkspace.sessionDidResignActiveNotification, object: nil
+        )
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -95,6 +101,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     @objc private func quitApplication() { actions.quit() }
     @objc private func willSleep(_ notification: Notification) { actions.onSleep(true) }
     @objc private func didWake(_ notification: Notification) { actions.onSleep(false) }
+    @objc private func sessionActivated(_ notification: Notification) { actions.onSessionActive(true) }
+    @objc private func sessionDeactivated(_ notification: Notification) { actions.onSessionActive(false) }
 }
 #else
 @main

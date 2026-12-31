@@ -23,6 +23,7 @@ final class LocalKeyboardHandler: ObservableObject {
     @Published private(set) var problem: String?
     @Published private(set) var mappingMessage: String?
     @Published private(set) var mappingState: MappingState = .ready
+    @Published private(set) var remoteKeyboardActive = false
     @Published var swapLeft = true
     @Published var swapRight = false
     private let keyboard = KeyboardHIDAdapter()
@@ -38,7 +39,7 @@ final class LocalKeyboardHandler: ObservableObject {
 
     var canApply: Bool {
         mappingState == .ready && authorized && !refreshing && !sleeping
-            && selection.selected != nil && (swapLeft || swapRight)
+            && !remoteKeyboardActive && selection.selected != nil && (swapLeft || swapRight)
     }
 
     var canRestore: Bool {
@@ -49,6 +50,14 @@ final class LocalKeyboardHandler: ObservableObject {
     }
 
     var hasMappingWork: Bool { mappingState != .ready }
+
+    func reserveForRemoteKeyboard() -> Bool {
+        guard mappingState == .ready, !remoteKeyboardActive else { return false }
+        remoteKeyboardActive = true
+        return true
+    }
+
+    func releaseRemoteKeyboard() { remoteKeyboardActive = false }
 
     func setVisible(_ visible: Bool) {
         self.visible = visible
