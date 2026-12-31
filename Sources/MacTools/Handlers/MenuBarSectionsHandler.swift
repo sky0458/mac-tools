@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import CoreGraphics
 import Darwin
 import MacToolsCore
 
@@ -8,6 +9,20 @@ final class MenuBarSectionsHandler {
     struct Feedback {
         let text: String
         let succeeded: Bool
+    }
+
+    enum Destination: Int, CaseIterable {
+        case visible
+        case hidden
+        case alwaysHidden
+
+        var name: String {
+            switch self {
+            case .visible: "可见区"
+            case .hidden: "隐藏区"
+            case .alwaysHidden: "始终隐藏区"
+            }
+        }
     }
 
     weak var entrance: NSStatusItem?
@@ -71,6 +86,76 @@ final class MenuBarSectionsHandler {
         if exposure == .all { return await change(to: returnFromAlways) }
         returnFromAlways = exposure
         return await change(to: .all)
+    }
+
+    func move(_ selection: MenuBarTextItem, to destination: Destination) async -> Feedback {
+        guard !changing, exposure == .all, let layout, enabled, MenuBarMoveTransport.canPost else {
+            return failure("请先确认三区并显示全部项目，同时检查辅助功能权限。")
+        }
+        guard inputAvailable, !selection.isKnownLocked,
+              let application = NSRunningApplication(processIdentifier: selection.pid),
+              let launched = application.launchDate, let bundle = selection.bundleID,
+              application.bundleIdentifier == bundle, !bundle.hasPrefix("com.apple."),
+              let before = reader.read(), layout.verifies(.all, visible: before.visible, membership: before.membership),
+              let original = before.visible.first(where: { $0.id == selection.id && $0.pid == selection.pid }),
+              let boundary = ownPosition(anchor(for: destination), in: before),
+              let relocation = MenuBarRelocation(target: original, boundary: boundary,
+                                                  visible: before.visible, membership: before.membership)
+        else { return failure("无法核实选中项目、分隔线或输入状态。未发送事件。") }
+        if relocation.alreadyInPlace { return success("选中项目已经在\(destination.name)的目标位置。") }
+
+        let transaction = generation
+        changing = true
+        collapseTask?.cancel()
+        collapseTask = nil
+        defer { changing = false }
+        let down = await MenuBarMoveTransport.send(
+            .leftMouseDown, to: original.pid, windowID: original.id, point: CGPoint(x: 20_000, y: 20_000)
+        ) { self.generation == transaction }
+        guard down.emitted else { return failure("系统未建立移动通道，可继续手动拖动。") }
+        guard down.acknowledged, transaction == generation, MenuBarMoveTransport.canPost,
+              sameApplication(pid: original.pid, bundle: bundle, launched: launched),
+              let intermediate = reader.read(), intermediate.membership == before.membership,
+              let newBoundary = ownPosition(anchor(for: destination), in: intermediate), newBoundary.id == boundary.id,
+              let newRect = reader.bounds(of: newBoundary) else {
+            await balanceDown(for: original, bundle: bundle, launched: launched, transaction: transaction)
+            if transaction == generation { restore() }
+            return failure("移动通道或目标已变化。已停止重排，请检查项目当前位置。")
+        }
+        let up = await MenuBarMoveTransport.send(
+            .leftMouseUp, to: original.pid, windowID: newBoundary.id,
+            point: CGPoint(x: newRect.minX, y: newRect.midY)
+        ) { self.generation == transaction }
+        if !up.emitted {
+            await balanceDown(for: original, bundle: bundle, launched: launched, transaction: transaction)
+        }
+        for _ in 0..<2 {
+            try? await Task.sleep(for: .milliseconds(150))
+            guard transaction == generation, enabled, sameApplication(pid: original.pid, bundle: bundle, launched: launched)
+            else { break }
+            if up.emitted, let after = reader.read(),
+               relocation.verifies(visible: after.visible, membership: after.membership),
+               let always = ownPosition(alwaysDivider, in: after),
+               let hidden = ownPosition(hiddenDivider, in: after),
+               let entrance = ownPosition(entrance, in: after),
+               let updated = MenuBarSectionLayout(always: always, hidden: hidden, entrance: entrance,
+                                                   visible: after.visible, membership: after.membership,
+                                                   manageable: manageableWindows(in: after)) {
+                self.layout = updated
+                updateCollapseTimer()
+                return success("已读回：选中项目移到\(destination.name)。")
+            }
+        }
+        if transaction == generation { restore() }
+        return failure("未能核验移动。已停止并移除分隔线，请检查项目当前位置。")
+    }
+
+    private func anchor(for destination: Destination) -> NSStatusItem? {
+        switch destination {
+        case .visible: entrance
+        case .hidden: hiddenDivider
+        case .alwaysHidden: alwaysDivider
+        }
     }
 
     func setInventoryKey(_ key: Bool) { inventoryKey = key; updateCollapseTimer() }
@@ -162,6 +247,28 @@ final class MenuBarSectionsHandler {
 
     private var enabled: Bool {
         accessibility.granted && (try? SettingsFile.repository()?.read().menuBarEnabled) == true
+    }
+
+    private var inputAvailable: Bool {
+        let flags: CGEventFlags = [.maskCommand, .maskControl, .maskAlternate, .maskShift]
+        return CGEventSource.flagsState(.combinedSessionState).intersection(flags).isEmpty
+            && !CGEventSource.buttonState(.hidSystemState, button: .left)
+            && !CGEventSource.buttonState(.hidSystemState, button: .right)
+    }
+
+    private func sameApplication(pid: Int32, bundle: String, launched: Date) -> Bool {
+        let application = NSRunningApplication(processIdentifier: pid)
+        return application?.bundleIdentifier == bundle && application?.launchDate == launched
+    }
+
+    private func balanceDown(for original: MenuBarPosition, bundle: String, launched: Date, transaction: Int) async {
+        guard transaction == generation, MenuBarMoveTransport.canPost,
+              sameApplication(pid: original.pid, bundle: bundle, launched: launched),
+              let snapshot = reader.read(), snapshot.membership.contains(original.id),
+              let bounds = reader.bounds(of: original) else { return }
+        _ = await MenuBarMoveTransport.send(
+            .leftMouseUp, to: original.pid, windowID: original.id, point: CGPoint(x: bounds.midX, y: bounds.midY)
+        ) { self.generation == transaction }
     }
 
     private func manageableWindows(in snapshot: MenuBarPlacementReader.Snapshot) -> Set<UInt32> {

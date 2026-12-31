@@ -4,11 +4,13 @@ import MacToolsCore
 
 @MainActor
 final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
+    private static let rowDragType = NSPasteboard.PasteboardType("io.github.sky0458.macutilitysuite.menubar-item")
     private let handler = MenuBarInventoryHandler()
     private let search = NSSearchField()
     private let table = NSTableView()
     private let feedback = NSTextField(labelWithString: "正在读取…")
     private let actionFeedback = NSTextField(wrappingLabelWithString: "")
+    private let destination = NSPopUpButton()
     private let shelving: MenuBarShelvingHandler
     private let sections: MenuBarSectionsHandler
     private var rows: [MenuBarTextItem] = []
@@ -43,6 +45,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         table.dataSource = self
         table.delegate = self
         table.setAccessibilityLabel("菜单栏候选列表")
+        table.setDraggingSourceOperationMask(.move, forLocal: true)
 
         let scroll = NSScrollView()
         scroll.documentView = table
@@ -57,9 +60,23 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         ])
         actions.orientation = .horizontal
         actions.spacing = 10
+        destination.addItems(withTitles: MenuBarSectionsHandler.Destination.allCases.map(\.name))
+        destination.selectItem(at: MenuBarSectionsHandler.Destination.hidden.rawValue)
+        destination.setAccessibilityLabel("菜单栏项目移动目标")
+        let move = ItemMoveButton(title: "移动", target: self, action: #selector(moveSelectedItem))
+        move.toolTip = "可选择一行后点击或按键盘，也可把项目拖到此处。"
+        move.registerForDraggedTypes([Self.rowDragType])
+        move.acceptsDrop = { [weak self] sender in self?.draggedItem(from: sender) != nil }
+        move.submitDrop = { [weak self] sender in
+            guard let self, let item = draggedItem(from: sender) else { return false }
+            moveItem(item)
+            return true
+        }
         let sectionActions = NSStackView(views: [
             NSButton(title: "配置三区…", target: self, action: #selector(prepareSections)),
             NSButton(title: "确认三区", target: self, action: #selector(confirmSections)),
+            destination,
+            move,
         ])
         sectionActions.orientation = .horizontal
         sectionActions.spacing = 10
@@ -171,6 +188,37 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         }
     }
 
+    @objc private func moveSelectedItem() {
+        guard rows.indices.contains(table.selectedRow) else {
+            showFeedback("先选择要移动的项目。")
+            return
+        }
+        moveItem(rows[table.selectedRow])
+    }
+
+    private func moveItem(_ selection: MenuBarTextItem) {
+        guard let section = MenuBarSectionsHandler.Destination(rawValue: destination.indexOfSelectedItem) else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            showFeedback(await sections.move(selection, to: section).text)
+            reload()
+        }
+    }
+
+    private func draggedItem(from sender: any NSDraggingInfo) -> MenuBarTextItem? {
+        guard (sender.draggingSource as? NSTableView) === table,
+              let rowID = sender.draggingPasteboard.string(forType: Self.rowDragType).flatMap(UInt32.init)
+        else { return nil }
+        return rows.first { $0.id == rowID }
+    }
+
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
+        guard rows.indices.contains(row), !rows[row].isKnownLocked else { return nil }
+        let item = NSPasteboardItem()
+        item.setString(String(rows[row].id), forType: Self.rowDragType)
+        return item
+    }
+
     private func updateResults() {
         rows = handler.items(matching: search.stringValue)
         table.reloadData()
@@ -209,6 +257,24 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
             text.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
         ])
         return cell
+    }
+}
+
+@MainActor
+private final class ItemMoveButton: NSButton {
+    var acceptsDrop: ((any NSDraggingInfo) -> Bool)?
+    var submitDrop: ((any NSDraggingInfo) -> Bool)?
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        acceptsDrop?(sender) == true ? .move : []
+    }
+
+    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        acceptsDrop?(sender) == true
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        submitDrop?(sender) == true
     }
 }
 #endif

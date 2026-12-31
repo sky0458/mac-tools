@@ -33,6 +33,18 @@ struct MenuBarPlacementReader {
         return Snapshot(visible: visible, membership: membership)
     }
 
+    func bounds(of position: MenuBarPosition) -> CGRect? {
+        guard let windows = CGWindowListCopyWindowInfo(.optionIncludingWindow, position.id) as? [[String: Any]],
+              let window = windows.first(where: {
+                  ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value == position.id
+                      && ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == position.pid
+              }),
+              let info = window[kCGWindowBounds as String] as? [String: Any],
+              let frame = CGRect(dictionaryRepresentation: info as CFDictionary),
+              !frame.isEmpty, frame.midY.isFinite, frame.minX.isFinite, frame.maxX.isFinite else { return nil }
+        return frame
+    }
+
     private func menuBarMembership() -> Set<UInt32>? {
         typealias Connection = @convention(c) () -> Int32
         typealias MenuBarList = @convention(c) (
