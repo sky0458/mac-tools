@@ -99,4 +99,21 @@ struct LauncherTargetsTests {
         ))
         #expect(library.search("").first?.target == .script(LauncherScript(reference: moved)))
     }
+
+    @Test func reviewedSystemActionsStillRequireConfirmationForDestructiveOperations() throws {
+        let imported = LauncherItem(id: "trash", name: "清空废纸篓", target: .system(action: .emptyTrash, reviewed: false))
+        var library = LauncherLibrary(groups: [LauncherGroup(id: "utilities", name: "工具", items: [imported])])
+        #expect(!LauncherSystemAction.emptyTrash.mayRun(reviewed: false, confirmed: true))
+
+        #expect(throws: LauncherLibrary.Failure.systemActionChanged) {
+            try library.apply(.reviewSystemAction(id: imported.id, action: .restart))
+        }
+        try library.apply(.reviewSystemAction(id: imported.id, action: .emptyTrash))
+
+        #expect(library.search("").first?.target == .system(action: .emptyTrash, reviewed: true))
+        #expect(!LauncherSystemAction.emptyTrash.mayRun(reviewed: true, confirmed: false))
+        #expect(LauncherSystemAction.emptyTrash.mayRun(reviewed: true, confirmed: true))
+        #expect(LauncherSystemAction.sleepDisplay.mayRun(reviewed: true, confirmed: false))
+        #expect(!LauncherSystemAction.sleepDisplay.requiresAutomation)
+    }
 }

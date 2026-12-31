@@ -59,6 +59,11 @@ struct LauncherSettingsView: View {
                             Button("文件或文件夹…") { chooseLocalTarget(for: group.id, applicationsOnly: false) }
                             Button("网站…") { beginEdit(.website(group.id), name: "") }
                             Button("脚本…") { chooseScript(for: group.id) }
+                            Menu("系统操作") {
+                                ForEach(LauncherSystemAction.allCases, id: \.self) { action in
+                                    Button(action.title) { launcher.addSystemAction(action, name: action.title, group: group.id) }
+                                }
+                            }
                         }
                     }
                     .disabled(launcher.working)
@@ -141,6 +146,8 @@ struct LauncherSettingsView: View {
             HStack {
                 if case .script(let script) = item.target, script.reviewedDigest == nil {
                     Text("待核验").foregroundStyle(.secondary)
+                } else if case .system(_, let reviewed) = item.target, !reviewed {
+                    Text("待核验").foregroundStyle(.secondary)
                 } else if launcher.unavailableItems.contains(item.id) {
                     Text("不可用").foregroundStyle(.secondary)
                 }
@@ -152,12 +159,15 @@ struct LauncherSettingsView: View {
     private func itemMenu(_ item: LauncherItem, at index: Int, in group: LauncherGroup) -> some View {
         Menu {
             Button("重命名…") { beginEdit(.item(item.id), name: item.name) }
-            if item.target.kind != .website {
+            if item.target.kind != .website, item.target.kind != .system {
                 Button("重新定位…") { chooseLocation(for: item) }
             }
             if case .script(let script) = item.target {
                 Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting([script.reference.location]) }
                 Button("核验脚本…") { confirmScriptReview(item, script: script) }
+            }
+            if case .system(let action, let reviewed) = item.target, !reviewed {
+                Button("核验系统操作…") { confirmSystemReview(item, action: action) }
             }
             Button("上移") { launcher.edit(.reorderItem(id: item.id, by: -1)) }.disabled(index == 0)
             Button("下移") { launcher.edit(.reorderItem(id: item.id, by: 1)) }.disabled(index == group.items.count - 1)
@@ -223,7 +233,7 @@ struct LauncherSettingsView: View {
         case .folder:
             panel.canChooseFiles = false
             panel.canChooseDirectories = true
-        case .website: return
+        case .website, .system: return
         }
         panel.allowsMultipleSelection = false
         panel.prompt = "定位"
@@ -249,6 +259,28 @@ struct LauncherSettingsView: View {
         alert.addButton(withTitle: "取消")
         alert.addButton(withTitle: "标记为已核验")
         if alert.runModal() == .alertSecondButtonReturn { launcher.reviewScript(item) }
+    }
+
+    private func confirmSystemReview(_ item: LauncherItem, action: LauncherSystemAction) {
+        let alert = NSAlert()
+        alert.messageText = "核验「\(action.title)」"
+        alert.informativeText = "此项目将执行所列 macOS 操作。"
+        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: "标记为已核验")
+        if alert.runModal() == .alertSecondButtonReturn { launcher.reviewSystemAction(item) }
+    }
+}
+
+extension LauncherSystemAction {
+    var title: String {
+        switch self {
+        case .sleep: "睡眠"
+        case .sleepDisplay: "显示器睡眠"
+        case .restart: "重新启动 Mac"
+        case .shutDown: "关闭 Mac"
+        case .logOut: "退出登录"
+        case .emptyTrash: "清空废纸篓"
+        }
     }
 }
 #endif

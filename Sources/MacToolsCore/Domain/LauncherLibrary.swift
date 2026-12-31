@@ -26,6 +26,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case moveItem(id: String, toGroup: String)
         case rebindItem(id: String, target: LauncherItem.Target)
         case reviewScript(id: String, reference: LauncherFileReference, digest: String)
+        case reviewSystemAction(id: String, action: LauncherSystemAction)
     }
 
     public enum Failure: Error, Equatable {
@@ -37,6 +38,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case duplicateIdentifier
         case incompatibleTarget
         case scriptChanged
+        case systemActionChanged
     }
 
     public let schemaVersion: Int
@@ -142,6 +144,12 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
             }
             guard LauncherScript.validDigest(digest) else { throw Failure.invalidLibrary }
             groups[group].items[index].target = .script(LauncherScript(reference: reference, reviewedDigest: digest))
+        case .reviewSystemAction(let id, let action):
+            guard let (group, index) = itemIndex(id) else { throw Failure.unknownItem }
+            guard case .system(let current, _) = groups[group].items[index].target, current == action else {
+                throw Failure.systemActionChanged
+            }
+            groups[group].items[index].target = .system(action: action, reviewed: true)
         }
     }
 
@@ -189,6 +197,8 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
             return LauncherItem.Target.isWebsite(url)
         case .script(let script):
             return script.reference.location.isFileURL && script.reviewedDigest.map(LauncherScript.validDigest) != false
+        case .system:
+            return true
         }
     }
 }

@@ -4,7 +4,7 @@ import Foundation
 public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
     public enum Target: Codable, Equatable, Sendable {
         public enum Kind: Equatable, Sendable {
-            case application, file, folder, website, script
+            case application, file, folder, website, script, system
         }
 
         case application(bundleIdentifier: String, location: URL? = nil)
@@ -12,6 +12,7 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
         case folder(LauncherFileReference)
         case website(URL)
         case script(LauncherScript)
+        case system(action: LauncherSystemAction, reviewed: Bool)
 
         public var kind: Kind {
             switch self {
@@ -20,6 +21,7 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
             case .folder: .folder
             case .website: .website
             case .script: .script
+            case .system: .system
             }
         }
 
@@ -27,7 +29,7 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
             switch self {
             case .application(_, let location): location
             case .file(let reference), .folder(let reference): reference.location
-            case .website: nil
+            case .website, .system: nil
             case .script(let script): script.reference.location
             }
         }
@@ -74,7 +76,7 @@ public struct LauncherFileReference: Codable, Equatable, Sendable {
 
 /// An explicitly chosen script. Approval is scoped to the reviewed contents.
 public struct LauncherScript: Codable, Equatable, Sendable {
-    public enum Language {
+    public enum Language: Equatable {
         case shell, zsh, bash, appleScript, python, ruby
 
         public init?(pathExtension: String) {

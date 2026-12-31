@@ -9,6 +9,7 @@ struct LauncherTargetSystem: Sendable {
         case application(identifier: String, location: URL?)
         case url(URL)
         case script(interpreter: URL, location: URL)
+        case system(LauncherSystemAction)
     }
 
     struct Resolution: Sendable {
@@ -40,9 +41,13 @@ struct LauncherTargetSystem: Sendable {
         case .script(let script):
             guard let (url, _) = resolve(script.reference),
                   let language = LauncherScript.Language(pathExtension: url.pathExtension),
+                  language == LauncherScript.Language(pathExtension: script.reference.location.pathExtension),
                   let digest = digest(of: url), script.hasReviewed(digest) else { return nil }
             let interpreter = URL(fileURLWithPath: Self.interpreter(for: language))
             return Resolution(destination: .script(interpreter: interpreter, location: url))
+        case .system(let action, let reviewed):
+            guard reviewed else { return nil }
+            return Resolution(destination: .system(action))
         }
     }
 
@@ -57,6 +62,8 @@ struct LauncherTargetSystem: Sendable {
             return NSWorkspace.shared.open(url)
         case .script(let interpreter, let location):
             return await Self.startScript(interpreter: interpreter, at: location)
+        case .system(let action):
+            return await LauncherSystemOperations.run(action)
         }
     }
 
@@ -97,7 +104,9 @@ struct LauncherTargetSystem: Sendable {
     }
 
     func digest(for script: LauncherScript) -> String? {
-        guard let (url, _) = resolve(script.reference), LauncherScript.Language(pathExtension: url.pathExtension) != nil else {
+        guard let (url, _) = resolve(script.reference),
+              let language = LauncherScript.Language(pathExtension: url.pathExtension),
+              language == LauncherScript.Language(pathExtension: script.reference.location.pathExtension) else {
             return nil
         }
         return digest(of: url)

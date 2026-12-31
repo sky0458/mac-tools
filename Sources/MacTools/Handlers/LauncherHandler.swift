@@ -9,6 +9,9 @@ final class LauncherHandler: ObservableObject {
         case opened
         case unavailable
         case scriptNeedsReview
+        case actionNeedsReview
+        case confirmationRequired
+        case automationUnavailable
     }
 
     private enum Failure: Error { case unrecognizedTarget, unreadableScript }
@@ -48,9 +51,9 @@ final class LauncherHandler: ObservableObject {
         guard !working, !urls.isEmpty else { return false }
         let system = self.system
         run { store in
-            let items = await Task.detached(priority: .userInitiated) {
+            let items: [LauncherItem] = await Task.detached(priority: .userInitiated) {
                 var seen = Set<URL>()
-                return urls.compactMap { url in
+                return urls.compactMap { url -> LauncherItem? in
                     guard seen.insert(url).inserted else { return nil }
                     return system.item(for: url) ?? system.scriptItem(for: url)
                 }
@@ -105,12 +108,28 @@ final class LauncherHandler: ObservableObject {
         }
     }
 
+    func addSystemAction(_ action: LauncherSystemAction, name: String, group: String) {
+        let item = LauncherItem(
+            id: UUID().uuidString, name: name, target: .system(action: action, reviewed: true)
+        )
+        edit(.addItems([item], group: group))
+    }
+
+    func reviewSystemAction(_ item: LauncherItem) {
+        guard case .system(let action, _) = item.target else { return }
+        edit(.reviewSystemAction(id: item.id, action: action))
+    }
+
     func search(_ query: String, group: String? = nil) -> [LauncherItem] {
         library?.search(query, group: group) ?? []
     }
 
-    func open(_ item: LauncherItem) async -> OpenResult {
+    func open(_ item: LauncherItem, systemConfirmed: Bool = false) async -> OpenResult {
         if case .script(let script) = item.target, script.reviewedDigest == nil { return .scriptNeedsReview }
+        if case .system(let action, let reviewed) = item.target {
+            guard reviewed else { return .actionNeedsReview }
+            guard action.mayRun(reviewed: reviewed, confirmed: systemConfirmed) else { return .confirmationRequired }
+        }
         let system = self.system
         let resolved = await Task.detached(priority: .userInitiated) { system.resolve(item.target) }.value
         guard !Task.isCancelled, library?.groups.contains(where: { $0.items.contains(item) }) == true else {
@@ -122,6 +141,11 @@ final class LauncherHandler: ObservableObject {
             return .opened
         }
         unavailableItems.insert(item.id)
+        if case .system(let action, _) = item.target, action.requiresAutomation {
+            problem = "系统操作未完成，请检查自动化权限。"
+            onCatalogChange?()
+            return .automationUnavailable
+        }
         return item.target.kind == .script && resolved == nil ? .scriptNeedsReview : .unavailable
     }
 
@@ -149,6 +173,8 @@ final class LauncherHandler: ObservableObject {
                 self?.problem = "请为此项目选择相同类型的目标。"
             } catch LauncherLibrary.Failure.scriptChanged {
                 self?.problem = "脚本位置已改变，请核对后重试。"
+            } catch LauncherLibrary.Failure.systemActionChanged {
+                self?.problem = "系统操作已变更，请核对后重试。"
             } catch Failure.unrecognizedTarget {
                 self?.problem = "无法识别所选目标。此入口支持应用、普通文件和文件夹。"
             } catch Failure.unreadableScript {

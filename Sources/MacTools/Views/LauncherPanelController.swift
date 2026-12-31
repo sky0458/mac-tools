@@ -13,6 +13,8 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     private let footer = NSTextField(labelWithString: "")
     private var rows: [LauncherItem] = []
     private var opening: Task<Void, Never>?
+    private var openingID: UUID?
+    private var confirmingSystemAction = false
 
     init(handler: LauncherHandler) {
         self.handler = handler
@@ -130,7 +132,10 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     }
 
     func windowDidResignKey(_ notification: Notification) {
+        guard !confirmingSystemAction else { return }
         opening?.cancel()
+        opening = nil
+        openingID = nil
         view.window?.orderOut(nil)
     }
 
@@ -228,10 +233,20 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         let selected = row ?? table.selectedRow
         guard opening == nil, rows.indices.contains(selected) else { return }
         let item = rows[selected]
+        let confirmed: Bool
+        if case .system(let action, let reviewed) = item.target, reviewed && action.requiresConfirmation {
+            confirmed = confirm(action)
+            guard confirmed else { return }
+        } else {
+            confirmed = false
+        }
+        let request = UUID()
+        openingID = request
         opening = Task { [weak self, handler] in
-            let result = await handler.open(item)
-            guard let self else { return }
+            let result = await handler.open(item, systemConfirmed: confirmed)
+            guard let self, self.openingID == request else { return }
             self.opening = nil
+            self.openingID = nil
             guard !Task.isCancelled else { return }
             switch result {
             case .opened:
@@ -240,8 +255,25 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
                 self.footer.stringValue = "无法打开「\(item.name)」。"
             case .scriptNeedsReview:
                 self.footer.stringValue = "请先在启动器设置中核验脚本。"
+            case .actionNeedsReview:
+                self.footer.stringValue = "请先在启动器设置中核验系统操作。"
+            case .confirmationRequired:
+                self.footer.stringValue = "需要确认才能执行此系统操作。"
+            case .automationUnavailable:
+                self.footer.stringValue = "系统操作未完成，请检查自动化权限。"
             }
         }
+    }
+
+    private func confirm(_ action: LauncherSystemAction) -> Bool {
+        confirmingSystemAction = true
+        defer { confirmingSystemAction = false }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "\(action.title)？"
+        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: action.title)
+        return alert.runModal() == .alertSecondButtonReturn
     }
 }
 
@@ -318,6 +350,7 @@ private final class LauncherResultCell: NSTableCellView {
         case .file: symbol = "doc"
         case .website: symbol = "globe"
         case .script: symbol = "terminal"
+        case .system: symbol = "gearshape"
         case .application:
             symbol = switch item.id {
             case "com.apple.finder": "folder"
