@@ -30,6 +30,7 @@ final class LauncherHandler: ObservableObject {
     @Published private(set) var activeShortcuts: [String: Shortcut] = [:]
     @Published private(set) var shortcutProblems: [String: String] = [:]
     var onCatalogChange: (() -> Void)?
+    var onSearchIndexChange: (() -> Void)?
 
     private let store: LauncherLibraryStore
     private let shortcuts: GlobalShortcutAdapter
@@ -38,6 +39,11 @@ final class LauncherHandler: ObservableObject {
     private var shortcutItems: [String: LauncherItem] = [:]
     private var knownShortcutIDs: Set<String> = []
     private var shortcutStartup: Task<Void, Never>?
+    private var searchVisible = false
+    private var searchIndex: LauncherSearchIndex?
+    private var searchWork: Task<Void, Never>?
+
+    var indexing: Bool { searchWork != nil }
 
     init(store: LauncherLibraryStore, shortcuts: GlobalShortcutAdapter) {
         self.store = store
@@ -50,7 +56,7 @@ final class LauncherHandler: ObservableObject {
             let saved = try? await store.libraryForStartupShortcuts()
             guard let self, !Task.isCancelled, !self.working else { return }
             if let current = self.library ?? saved {
-                self.library = current
+                self.setLibrary(current)
                 self.synchronizeShortcuts(in: current)
                 self.onCatalogChange?()
             }
@@ -198,8 +204,47 @@ final class LauncherHandler: ObservableObject {
         edit(.reviewSystemAction(id: item.id, action: action))
     }
 
-    func search(_ query: String, group: String? = nil) -> [LauncherItem] {
-        library?.search(query, group: group) ?? []
+    func setSearchVisible(_ visible: Bool) {
+        guard searchVisible != visible else { return }
+        searchVisible = visible
+        if visible {
+            rebuildSearchIndex()
+        } else {
+            searchWork?.cancel()
+            searchWork = nil
+            searchIndex = nil
+        }
+    }
+
+    func search(_ query: String, group: String? = nil) -> [LauncherSearchResult] {
+        if !indexing, let searchIndex { return searchIndex.search(query, group: group) }
+        return library?.directSearchResults(query, group: group) ?? []
+    }
+
+    private func setLibrary(_ value: LauncherLibrary) {
+        guard value != library else { return }
+        library = value
+        rebuildSearchIndex()
+    }
+
+    private func rebuildSearchIndex() {
+        guard searchVisible, let library else { return }
+        searchWork?.cancel()
+        let previous = searchIndex
+        let worker = Task.detached(priority: .userInitiated) {
+            try LauncherSearchIndex(library: library, reusing: previous)
+        }
+        searchWork = Task { [weak self] in
+            let next = await withTaskCancellationHandler {
+                try? await worker.value
+            } onCancel: {
+                worker.cancel()
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.searchWork = nil
+            self.searchIndex = next
+            self.onSearchIndexChange?()
+        }
     }
 
     func open(_ item: LauncherItem, systemConfirmed: Bool = false) async -> OpenResult {
@@ -288,7 +333,7 @@ final class LauncherHandler: ObservableObject {
             var saved = false
             do {
                 let updated = try await operation(store)
-                self?.library = updated.library
+                self?.setLibrary(updated.library)
                 self?.notice = updated.notice
                 finish?(true)
                 self?.synchronizeShortcuts(in: updated.library)

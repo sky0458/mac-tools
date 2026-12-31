@@ -11,7 +11,8 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     private let groupPicker = NSPopUpButton()
     private let table = NSTableView()
     private let footer = NSTextField(labelWithString: "")
-    private var rows: [LauncherItem] = []
+    private var rows: [LauncherSearchResult] = []
+    private var showingResults = false
     private var opening: Task<Void, Never>?
     private var openingID: UUID?
     private var confirmingSystemAction = false
@@ -92,7 +93,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
             footer.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -12),
         ])
         handler.onCatalogChange = { [weak self] in self?.updateGroups() }
-        updateGroups()
+        handler.onSearchIndexChange = { [weak self] in self?.reloadResults() }
     }
 
     func makePanel() -> NSPanel {
@@ -111,14 +112,17 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         panel.contentViewController = self
         panel.delegate = self
         panel.open = { [weak self] row in self?.open(row: row) }
+        panel.onHide = { [weak self] in self?.releaseResults() }
         return panel
     }
 
     func focus(in panel: NSPanel) {
         _ = view
         search.stringValue = ""
+        showingResults = true
+        handler.setSearchVisible(true)
         handler.loadIfNeeded()
-        reloadResults()
+        updateGroups()
         let pointer = NSEvent.mouseLocation
         let display = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
         if let bounds = display?.visibleFrame {
@@ -139,9 +143,9 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         view.window?.orderOut(nil)
     }
 
-    func controlTextDidChange(_ notification: Notification) { reloadResults() }
+    func controlTextDidChange(_ notification: Notification) { reloadResults(keepingSelection: false) }
 
-    @objc private func changeGroup() { reloadResults() }
+    @objc private func changeGroup() { reloadResults(keepingSelection: false) }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         guard !textView.hasMarkedText() else { return false }
@@ -188,13 +192,23 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         groupPicker.selectedItem?.representedObject as? String ?? handler.library?.groups.first?.id
     }
 
-    private func reloadResults() {
-        let selection = rows.indices.contains(table.selectedRow) ? rows[table.selectedRow].id : nil
+    private func releaseResults() {
+        guard showingResults else { return }
+        showingResults = false
+        handler.setSearchVisible(false)
+        rows.removeAll()
+        table.reloadData()
+    }
+
+    private func reloadResults(keepingSelection: Bool = true) {
+        guard showingResults else { return }
+        let selection = keepingSelection && rows.indices.contains(table.selectedRow) ? rows[table.selectedRow].id : nil
         rows = handler.search(search.stringValue, group: groupPicker.selectedItem?.representedObject as? String)
         table.reloadData()
         if rows.isEmpty {
             table.deselectAll(nil)
-            footer.stringValue = handler.problem ?? handler.notice ?? (handler.working ? "正在读取项目…" : "没有匹配的项目。")
+            let loading = handler.working || handler.indexing
+            footer.stringValue = handler.problem ?? handler.notice ?? (loading ? "正在准备搜索…" : "没有匹配的项目。")
         } else {
             select(rows.firstIndex { $0.id == selection } ?? 0)
             footer.stringValue = handler.problem ?? handler.notice
@@ -203,6 +217,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     }
 
     private func updateGroups() {
+        guard showingResults else { return }
         let selected = groupPicker.selectedItem?.representedObject as? String
         groupPicker.removeAllItems()
         groupPicker.addItem(withTitle: "全部分组")
@@ -232,7 +247,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     private func open(row: Int?) {
         let selected = row ?? table.selectedRow
         guard rows.indices.contains(selected) else { return }
-        open(rows[selected])
+        open(rows[selected].item)
     }
 
     func open(_ item: LauncherItem) {
@@ -288,8 +303,14 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
 @MainActor
 private final class LauncherPanel: NSPanel {
     var open: ((Int?) -> Void)?
+    var onHide: (() -> Void)?
 
     override var canBecomeKey: Bool { true }
+
+    override func orderOut(_ sender: Any?) {
+        super.orderOut(sender)
+        onHide?()
+    }
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, (firstResponder as? NSTextView)?.hasMarkedText() != true {
@@ -349,17 +370,26 @@ private final class LauncherResultCell: NSTableCellView {
 
     required init?(coder: NSCoder) { return nil }
 
-    func show(_ item: LauncherItem) {
+    func show(_ result: LauncherSearchResult) {
+        let item = result.item
         title.stringValue = item.name
-        alias.stringValue = item.aliases.first ?? ""
         let symbol: String
+        let kind: String
+        let source: String?
         switch item.target {
-        case .folder: symbol = "folder"
-        case .file: symbol = "doc"
-        case .website: symbol = "globe"
-        case .script: symbol = "terminal"
-        case .system: symbol = "gearshape"
-        case .application:
+        case .folder(let reference):
+            (kind, symbol, source) = ("文件夹", "folder", reference.location.path)
+        case .file(let reference):
+            (kind, symbol, source) = ("文件", "doc", reference.location.path)
+        case .website(let address):
+            (kind, symbol, source) = ("网址", "globe", address.absoluteString)
+        case .script(let script):
+            (kind, symbol, source) = ("脚本", "terminal", script.reference.location.path)
+        case .system(let action, _):
+            (kind, symbol, source) = ("系统操作", "gearshape", action.title)
+        case .application(let identifier, let location):
+            kind = "应用"
+            source = location?.path ?? item.aliases.first ?? identifier
             symbol = switch item.id {
             case "com.apple.finder": "folder"
             case "com.apple.systempreferences": "gearshape"
@@ -367,6 +397,9 @@ private final class LauncherResultCell: NSTableCellView {
             default: "app"
             }
         }
+        var details = [result.groupName, kind]
+        if let source, source != item.name { details.append(source) }
+        alias.stringValue = details.joined(separator: " · ")
         icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
     }
 }

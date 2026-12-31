@@ -64,8 +64,17 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
     ])
 
     public func search(_ query: String, group: String? = nil) -> [LauncherItem] {
-        let items = group.map { wanted in groups.first { $0.id == wanted }?.items ?? [] } ?? groups.flatMap(\.items)
-        return LauncherCatalog(items: items).search(query)
+        directSearchResults(query, group: group).map(\.item)
+    }
+
+    /// Supplies literal matches while the panel's phonetic index is loading.
+    public func directSearchResults(_ query: String, group: String? = nil) -> [LauncherSearchResult] {
+        groups.flatMap { entry -> [LauncherSearchResult] in
+            guard group == nil || entry.id == group else { return [] }
+            return LauncherCatalog(items: entry.items).search(query).map {
+                LauncherSearchResult(item: $0, groupName: entry.name)
+            }
+        }
     }
 
     public var shortcutItems: [LauncherItem] {
