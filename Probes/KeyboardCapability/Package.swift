@@ -7,12 +7,13 @@ let package = Package(
     products: [.executable(name: "KeyboardProbe", targets: ["KeyboardProbe"])],
     dependencies: [.package(path: "../../Packages/KeyboardHID")],
     targets: [
-        .target(name: "KeyboardProbeRules"),
         .executableTarget(name: "KeyboardProbe", dependencies: [
-            "KeyboardProbeRules",
+            .product(name: "KeyboardMappingRules", package: "KeyboardHID"),
             .product(name: "KeyboardHIDBridge", package: "KeyboardHID", condition: .when(platforms: [.macOS])),
         ]),
-        .testTarget(name: "KeyboardProbeRulesTests", dependencies: ["KeyboardProbeRules"]),
+        .testTarget(name: "KeyboardProbeRulesTests", dependencies: [
+            .product(name: "KeyboardMappingRules", package: "KeyboardHID"),
+        ]),
     ],
     swiftLanguageModes: [.v6]
 )

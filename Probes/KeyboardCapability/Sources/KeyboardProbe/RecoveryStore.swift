@@ -1,7 +1,7 @@
 #if os(macOS)
 import Darwin
 import Foundation
-import KeyboardProbeRules
+import KeyboardMappingRules
 
 /// Keeps one write-ahead record and excludes another running probe until it is closed.
 final class RecoveryStore {

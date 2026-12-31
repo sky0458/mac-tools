@@ -10,13 +10,18 @@ let package = Package(
         .package(path: "Packages/KeyboardHID"),
     ],
     targets: [
-        .target(name: "MacToolsCore"),
+        .target(name: "MacToolsCore", dependencies: [
+            .product(name: "KeyboardMappingRules", package: "KeyboardHID"),
+        ]),
         .executableTarget(name: "MacTools", dependencies: [
             "MacToolsCore",
             .product(name: "HIDScrollDevices", package: "HIDScrollDevices", condition: .when(platforms: [.macOS])),
             .product(name: "KeyboardHIDBridge", package: "KeyboardHID", condition: .when(platforms: [.macOS])),
         ]),
-        .testTarget(name: "MacToolsCoreTests", dependencies: ["MacToolsCore"]),
+        .testTarget(name: "MacToolsCoreTests", dependencies: [
+            "MacToolsCore",
+            .product(name: "KeyboardMappingRules", package: "KeyboardHID"),
+        ]),
     ],
     swiftLanguageModes: [.v6]
 )

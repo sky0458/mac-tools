@@ -2,7 +2,7 @@
 import CoreGraphics
 import Foundation
 import KeyboardHIDBridge
-import KeyboardProbeRules
+import KeyboardMappingRules
 
 enum ProbeError: LocalizedError {
     case message(String)
