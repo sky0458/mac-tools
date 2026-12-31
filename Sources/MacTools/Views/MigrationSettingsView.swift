@@ -5,9 +5,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct MigrationSettingsView: View {
-    private enum Source: Hashable { case ice, scroll }
+    private enum Source: Hashable { case ice, scroll, keyboard }
     let migration: MigrationHandler
     let scroll: ScrollMigrationHandler
+    let keySwitch: KeySwitchMigrationHandler
     @State private var source: Source = .ice
 
     var body: some View {
@@ -15,6 +16,7 @@ struct MigrationSettingsView: View {
             Picker("迁移来源", selection: $source) {
                 Text("Ice").tag(Source.ice)
                 Text("Scroll Reverser").tag(Source.scroll)
+                Text("KeySwitch").tag(Source.keyboard)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -23,6 +25,7 @@ struct MigrationSettingsView: View {
             switch source {
             case .ice: IceMigrationSettingsView(migration: migration)
             case .scroll: ScrollMigrationSettingsView(migration: scroll)
+            case .keyboard: KeySwitchMigrationSettingsView(migration: keySwitch)
             }
         }
     }
@@ -165,12 +168,16 @@ private struct IceMigrationSettingsView: View {
 @MainActor
 enum MigrationSourcePicker {
     static func preferences() -> URL? {
+        choose(types: [.propertyList], directories: false, prompt: "预览偏好")
+    }
+
+    static func choose(types: [UTType], directories: Bool, prompt: String) -> URL? {
         let panel = NSOpenPanel()
-        panel.canChooseDirectories = false
+        panel.canChooseDirectories = directories
         panel.canChooseFiles = true
-        panel.allowedContentTypes = [.propertyList]
+        panel.allowedContentTypes = types
         panel.allowsMultipleSelection = false
-        panel.prompt = "预览偏好"
+        panel.prompt = prompt
         return panel.runModal() == .OK ? panel.url : nil
     }
 }

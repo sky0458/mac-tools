@@ -12,6 +12,7 @@ final class KeyboardCommandHandler: ObservableObject {
     private let local: LocalKeyboardHandler
     private let remote: RemoteKeyboardHandler
     private var transition: Task<Void, Never>?
+    private var migrating = false
 
     init(repository: SettingsRepository?, local: LocalKeyboardHandler, remote: RemoteKeyboardHandler) {
         self.repository = repository
@@ -45,7 +46,7 @@ final class KeyboardCommandHandler: ObservableObject {
     }
 
     func toggle() {
-        guard transition == nil else { return }
+        guard transition == nil, !migrating else { return }
         problem = nil
         if remote.active {
             switchRemoteAfterRelease(start: false)
@@ -84,6 +85,20 @@ final class KeyboardCommandHandler: ObservableObject {
     }
 
     func cancelTransition() { transition?.cancel() }
+
+    func reserveForMigration() -> Bool {
+        guard !migrating, !local.hasMappingWork, !remote.active, transition == nil else { return false }
+        migrating = true
+        return true
+    }
+
+    func finishMigration(reload committed: Bool) {
+        if committed {
+            reload()
+            local.clearSelectionAfterImport()
+        }
+        migrating = false
+    }
 
     private func switchRemoteAfterRelease(start: Bool) {
         transition = Task { [weak self] in

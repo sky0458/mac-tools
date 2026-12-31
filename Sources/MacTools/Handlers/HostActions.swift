@@ -16,6 +16,10 @@ final class HostActions {
         store: ScrollMigrationStore(settings: SettingsFile.repository(), journalDirectory: SettingsFile.migrationDirectory()),
         didCommit: { [weak self] in self?.scroll.reloadAfterMigration() }
     )
+    private lazy var keySwitchMigration = KeySwitchMigrationHandler(
+        store: KeySwitchMigrationStore(settings: SettingsFile.repository(), journalDirectory: SettingsFile.migrationDirectory()),
+        shortcuts: [keyboardToggleShortcut, keyboardRestoreShortcut], commands: keyboardCommands
+    )
     private let globalShortcuts = GlobalShortcutAdapter()
     private lazy var shortcutPreferences = ShortcutPreferences(repository: SettingsFile.repository())
     private lazy var shortcut = SettingsShortcutHandler(
@@ -218,7 +222,8 @@ final class HostActions {
                                         loginItem: loginItem, scroll: scroll, launcher: launcher,
                                         itemShortcutRecorder: ShortcutRecorder(shortcuts: globalShortcuts),
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard, keyboardCommands: keyboardCommands,
-                                        migration: migration, scrollMigration: scrollMigration)
+                                        migration: migration, scrollMigration: scrollMigration,
+                                        keySwitchMigration: keySwitchMigration)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
             window.styleMask = [.titled, .closable, .miniaturizable]

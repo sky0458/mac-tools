@@ -20,6 +20,7 @@ struct HostSettingsView: View {
     @ObservedObject var keyboardCommands: KeyboardCommandHandler
     @ObservedObject var migration: MigrationHandler
     @ObservedObject var scrollMigration: ScrollMigrationHandler
+    @ObservedObject var keySwitchMigration: KeySwitchMigrationHandler
 
     var body: some View {
         TabView {
@@ -29,16 +30,17 @@ struct HostSettingsView: View {
                 .disabled(migration.working)
                 .tabItem { Label("菜单栏", systemImage: "menubar.rectangle") }
             shortcutSettings
-                .disabled(migration.working)
+                .disabled(migration.working || keySwitchMigration.working)
                 .tabItem { Label("快捷键", systemImage: "keyboard") }
             VerticalScrollSettingsView(scroll: scroll)
                 .disabled(scrollMigration.working)
                 .tabItem { Label("滚动", systemImage: "computermouse") }
             LocalKeyboardSettingsView(keyboard: keyboard, remote: remoteKeyboard, commands: keyboardCommands)
+                .disabled(keySwitchMigration.working)
                 .tabItem { Label("键盘", systemImage: "keyboard.badge.ellipsis") }
             LauncherSettingsView(launcher: launcher, shortcutRecorder: itemShortcutRecorder)
                 .tabItem { Label("启动器", systemImage: "square.grid.2x2") }
-            MigrationSettingsView(migration: migration, scroll: scrollMigration)
+            MigrationSettingsView(migration: migration, scroll: scrollMigration, keySwitch: keySwitchMigration)
                 .tabItem { Label("数据与迁移", systemImage: "arrow.left.arrow.right") }
         }
         .frame(width: 496, height: 330)

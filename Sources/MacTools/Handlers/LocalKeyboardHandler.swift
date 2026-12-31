@@ -36,10 +36,11 @@ final class LocalKeyboardHandler: ObservableObject {
     private var serviceRemovals: HIDServiceRemovals?
     private var observedService: UInt64?
     private var removedService: UInt64?
+    private var legacyRecoveryRequired = false
 
     var canApply: Bool {
         mappingState == .ready && authorized && !refreshing && !sleeping
-            && !remoteKeyboardActive && selection.selected != nil && (swapLeft || swapRight)
+            && !remoteKeyboardActive && !legacyRecoveryRequired && selection.selected != nil && (swapLeft || swapRight)
     }
 
     var canRestore: Bool {
@@ -54,10 +55,15 @@ final class LocalKeyboardHandler: ObservableObject {
     func updatePreferences(_ settings: KeyboardPreferences) {
         swapLeft = settings.swapLeft
         swapRight = settings.swapRight
+        legacyRecoveryRequired = settings.requiresLegacyRecovery == true
     }
 
+    func clearSelectionAfterImport() { selection.select(nil) }
+
     func reserveForRemoteKeyboard() async throws -> ExclusiveFileLease {
-        guard mappingState == .ready, !remoteKeyboardActive else { throw LocalKeyboardMapping.Failure.recoveryPending }
+        guard mappingState == .ready, !remoteKeyboardActive, !legacyRecoveryRequired else {
+            throw LocalKeyboardMapping.Failure.recoveryPending
+        }
         remoteKeyboardActive = true
         do {
             return try await worker.reserveRemoteMode()

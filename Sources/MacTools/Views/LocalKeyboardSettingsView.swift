@@ -9,6 +9,13 @@ struct LocalKeyboardSettingsView: View {
 
     var body: some View {
         Form {
+            if commands.preferences.requiresLegacyRecovery == true {
+                Section("旧版 KeySwitch 恢复") {
+                    Text("请在旧版恢复并退出，或重启后核对原始键位，再启用键盘转换。")
+                        .foregroundStyle(.secondary)
+                    Button("已核对原始键位") { commands.update { $0.requiresLegacyRecovery = nil } }
+                }
+            }
             Section("键盘模式快捷键") {
                 Picker("在默认状态下启用", selection: Binding(
                     get: { commands.preferences.shortcutTarget },
@@ -86,7 +93,7 @@ struct LocalKeyboardSettingsView: View {
                     Button("停止会话转换") { remote.stop() }
                 } else {
                     Button("启用会话转换") { remote.start() }
-                        .disabled(!remote.authorized || !remote.sessionAvailable)
+                        .disabled(!remote.authorized || !remote.sessionAvailable || commands.preferences.requiresLegacyRecovery == true)
                 }
                 if let message = remote.problem {
                     Text(message).font(.callout).foregroundStyle(.secondary)

@@ -11,13 +11,15 @@ public struct SavedSettings: Codable, Equatable, Sendable {
     public var menuBarShortcuts: [String: Shortcut]?
     public var keyboard: KeyboardPreferences?
     public var keyboardShortcuts: [String: ShortcutPreference]?
+    public var legacyKeyboardProfiles: [KeySwitchMigrationPreview.Profile]?
 
     public init(
         menuBarEnabled: Bool = false, settingsShortcut: Shortcut? = nil,
         menuBarCollapseDelay: Int? = nil, verticalScroll: VerticalScrollSettings? = nil,
         launcherShortcut: ShortcutPreference? = nil, notesShortcut: ShortcutPreference? = nil,
         menuBarAutoCollapse: Bool? = nil, menuBarShortcuts: [String: Shortcut]? = nil,
-        keyboard: KeyboardPreferences? = nil, keyboardShortcuts: [String: ShortcutPreference]? = nil
+        keyboard: KeyboardPreferences? = nil, keyboardShortcuts: [String: ShortcutPreference]? = nil,
+        legacyKeyboardProfiles: [KeySwitchMigrationPreview.Profile]? = nil
     ) {
         self.menuBarEnabled = menuBarEnabled
         self.settingsShortcut = settingsShortcut
@@ -29,6 +31,7 @@ public struct SavedSettings: Codable, Equatable, Sendable {
         self.menuBarShortcuts = menuBarShortcuts
         self.keyboard = keyboard
         self.keyboardShortcuts = keyboardShortcuts
+        self.legacyKeyboardProfiles = legacyKeyboardProfiles
     }
 }
 

@@ -8,10 +8,13 @@ public struct KeyboardPreferences: Codable, Equatable, Sendable {
     public var shortcutTarget: KeyboardShortcutTarget
     public var swapLeft: Bool
     public var swapRight: Bool
+    public var requiresLegacyRecovery: Bool?
 
-    public init(shortcutTarget: KeyboardShortcutTarget = .local, swapLeft: Bool = true, swapRight: Bool = false) {
+    public init(shortcutTarget: KeyboardShortcutTarget = .local, swapLeft: Bool = true, swapRight: Bool = false,
+                requiresLegacyRecovery: Bool? = nil) {
         self.shortcutTarget = shortcutTarget
         self.swapLeft = swapLeft
         self.swapRight = swapRight
+        self.requiresLegacyRecovery = requiresLegacyRecovery
     }
 }
