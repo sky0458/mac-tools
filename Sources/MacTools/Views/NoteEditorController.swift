@@ -21,6 +21,8 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     private var preview: NoteMarkdownPreview?
     private var previewWork: Task<Void, Never>?
     private var previewFrames: (original: CGRect, expanded: CGRect)?
+    private var sourceRevision: UInt64 = 0
+    private var previewRevision: UInt64?
     var onClose: (() -> Void)?
     var onPlacement: ((NoteWindowPlacement) -> Void)?
 
@@ -168,8 +170,16 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
 
     func textDidChange(_ notification: Notification) {
         guard !text.hasMarkedText() else { return }
-        editor.replaceText(text.string)
-        refreshPreview()
+        sourceDidChange()
+    }
+
+    func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard selector == #selector(NSResponder.insertNewline(_:)), !textView.hasMarkedText(),
+              textView.selectedRange().length == 0,
+              let edit = NoteMarkdown.continueList(in: textView.string, at: textView.selectedRange().location)
+        else { return false }
+        apply(edit, preservingSelection: false)
+        return true
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -248,7 +258,33 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     func commitComposition() {
         guard text.hasMarkedText() else { return }
         text.unmarkText()
+        sourceDidChange()
+    }
+
+    private func sourceDidChange() {
+        sourceRevision &+= 1
         editor.replaceText(text.string)
+        refreshPreview()
+    }
+
+    private func toggleTask(at offset: Int) {
+        guard previewRevision == sourceRevision, !text.hasMarkedText(),
+              let edit = NoteMarkdown.toggleTask(in: text.string, at: offset) else { return }
+        view.window?.makeFirstResponder(text)
+        apply(edit, preservingSelection: true)
+    }
+
+    private func apply(_ edit: NoteMarkdown.TextEdit, preservingSelection: Bool) {
+        let selection = text.selectedRange()
+        let undo = text.undoManager
+        text.breakUndoCoalescing()
+        undo?.beginUndoGrouping()
+        defer {
+            undo?.endUndoGrouping()
+            text.breakUndoCoalescing()
+        }
+        text.insertText(edit.replacement, replacementRange: edit.range)
+        if preservingSelection { text.setSelectedRange(selection) }
     }
 
     @objc private func togglePreview() {
@@ -269,6 +305,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
             expandForPreview()
             let view = NoteMarkdownPreview(frame: .zero)
             view.setPaperBackground(paperColor)
+            view.onToggleTask = { [weak self] offset in self?.toggleTask(at: offset) }
             split.addArrangedSubview(view)
             preview = view
             previewButton.title = "关闭预览"
@@ -281,17 +318,20 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         guard let preview else { return }
         previewWork?.cancel()
         let source = text.string
+        let revision = sourceRevision
         previewWork = Task { [weak self, weak preview] in
             do {
                 try await Task.sleep(for: .milliseconds(45))
                 let blocks = try await Self.renderer.project(source)
                 guard !Task.isCancelled else { return }
                 preview?.show(blocks)
+                self?.previewRevision = revision
             } catch is CancellationError {
                 return
             } catch {
                 guard !Task.isCancelled else { return }
                 preview?.showUnavailable()
+                self?.previewRevision = nil
             }
             self?.previewWork = nil
         }
@@ -300,6 +340,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     func suspendPreview() {
         previewWork?.cancel()
         previewWork = nil
+        previewRevision = nil
         preview?.clear()
     }
 

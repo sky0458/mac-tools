@@ -19,6 +19,25 @@ public enum NoteMarkdown {
     public struct Block: Equatable, Sendable {
         public let kind: Kind
         public let spans: [Span]
+        public let taskOffset: Int?
+
+        init(kind: Kind, spans: [Span], taskOffset: Int? = nil) {
+            self.kind = kind
+            self.spans = spans
+            self.taskOffset = taskOffset
+        }
+    }
+
+    public struct TextEdit: Equatable, Sendable {
+        public let range: NSRange
+        public let replacement: String
+    }
+
+    private struct SourceLine {
+        let text: String
+        let start: Int
+        let end: Int
+        let contentEnd: Int
     }
 
     private struct Fence {
@@ -38,31 +57,100 @@ public enum NoteMarkdown {
 
     public static func project(_ source: String) throws -> [Block] {
         guard source.utf8.count <= NotesWorkspace.maximumTextBytes else { throw NotesWorkspace.Failure.textTooLarge }
-        let text = source.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        let raw = source as NSString
         var result: [Block] = []
         var openFence: Fence?
-        for slice in text.split(separator: "\n", omittingEmptySubsequences: false) {
+        var offset = 0
+        while offset < raw.length {
             try Task.checkCancellation()
-            let line = String(slice)
-            let fence = fence(in: line)
-            if let open = openFence {
-                if let fence, fence.marker == open.marker, fence.length >= open.length, fence.trailing.isEmpty {
-                    openFence = nil
-                } else {
-                    result.append(Block(kind: .code, spans: [Span(text: line, style: .code)]))
-                }
-                continue
-            }
-            if let fence {
-                openFence = fence
+            let line = sourceLine(in: raw, at: offset)
+            offset = line.end
+            if changeFence(in: line.text, open: &openFence) { continue }
+            if openFence != nil {
+                result.append(Block(kind: .code, spans: [Span(text: line.text, style: .code)]))
             } else {
                 result.append(block(for: line))
             }
         }
+        if source.last?.isNewline == true, openFence == nil { result.append(Block(kind: .blank, spans: [])) }
         return result
     }
 
-    private static func block(for line: String) -> Block {
+    /// Resolves the checked marker against the current source and preserves the surrounding Markdown.
+    public static func toggleTask(in source: String, at offset: Int) -> TextEdit? {
+        guard source.utf8.count <= NotesWorkspace.maximumTextBytes else { return nil }
+        let raw = source as NSString
+        guard (0..<raw.length).contains(offset) else { return nil }
+        let line = sourceLine(in: raw, at: offset)
+        guard let match = listMatch(in: line.text), match.range(at: 3).location != NSNotFound,
+              line.start + match.range(at: 3).location == offset, !insideFence(raw, before: line.start) else { return nil }
+        let mark = NSRange(location: offset, length: 1)
+        return TextEdit(range: mark, replacement: raw.substring(with: mark) == " " ? "x" : " ")
+    }
+
+    /// Continues a plain, numbered, or task list at the end of a source line.
+    public static func continueList(in source: String, at caret: Int) -> TextEdit? {
+        guard source.utf8.count <= NotesWorkspace.maximumTextBytes else { return nil }
+        let raw = source as NSString
+        guard (0...raw.length).contains(caret), raw.length > 0 else { return nil }
+        let line = sourceLine(in: raw, at: caret)
+        guard caret == line.contentEnd, let match = listMatch(in: line.text),
+              !insideFence(raw, before: line.start) else { return nil }
+        let text = line.text as NSString
+        let indent = text.substring(with: match.range(at: 1))
+        let body = text.substring(with: match.range(at: 4))
+        if body.trimmingCharacters(in: .whitespaces).isEmpty {
+            return TextEdit(range: NSRange(location: line.start, length: line.contentEnd - line.start), replacement: indent)
+        }
+        let marker = text.substring(with: match.range(at: 2))
+        let following = if let number = Int(marker.dropLast()), let delimiter = marker.last {
+            "\(number + 1)\(delimiter)"
+        } else {
+            marker
+        }
+        let task = match.range(at: 3).location != NSNotFound
+        let insertion = newline(in: raw, line: line) + indent + following + (task ? " [ ] " : " ")
+        return TextEdit(range: NSRange(location: caret, length: 0), replacement: insertion)
+    }
+
+    private static func sourceLine(in raw: NSString, at offset: Int) -> SourceLine {
+        var start = 0
+        var end = 0
+        var contentEnd = 0
+        raw.getLineStart(&start, end: &end, contentsEnd: &contentEnd, for: NSRange(location: offset, length: 0))
+        let text = raw.substring(with: NSRange(location: start, length: contentEnd - start))
+        return SourceLine(text: text, start: start, end: end, contentEnd: contentEnd)
+    }
+
+    private static func newline(in raw: NSString, line: SourceLine) -> String {
+        if line.end > line.contentEnd {
+            return raw.substring(with: NSRange(location: line.contentEnd, length: line.end - line.contentEnd))
+        }
+        if line.start > 0 {
+            let previous = raw.character(at: line.start - 1)
+            if previous == 13 { return "\r" }
+            if previous == 10, line.start > 1, raw.character(at: line.start - 2) == 13 { return "\r\n" }
+        }
+        return "\n"
+    }
+
+    private static func insideFence(_ raw: NSString, before limit: Int) -> Bool {
+        var offset = 0
+        var open: Fence?
+        while offset < limit {
+            let line = sourceLine(in: raw, at: offset)
+            _ = changeFence(in: line.text, open: &open)
+            offset = line.end
+        }
+        return open != nil
+    }
+
+    private static func listMatch(in line: String) -> NSTextCheckingResult? {
+        list.firstMatch(in: line, range: NSRange(location: 0, length: line.utf16.count))
+    }
+
+    private static func block(for source: SourceLine) -> Block {
+        let line = source.text
         let raw = line as NSString
         let range = NSRange(location: 0, length: raw.length)
         if line.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -74,16 +162,30 @@ public enum NoteMarkdown {
         if let match = quote.firstMatch(in: line, range: range) {
             return Block(kind: .quote, spans: spans(in: raw.substring(with: match.range(at: 1))))
         }
-        if let match = list.firstMatch(in: line, range: range) {
+        if let match = listMatch(in: line) {
             let indentation = min(match.range(at: 1).length, 12)
             let marker = raw.substring(with: match.range(at: 2))
             let mark = match.range(at: 3)
             let kind: Kind = mark.location == NSNotFound
                 ? .list(marker: marker, indentation: indentation)
                 : .task(checked: raw.substring(with: mark) != " ", indentation: indentation)
-            return Block(kind: kind, spans: spans(in: raw.substring(with: match.range(at: 4))))
+            let offset = mark.location == NSNotFound ? nil : source.start + mark.location
+            return Block(kind: kind, spans: spans(in: raw.substring(with: match.range(at: 4))), taskOffset: offset)
         }
         return Block(kind: .paragraph, spans: spans(in: line))
+    }
+
+    private static func changeFence(in line: String, open: inout Fence?) -> Bool {
+        guard let marker = fence(in: line) else { return false }
+        if let started = open {
+            guard marker.marker == started.marker, marker.length >= started.length, marker.trailing.isEmpty else {
+                return false
+            }
+            open = nil
+        } else {
+            open = marker
+        }
+        return true
     }
 
     private static func fence(in line: String) -> Fence? {

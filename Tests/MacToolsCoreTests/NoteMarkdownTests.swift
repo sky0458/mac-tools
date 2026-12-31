@@ -47,4 +47,41 @@ struct NoteMarkdownTests {
         let large = String(repeating: "字", count: NotesWorkspace.maximumTextBytes)
         #expect(throws: NotesWorkspace.Failure.textTooLarge) { try NoteMarkdown.project(large) }
     }
+
+    @Test func togglesOnlyTheSelectedTaskMarkerInSourceWithUnicodeAndCRLF() throws {
+        let source = "👩🏻‍💻 计划\r\n  2) [X] 保留编号\r\n- [ ] 下一项"
+        let raw = source as NSString
+        let mark = raw.range(of: "[X]").location + 1
+        let blocks = try NoteMarkdown.project(source)
+        #expect(blocks.compactMap(\.taskOffset).first == mark)
+        let edit = try #require(NoteMarkdown.toggleTask(in: source, at: mark))
+        #expect(edit.range == NSRange(location: mark, length: 1))
+        #expect(raw.replacingCharacters(in: edit.range, with: edit.replacement) == source.replacingOccurrences(of: "[X]", with: "[ ]"))
+        #expect(NoteMarkdown.toggleTask(in: source, at: mark + 1) == nil)
+
+        let fenced = "~~~\r\n- [ ] 代码\r\n~~~"
+        let codeMarker = (fenced as NSString).range(of: "[ ]").location + 1
+        #expect(try NoteMarkdown.project(fenced).compactMap(\.taskOffset).isEmpty)
+        #expect(NoteMarkdown.toggleTask(in: fenced, at: codeMarker) == nil)
+    }
+
+    @Test func continuesNumberedAndNestedTaskListsAndLeavesAnEmptyMarker() throws {
+        let numbered = "标题\r\n  9) [x] 核对"
+        let offset = numbered.utf16.count
+        let next = try #require(NoteMarkdown.continueList(in: numbered, at: offset))
+        #expect(next.range == NSRange(location: offset, length: 0))
+        #expect(next.replacement == "\r\n  10) [ ] ")
+
+        let bullet = "\t+ 子项"
+        #expect(NoteMarkdown.continueList(in: bullet, at: bullet.utf16.count)?.replacement == "\n\t+ ")
+        let empty = "旧行\n  - [ ] "
+        let stop = try #require(NoteMarkdown.continueList(in: empty, at: empty.utf16.count))
+        #expect((empty as NSString).replacingCharacters(in: stop.range, with: stop.replacement) == "旧行\n  ")
+
+        let code = "~~~\n2. 代码"
+        #expect(NoteMarkdown.continueList(in: code, at: code.utf16.count) == nil)
+        #expect(NoteMarkdown.continueList(in: numbered, at: offset - 1) == nil)
+        let lineEnded = "- 正文\r\n"
+        #expect(NoteMarkdown.continueList(in: lineEnded, at: lineEnded.utf16.count) == nil)
+    }
 }

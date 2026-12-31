@@ -3,8 +3,9 @@ import AppKit
 import MacToolsCore
 
 @MainActor
-final class NoteMarkdownPreview: NSScrollView {
+final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
     private let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 285, height: 280))
+    var onToggleTask: ((Int) -> Void)?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -18,6 +19,7 @@ final class NoteMarkdownPreview: NSScrollView {
         text.textContainerInset = NSSize(width: 13, height: 13)
         text.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         text.setAccessibilityLabel("Markdown 预览")
+        text.delegate = self
         documentView = text
         hasVerticalScroller = true
         autohidesScrollers = true
@@ -36,6 +38,13 @@ final class NoteMarkdownPreview: NSScrollView {
         text.string = "正文超过预览大小限制。"
         text.textColor = .secondaryLabelColor
         text.font = .systemFont(ofSize: 13)
+    }
+
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        guard let url = link as? URL, url.scheme == "mactools-note-task", let offset = Int(url.lastPathComponent)
+        else { return false }
+        onToggleTask?(offset)
+        return true
     }
 
     func show(_ blocks: [NoteMarkdown.Block]) {
@@ -75,7 +84,13 @@ final class NoteMarkdownPreview: NSScrollView {
                 paragraphs.paragraphSpacing = 1
             }
             let base: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: paragraphs]
-            if !marker.isEmpty { rendered.append(NSAttributedString(string: marker, attributes: base)) }
+            if !marker.isEmpty {
+                var attributes = base
+                if let offset = block.taskOffset, let action = URL(string: "mactools-note-task://marker/\(offset)") {
+                    attributes[.link] = action
+                }
+                rendered.append(NSAttributedString(string: marker, attributes: attributes))
+            }
             for span in block.spans {
                 var attributes = base
                 if checkedTask { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
