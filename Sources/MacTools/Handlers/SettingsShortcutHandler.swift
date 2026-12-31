@@ -35,6 +35,8 @@ final class SettingsShortcutHandler: ObservableObject {
         case .menuBarHidden: "展开或收起隐藏项目"
         case .menuBarAlwaysHidden: "显示或收起始终隐藏项目"
         case .menuBarSearch: "搜索菜单栏项目"
+        case .keyboardToggle: "切换键盘模式"
+        case .keyboardRestore: "恢复键盘默认"
         }
     }
 
@@ -43,7 +45,7 @@ final class SettingsShortcutHandler: ObservableObject {
             try adapter.start(.preference(action), title: title, perform: perform)
             if let saved = try preferences.chosen(for: action) {
                 self.saved = saved
-                guard saved.isValid else {
+                guard action.supports(saved) else {
                     message = "保存的快捷键不受支持，可重新录制。"
                     return
                 }
@@ -100,7 +102,7 @@ final class SettingsShortcutHandler: ObservableObject {
 
     func prepare(_ shortcut: Shortcut?) throws -> Prepared {
         guard let shortcut else { return Prepared(shortcut: nil, registration: nil) }
-        guard shortcut.isValid else { throw ShortcutPreferences.Failure.invalidShortcut }
+        guard action.supports(shortcut) else { throw ShortcutPreferences.Failure.invalidShortcut }
         let registration: GlobalShortcutAdapter.Registration? = active?.usesSameKeys(as: shortcut) == true
             ? nil : try adapter.register(shortcut)
         return Prepared(shortcut: shortcut, registration: registration)
@@ -132,6 +134,10 @@ final class SettingsShortcutHandler: ObservableObject {
         guard let candidate else { return }
         guard candidate.isValid else {
             message = "请按住至少一个修饰键，再按下需要注册的键。"
+            return
+        }
+        guard action.supports(candidate) else {
+            message = "请选择使用 Shift 或 Control 的组合键，使两种键盘状态下均可使用。"
             return
         }
         proposed = candidate

@@ -5,9 +5,21 @@ import SwiftUI
 struct LocalKeyboardSettingsView: View {
     @ObservedObject var keyboard: LocalKeyboardHandler
     @ObservedObject var remote: RemoteKeyboardHandler
+    @ObservedObject var commands: KeyboardCommandHandler
 
     var body: some View {
         Form {
+            Section("键盘模式快捷键") {
+                Picker("在默认状态下启用", selection: Binding(
+                    get: { commands.preferences.shortcutTarget },
+                    set: { target in commands.update { $0.shortcutTarget = target } }
+                )) {
+                    Text("本地外接键盘").tag(KeyboardShortcutTarget.local)
+                    Text("远程会话").tag(KeyboardShortcutTarget.remote)
+                }
+                Button("恢复键盘默认", action: commands.restoreDefault)
+                if let problem = commands.problem { Text(problem).foregroundStyle(.secondary) }
+            }
             Section("本地键盘") {
                 LabeledContent("输入监控", value: keyboard.authorized ? "已授权" : "未授权")
                 if keyboard.authorized {
@@ -43,10 +55,14 @@ struct LocalKeyboardSettingsView: View {
             }
             Section("Win 与 Alt 交换") {
                 LabeledContent("映射状态", value: statusText)
-                Toggle("交换左侧 Win 与 Alt", isOn: $keyboard.swapLeft)
-                    .disabled(keyboard.hasMappingWork)
-                Toggle("交换右侧 Win 与 Alt", isOn: $keyboard.swapRight)
-                    .disabled(keyboard.hasMappingWork)
+                Toggle("交换左侧 Win 与 Alt", isOn: Binding(
+                    get: { keyboard.swapLeft }, set: { value in commands.update { $0.swapLeft = value } }
+                ))
+                .disabled(keyboard.hasMappingWork)
+                Toggle("交换右侧 Win 与 Alt", isOn: Binding(
+                    get: { keyboard.swapRight }, set: { value in commands.update { $0.swapRight = value } }
+                ))
+                .disabled(keyboard.hasMappingWork)
                 HStack {
                     Button("应用映射") { keyboard.apply() }
                         .buttonStyle(.borderedProminent)

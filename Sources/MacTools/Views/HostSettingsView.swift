@@ -10,12 +10,14 @@ struct HostSettingsView: View {
     @ObservedObject var launcherShortcut: SettingsShortcutHandler
     @ObservedObject var notesShortcut: SettingsShortcutHandler
     let menuBarShortcuts: [SettingsShortcutHandler]
+    let keyboardShortcuts: [SettingsShortcutHandler]
     @ObservedObject var loginItem: LoginItemHandler
     @ObservedObject var scroll: VerticalScrollHandler
     @ObservedObject var launcher: LauncherHandler
     let itemShortcutRecorder: ShortcutRecorder
     @ObservedObject var keyboard: LocalKeyboardHandler
     @ObservedObject var remoteKeyboard: RemoteKeyboardHandler
+    @ObservedObject var keyboardCommands: KeyboardCommandHandler
     @ObservedObject var migration: MigrationHandler
     @ObservedObject var scrollMigration: ScrollMigrationHandler
 
@@ -32,7 +34,7 @@ struct HostSettingsView: View {
             VerticalScrollSettingsView(scroll: scroll)
                 .disabled(scrollMigration.working)
                 .tabItem { Label("滚动", systemImage: "computermouse") }
-            LocalKeyboardSettingsView(keyboard: keyboard, remote: remoteKeyboard)
+            LocalKeyboardSettingsView(keyboard: keyboard, remote: remoteKeyboard, commands: keyboardCommands)
                 .tabItem { Label("键盘", systemImage: "keyboard.badge.ellipsis") }
             LauncherSettingsView(launcher: launcher, shortcutRecorder: itemShortcutRecorder)
                 .tabItem { Label("启动器", systemImage: "square.grid.2x2") }
@@ -91,7 +93,7 @@ struct HostSettingsView: View {
     }
 
     private var shortcutSettings: some View {
-        let bindings = [shortcut, launcherShortcut, notesShortcut] + menuBarShortcuts
+        let bindings = [shortcut, launcherShortcut, notesShortcut] + menuBarShortcuts + keyboardShortcuts
         return Form {
             ForEach(bindings, id: \.action) { binding in
                 ShortcutPreferenceSection(binding: binding) {

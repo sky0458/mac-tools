@@ -24,8 +24,8 @@ final class LocalKeyboardHandler: ObservableObject {
     @Published private(set) var mappingMessage: String?
     @Published private(set) var mappingState: MappingState = .ready
     @Published private(set) var remoteKeyboardActive = false
-    @Published var swapLeft = true
-    @Published var swapRight = false
+    @Published private(set) var swapLeft = true
+    @Published private(set) var swapRight = false
     private let keyboard = KeyboardHIDAdapter()
     private let worker = LocalKeyboardMappingWorker()
     private var visible = false
@@ -50,6 +50,11 @@ final class LocalKeyboardHandler: ObservableObject {
     }
 
     var hasMappingWork: Bool { mappingState != .ready }
+
+    func updatePreferences(_ settings: KeyboardPreferences) {
+        swapLeft = settings.swapLeft
+        swapRight = settings.swapRight
+    }
 
     func reserveForRemoteKeyboard() async throws -> ExclusiveFileLease {
         guard mappingState == .ready, !remoteKeyboardActive else { throw LocalKeyboardMapping.Failure.recoveryPending }

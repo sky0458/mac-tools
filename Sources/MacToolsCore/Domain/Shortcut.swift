@@ -47,6 +47,29 @@ public enum ShortcutAction: String, Hashable, Sendable {
     case menuBarHidden
     case menuBarAlwaysHidden
     case menuBarSearch
+    case keyboardToggle
+    case keyboardRestore
+
+    /// Keyboard mode controls use modifiers that survive both supported mappings.
+    public func supports(_ shortcut: Shortcut) -> Bool {
+        guard shortcut.isValid else { return false }
+        switch self {
+        case .keyboardToggle, .keyboardRestore:
+            return shortcut.modifiers.isSubset(of: [.control, .shift])
+        default:
+            return true
+        }
+    }
+
+    func keyboardShortcut(in bindings: [String: ShortcutPreference]?) -> Shortcut? {
+        switch bindings?[rawValue] {
+        case .assigned(let shortcut): shortcut
+        case .disabled: nil
+        case nil where self == .keyboardToggle: Shortcut(keyCode: 111, keyLabel: "F12", modifiers: .shift)
+        case nil where self == .keyboardRestore: Shortcut(keyCode: 103, keyLabel: "F11", modifiers: .shift)
+        default: nil
+        }
+    }
 }
 
 /// Distinguishes an explicit opt-out from an untouched default.
@@ -84,11 +107,13 @@ public struct ShortcutPreferences {
             }
         case .menuBarHidden, .menuBarAlwaysHidden, .menuBarSearch:
             return settings.menuBarShortcuts?[action.rawValue]
+        case .keyboardToggle, .keyboardRestore:
+            return action.keyboardShortcut(in: settings.keyboardShortcuts)
         }
     }
 
     public func set(_ shortcut: Shortcut?, for action: ShortcutAction) throws {
-        guard shortcut?.isValid != false else { throw Failure.invalidShortcut }
+        guard shortcut.map(action.supports) != false else { throw Failure.invalidShortcut }
         guard let repository else { throw Failure.unavailable }
         try repository.update { settings in
             switch action {
@@ -99,6 +124,10 @@ public struct ShortcutPreferences {
                 var bindings = settings.menuBarShortcuts ?? [:]
                 bindings[action.rawValue] = shortcut
                 settings.menuBarShortcuts = bindings.isEmpty ? nil : bindings
+            case .keyboardToggle, .keyboardRestore:
+                var bindings = settings.keyboardShortcuts ?? [:]
+                bindings[action.rawValue] = shortcut.map(ShortcutPreference.assigned) ?? .disabled
+                settings.keyboardShortcuts = bindings
             }
         }
     }

@@ -30,6 +30,12 @@ final class HostActions {
     private lazy var menuBarShortcuts: [SettingsShortcutHandler] = [
         ShortcutAction.menuBarHidden, .menuBarAlwaysHidden, .menuBarSearch,
     ].map { SettingsShortcutHandler(action: $0, preferences: shortcutPreferences, adapter: globalShortcuts) }
+    private lazy var keyboardToggleShortcut = SettingsShortcutHandler(
+        action: .keyboardToggle, preferences: shortcutPreferences, adapter: globalShortcuts
+    )
+    private lazy var keyboardRestoreShortcut = SettingsShortcutHandler(
+        action: .keyboardRestore, preferences: shortcutPreferences, adapter: globalShortcuts
+    )
     private var loginItem: LoginItemHandler?
     private var inventoryWindow: NSWindowController?
     private var launcherPanel: NSPanel?
@@ -52,6 +58,9 @@ final class HostActions {
         },
         releaseClaim: { [weak self] in self?.keyboard.releaseRemoteKeyboard() }
     )
+    private lazy var keyboardCommands = KeyboardCommandHandler(
+        repository: SettingsFile.repository(), local: keyboard, remote: remoteKeyboard
+    )
     private var sleeping = false
     private var sessionActive = true
     private lazy var menuBar = MenuBarAccessHandler(
@@ -69,18 +78,24 @@ final class HostActions {
             let action = binding.action
             binding.start { [weak self] in self?.performMenuBarShortcut(action) }
         }
+        keyboardCommands.reload()
+        keyboardToggleShortcut.start { [weak self] in self?.keyboardCommands.toggle() }
+        keyboardRestoreShortcut.start { [weak self] in self?.restoreKeyboard() }
         launcher.startShortcuts { [weak self] item in self?.openLauncherShortcut(item) }
         Task { @MainActor [weak self] in self?.scroll.refresh() }
         keyboard.restore()
     }
 
     func stop() {
+        keyboardCommands.cancelTransition()
         remoteKeyboard.stop()
         scroll.pause()
         shortcut.stop()
         launcherShortcut.stop()
         notesShortcut.stop()
         for binding in menuBarShortcuts { binding.stop() }
+        keyboardToggleShortcut.stop()
+        keyboardRestoreShortcut.stop()
         launcherShortcutWork?.cancel()
         launcher.stopShortcuts()
         launcherPanel?.orderOut(nil)
@@ -112,6 +127,7 @@ final class HostActions {
 
     private func updateInputAvailability() {
         let suspended = sleeping || !sessionActive
+        if suspended { keyboardCommands.cancelTransition() }
         remoteKeyboard.setSessionAvailable(!suspended)
         scroll.setSleeping(suspended)
         keyboard.setSleeping(suspended)
@@ -124,7 +140,10 @@ final class HostActions {
 
     func setStatusMenuOpen(_ open: Bool) { sections.setStatusMenuOpen(open) }
 
+    func restoreKeyboard() { keyboardCommands.restoreDefault() }
+
     func pauseInput() {
+        keyboardCommands.cancelTransition()
         _ = InputPauseSequence.run([
             InputPauseParticipant(bypass: { self.scroll.pause() }, recover: { self.keyboard.restore() }),
             InputPauseParticipant(
@@ -135,6 +154,7 @@ final class HostActions {
     }
 
     func prepareToQuit(_ reply: @escaping @MainActor (Bool) -> Void) -> Bool {
+        keyboardCommands.cancelTransition()
         remoteKeyboard.stop()
         let usage = launcher.finishUsageForQuit()
         let noteSaves = (notesPanel?.contentViewController as? NotesWorkspaceController)?.finishEditorsForQuit()
@@ -182,7 +202,7 @@ final class HostActions {
         case .menuBarHidden: toggleSection(alwaysHidden: false)
         case .menuBarAlwaysHidden: toggleSection(alwaysHidden: true)
         case .menuBarSearch: openMenuBarInventory()
-        case .settings, .launcher, .notes: break
+        case .settings, .launcher, .notes, .keyboardToggle, .keyboardRestore: break
         }
     }
 
@@ -194,9 +214,10 @@ final class HostActions {
             let root = HostSettingsView(version: version, menuBar: menuBar,
                                         shortcut: shortcut, launcherShortcut: launcherShortcut, notesShortcut: notesShortcut,
                                         menuBarShortcuts: menuBarShortcuts,
+                                        keyboardShortcuts: [keyboardToggleShortcut, keyboardRestoreShortcut],
                                         loginItem: loginItem, scroll: scroll, launcher: launcher,
                                         itemShortcutRecorder: ShortcutRecorder(shortcuts: globalShortcuts),
-                                        keyboard: keyboard, remoteKeyboard: remoteKeyboard,
+                                        keyboard: keyboard, remoteKeyboard: remoteKeyboard, keyboardCommands: keyboardCommands,
                                         migration: migration, scrollMigration: scrollMigration)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"

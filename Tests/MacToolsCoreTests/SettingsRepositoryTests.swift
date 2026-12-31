@@ -3,6 +3,38 @@ import MacToolsCore
 import Testing
 
 struct SettingsRepositoryTests {
+    @Test func keyboardShortcutsHaveIndependentDefaultsAndRejectRemappedModifiers() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = SettingsRepository(file: root.appendingPathComponent("settings.json"))
+        let shortcuts = ShortcutPreferences(repository: repository)
+        let restore = Shortcut(keyCode: 103, keyLabel: "F11", modifiers: .shift)
+        let toggle = Shortcut(keyCode: 111, keyLabel: "F12", modifiers: .shift)
+        #expect(try shortcuts.chosen(for: .keyboardRestore) == restore)
+        #expect(try shortcuts.chosen(for: .keyboardToggle) == toggle)
+
+        let remapped = Shortcut(keyCode: 111, keyLabel: "F12", modifiers: [.option, .shift])
+        #expect(throws: ShortcutPreferences.Failure.invalidShortcut) { try shortcuts.set(remapped, for: .keyboardToggle) }
+        let compatible = Shortcut(keyCode: 111, keyLabel: "F12", modifiers: [.control, .shift])
+        try shortcuts.set(compatible, for: .keyboardToggle)
+        try shortcuts.set(nil, for: .keyboardRestore)
+        #expect(try shortcuts.chosen(for: .keyboardToggle) == compatible)
+        #expect(try shortcuts.chosen(for: .keyboardRestore) == nil)
+        #expect(try shortcuts.chosen(for: .notes)?.keyCode == 122)
+    }
+
+    @Test func savesKeyboardChoicesWithoutPersistingAnActiveModeOrSelectedDevice() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = SettingsRepository(file: root.appendingPathComponent("settings.json"))
+        let preferred = KeyboardPreferences(shortcutTarget: .remote, swapLeft: false, swapRight: true)
+        try repository.save(SavedSettings(menuBarEnabled: true, keyboard: preferred))
+
+        let settings = try repository.read()
+        #expect(settings.keyboard == preferred)
+        #expect(settings.menuBarEnabled)
+        #expect(settings.keyboardShortcuts == nil)
+    }
     @Test func menuBarAutomaticCollapseCanBeDisabledAndKeepsItsSavedDelay() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

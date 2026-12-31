@@ -9,12 +9,15 @@ public struct SavedSettings: Codable, Equatable, Sendable {
     public var notesShortcut: ShortcutPreference?
     public var menuBarAutoCollapse: Bool?
     public var menuBarShortcuts: [String: Shortcut]?
+    public var keyboard: KeyboardPreferences?
+    public var keyboardShortcuts: [String: ShortcutPreference]?
 
     public init(
         menuBarEnabled: Bool = false, settingsShortcut: Shortcut? = nil,
         menuBarCollapseDelay: Int? = nil, verticalScroll: VerticalScrollSettings? = nil,
         launcherShortcut: ShortcutPreference? = nil, notesShortcut: ShortcutPreference? = nil,
-        menuBarAutoCollapse: Bool? = nil, menuBarShortcuts: [String: Shortcut]? = nil
+        menuBarAutoCollapse: Bool? = nil, menuBarShortcuts: [String: Shortcut]? = nil,
+        keyboard: KeyboardPreferences? = nil, keyboardShortcuts: [String: ShortcutPreference]? = nil
     ) {
         self.menuBarEnabled = menuBarEnabled
         self.settingsShortcut = settingsShortcut
@@ -24,6 +27,8 @@ public struct SavedSettings: Codable, Equatable, Sendable {
         self.notesShortcut = notesShortcut
         self.menuBarAutoCollapse = menuBarAutoCollapse
         self.menuBarShortcuts = menuBarShortcuts
+        self.keyboard = keyboard
+        self.keyboardShortcuts = keyboardShortcuts
     }
 }
 
