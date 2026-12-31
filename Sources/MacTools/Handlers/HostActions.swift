@@ -17,7 +17,10 @@ final class HostActions {
     private let keyboard = LocalKeyboardHandler()
     private lazy var remoteKeyboard = RemoteKeyboardHandler(
         input: input,
-        claim: { [weak self] in self?.keyboard.reserveForRemoteKeyboard() == true },
+        claim: { [weak self] in
+            guard let self else { throw CancellationError() }
+            return try await self.keyboard.reserveForRemoteKeyboard()
+        },
         releaseClaim: { [weak self] in self?.keyboard.releaseRemoteKeyboard() }
     )
     private var sleeping = false

@@ -1,6 +1,7 @@
 #if os(macOS)
 import Combine
 import CoreGraphics
+import MacToolsCore
 
 /// Starts an explicitly chosen session conversion and releases its held modifiers at the stop boundary.
 @MainActor
@@ -18,13 +19,15 @@ final class RemoteKeyboardHandler: ObservableObject {
     @Published private(set) var sessionAvailable = true
     private let accessibility = AccessibilityAdapter()
     private let input: SessionInputCoordinator
-    private let claim: @MainActor () -> Bool
+    private let claim: @MainActor () async throws -> KeyboardModeLease
     private let releaseClaim: @MainActor () -> Void
     private var processor: RemoteKeyboardProcessor?
+    private var startup: Task<Void, Never>?
+    private var lease: KeyboardModeLease?
     private var generation: UInt64 = 0
 
     init(
-        input: SessionInputCoordinator, claim: @escaping @MainActor () -> Bool,
+        input: SessionInputCoordinator, claim: @escaping @MainActor () async throws -> KeyboardModeLease,
         releaseClaim: @escaping @MainActor () -> Void
     ) {
         self.input = input
@@ -32,7 +35,7 @@ final class RemoteKeyboardHandler: ObservableObject {
         self.releaseClaim = releaseClaim
     }
 
-    var active: Bool { processor != nil }
+    var active: Bool { state == .starting || processor != nil }
 
     func refresh() {
         authorized = accessibility.granted
@@ -47,7 +50,7 @@ final class RemoteKeyboardHandler: ObservableObject {
     }
 
     func start() {
-        guard processor == nil, sessionAvailable else { return }
+        guard !active, startup == nil, sessionAvailable else { return }
         authorized = accessibility.granted
         guard authorized else {
             problem = "请先授予辅助功能权限。"
@@ -57,22 +60,51 @@ final class RemoteKeyboardHandler: ObservableObject {
             problem = "请松开修饰键后再启用转换。"
             return
         }
-        guard claim() else {
-            problem = "请先恢复本地键盘映射。"
-            return
-        }
-
         generation &+= 1
         let current = generation
+        state = .starting
+        problem = nil
+        startup = Task { [weak self] in
+            guard let self else { return }
+            await self.activate(generation: current)
+        }
+    }
+
+    private func activate(generation current: UInt64) async {
+        defer { startup = nil }
+        do {
+            let claimed = try await claim()
+            guard current == generation, sessionAvailable, !Task.isCancelled else {
+                releaseClaim()
+                return
+            }
+            lease = claimed
+        } catch {
+            guard current == generation else { return }
+            state = .needsAttention
+            if let failure = error as? KeyboardModeLease.Failure, failure == .occupied {
+                problem = "另一个桌面工具箱实例正在使用键盘模式。"
+            } else {
+                problem = "请先完成本地键盘恢复，并检查应用数据目录。"
+            }
+            return
+        }
+        authorized = accessibility.granted
+        guard authorized else {
+            fail("辅助功能权限已撤回。")
+            return
+        }
+        guard RemoteKeyboardProcessor.modifiersReleased() else {
+            fail("请松开修饰键后再启用转换。")
+            return
+        }
         guard let processor = RemoteKeyboardProcessor(fault: { [weak self] in
             Task { @MainActor in
                 guard let self, self.generation == current else { return }
                 self.fail("无法继续投递修饰键。转换已停止，请松开修饰键。")
             }
         }) else {
-            releaseClaim()
-            state = .needsAttention
-            problem = "无法创建会话输入来源。"
+            fail("无法创建会话输入来源。")
             return
         }
         self.processor = processor
@@ -99,16 +131,22 @@ final class RemoteKeyboardHandler: ObservableObject {
     }
 
     func bypass() {
-        guard let processor else { return }
+        guard active else { return }
         generation &+= 1
-        processor.bypass()
-        input.unregister(.keyboard)
+        startup?.cancel()
+        if let processor {
+            processor.bypass()
+            input.unregister(.keyboard)
+        }
     }
 
     func finishStop() {
         if let processor {
             processor.releaseModifiers()
             self.processor = nil
+        }
+        if lease != nil {
+            lease = nil
             releaseClaim()
         }
         state = .off

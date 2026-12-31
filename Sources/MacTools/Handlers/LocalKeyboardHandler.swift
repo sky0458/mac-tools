@@ -51,10 +51,15 @@ final class LocalKeyboardHandler: ObservableObject {
 
     var hasMappingWork: Bool { mappingState != .ready }
 
-    func reserveForRemoteKeyboard() -> Bool {
-        guard mappingState == .ready, !remoteKeyboardActive else { return false }
+    func reserveForRemoteKeyboard() async throws -> KeyboardModeLease {
+        guard mappingState == .ready, !remoteKeyboardActive else { throw LocalKeyboardMapping.Failure.recoveryPending }
         remoteKeyboardActive = true
-        return true
+        do {
+            return try await worker.reserveRemoteMode()
+        } catch {
+            remoteKeyboardActive = false
+            throw error
+        }
     }
 
     func releaseRemoteKeyboard() { remoteKeyboardActive = false }
@@ -284,7 +289,7 @@ final class LocalKeyboardHandler: ObservableObject {
     }
 
     private static func text(for error: any Error) -> String {
-        if error is LocalKeyboardMappingWorker.Failure {
+        if error is LocalKeyboardMappingWorker.Failure || error is KeyboardModeLease.Failure {
             return "恢复文件暂时不可用。请检查是否有另一个桌面工具箱实例。"
         }
         return switch error as? LocalKeyboardMapping.Failure {
