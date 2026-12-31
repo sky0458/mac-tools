@@ -14,6 +14,9 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     private let search = NSSearchField()
     private var rows: [NotesWorkspace.Entry] = []
     private var editors: [UUID: NSPanel] = [:]
+    private var session = NotesWindowSession()
+    private var lastFocusedEditor: UUID?
+    private weak var activeMenu: NSMenu?
     private var loading = false
 
     init(notes: NotesHandler) {
@@ -116,6 +119,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         panel.minSize = NSSize(width: 290, height: 216)
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         panel.isReleasedWhenClosed = false
         panel.contentViewController = self
         panel.center()
@@ -123,11 +127,40 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     func show(in panel: NSPanel) {
+        reveal(in: panel, restoreFocus: false)
+    }
+
+    func toggle(in panel: NSPanel) {
+        if panel.isVisible || editors.values.contains(where: \.isVisible) {
+            lastFocusedEditor = editors.first { $0.value === NSApp.keyWindow }?.key
+            session.setPresented(false)
+            activeMenu?.cancelTracking()
+            groups.menu?.cancelTracking()
+            for editor in editors.values {
+                (editor.contentViewController as? NoteEditorController)?.commitComposition()
+                editor.orderOut(nil)
+            }
+            panel.orderOut(nil)
+        } else {
+            reveal(in: panel, restoreFocus: true)
+        }
+    }
+
+    private func reveal(in panel: NSPanel, restoreFocus: Bool) {
         _ = view
         NSApp.activate()
-        panel.makeKeyAndOrderFront(nil)
-        panel.makeFirstResponder(table)
-        refresh()
+        if !session.isPresented {
+            session.setPresented(true)
+            panel.orderFront(nil)
+            for id in session.visibleNotes { editors[id]?.orderFront(nil) }
+        }
+        if restoreFocus, let lastFocusedEditor, let previous = editors[lastFocusedEditor] {
+            (previous.contentViewController as? NoteEditorController)?.show(in: previous)
+        } else {
+            panel.makeKeyAndOrderFront(nil)
+            panel.makeFirstResponder(table)
+        }
+        if notes.workspace == nil { refresh() }
     }
 
     func finishEditorsForQuit() -> Task<Bool, Never>? {
@@ -147,10 +180,19 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         guard rows.indices.contains(row) else { return nil }
-        let name = NSTextField(labelWithString: rows[row].metadata.name)
+        let metadata = rows[row].metadata
+        let name = NSTextField(labelWithString: metadata.name)
         name.font = .systemFont(ofSize: 13, weight: .medium)
         name.lineBreakMode = .byTruncatingTail
-        return name
+        guard metadata.pinned, let image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: "已置顶")
+        else { return name }
+        let pin = NSImageView(image: image)
+        pin.contentTintColor = .secondaryLabelColor
+        pin.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10, weight: .medium)
+        let cell = NSStackView(views: [pin, name])
+        cell.spacing = 6
+        cell.alignment = .centerY
+        return cell
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) { updateControls() }
@@ -174,7 +216,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     @objc private func create() {
-        guard editors.count < NotesWorkspace.maximumVisible else {
+        guard session.canOpenAnother else {
             status.stringValue = "最多同时打开 12 张便签。"
             return
         }
@@ -205,7 +247,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             existing.makeKeyAndOrderFront(nil)
             return
         }
-        guard editors.count < NotesWorkspace.maximumVisible else {
+        guard session.canOpenAnother else {
             status.stringValue = "最多同时打开 12 张便签。"
             return
         }
@@ -224,8 +266,12 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
 
     private func showEditor(_ editor: NoteEditorHandler) {
         let id = editor.document.id
+        guard session.open(id) else { return }
         let controller = NoteEditorController(editor: editor)
-        controller.onClose = { [weak self] in self?.editors.removeValue(forKey: id) }
+        controller.onClose = { [weak self] in
+            self?.session.close(id)
+            self?.editors.removeValue(forKey: id)
+        }
         let panel = controller.makePanel()
         editors[id] = panel
         let offset = CGFloat((editors.count - 1) % 5) * 18
@@ -237,7 +283,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         if let screen = view.window?.screen ?? NSScreen.main {
             panel.setFrame(panel.constrainFrameRect(panel.frame, to: screen), display: false)
         }
-        controller.show(in: panel)
+        if session.isPresented { controller.show(in: panel) }
     }
 
     private func showRows(_ workspace: NotesWorkspace, selected: UUID? = nil) {
@@ -303,6 +349,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             if selectedEntry.metadata.trashed {
                 menu.addItem(command("恢复便签", #selector(openSelected)))
             } else {
+                menu.addItem(command(selectedEntry.metadata.pinned ? "取消置顶" : "置顶便签", #selector(togglePin)))
                 menu.addItem(command("重命名便签…", #selector(renameNote)))
                 let move = NSMenuItem(title: "移动到", action: nil, keyEquivalent: "")
                 let destinations = NSMenu()
@@ -317,6 +364,8 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
                 menu.addItem(command("移到回收区", #selector(trashNote)))
             }
         }
+        activeMenu = menu
+        defer { activeMenu = nil }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.maxY), in: sender)
     }
 
@@ -353,6 +402,11 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         edit(.renameNote(id: selectedEntry.id, title: title))
     }
 
+    @objc private func togglePin() {
+        guard let selectedEntry else { return }
+        edit(.setPinned(id: selectedEntry.id, pinned: !selectedEntry.metadata.pinned))
+    }
+
     @objc private func moveNote(_ sender: NSMenuItem) {
         guard let selectedEntry else { return }
         edit(.moveNote(id: selectedEntry.id, group: sender.representedObject as? UUID))
@@ -379,7 +433,12 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             do {
                 let workspace = try await self.notes.edit(edit)
                 panel?.close()
-                for entry in workspace.entries { self.editors[entry.id]?.title = entry.metadata.name }
+                for entry in workspace.entries {
+                    if let editorPanel = self.editors[entry.id],
+                       let controller = editorPanel.contentViewController as? NoteEditorController {
+                        controller.applyMetadata(entry.metadata, to: editorPanel)
+                    }
+                }
                 self.installFilters(workspace, selecting: filter ?? self.scope)
                 self.reloadRows()
             } catch {

@@ -15,6 +15,9 @@ final class HostActions {
     private lazy var launcherShortcut = SettingsShortcutHandler(
         action: .launcher, preferences: shortcutPreferences, adapter: globalShortcuts
     )
+    private lazy var notesShortcut = SettingsShortcutHandler(
+        action: .notes, preferences: shortcutPreferences, adapter: globalShortcuts
+    )
     private var loginItem: LoginItemHandler?
     private var inventoryWindow: NSWindowController?
     private var launcherPanel: NSPanel?
@@ -46,6 +49,7 @@ final class HostActions {
         sections.onStateChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         shortcut.start { [weak self] in self?.openSettings() }
         launcherShortcut.start { [weak self] in self?.openLauncher(toggle: true) }
+        notesShortcut.start { [weak self] in self?.openNotes(toggle: true) }
         launcher.startShortcuts { [weak self] item in self?.openLauncherShortcut(item) }
         Task { @MainActor [weak self] in self?.scroll.refresh() }
         keyboard.restore()
@@ -56,6 +60,7 @@ final class HostActions {
         scroll.pause()
         shortcut.stop()
         launcherShortcut.stop()
+        notesShortcut.stop()
         launcherShortcutWork?.cancel()
         launcher.stopShortcuts()
         launcherPanel?.orderOut(nil)
@@ -158,7 +163,7 @@ final class HostActions {
             let loginItem = LoginItemHandler()
             self.loginItem = loginItem
             let root = HostSettingsView(version: version, menuBar: menuBar,
-                                        shortcut: shortcut, launcherShortcut: launcherShortcut,
+                                        shortcut: shortcut, launcherShortcut: launcherShortcut, notesShortcut: notesShortcut,
                                         loginItem: loginItem, scroll: scroll, launcher: launcher,
                                         itemShortcutRecorder: ShortcutRecorder(shortcuts: globalShortcuts),
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard)
@@ -180,10 +185,14 @@ final class HostActions {
         NSApp.terminate(nil)
     }
 
-    func openNotes() {
+    func openNotes(toggle: Bool = false) {
         if notesPanel == nil { notesPanel = NotesWorkspaceController(notes: notes).makePanel() }
         if let notesPanel, let controller = notesPanel.contentViewController as? NotesWorkspaceController {
-            controller.show(in: notesPanel)
+            if toggle {
+                controller.toggle(in: notesPanel)
+            } else {
+                controller.show(in: notesPanel)
+            }
         }
     }
 

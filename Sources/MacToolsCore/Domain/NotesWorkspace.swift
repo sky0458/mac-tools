@@ -14,6 +14,7 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
         case renameNote(id: UUID, title: String)
         case moveNote(id: UUID, group: UUID?)
         case setTrashed(id: UUID, trashed: Bool)
+        case setPinned(id: UUID, pinned: Bool)
     }
 
     public enum Scope: Equatable, Sendable {
@@ -166,6 +167,10 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
             guard notes[key] != nil else { throw Failure.unknownNote }
             notes[key]?.trashed = trashed
             if trashed { notes[key]?.open = false }
+        case .setPinned(let id, let pinned):
+            let key = Self.key(id)
+            guard notes[key] != nil else { throw Failure.unknownNote }
+            notes[key]?.pinned = pinned
         }
     }
 

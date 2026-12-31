@@ -153,6 +153,61 @@ struct NotesWorkspaceTests {
         #expect(try await first.load() == updated)
     }
 
+    @Test func restoresTheVisibleSessionWhileKeepingAnIndividuallyClosedPaperOut() {
+        var session = NotesWindowSession()
+        let papers = (0..<12).map { _ in UUID() }
+        for paper in papers {
+            let opened = session.open(paper)
+            #expect(opened)
+        }
+        let duplicate = session.open(papers[0])
+        let overflow = session.open(UUID())
+        #expect(duplicate)
+        #expect(!overflow)
+        session.setPresented(true)
+        #expect(session.visibleNotes == papers)
+
+        session.setPresented(false)
+        #expect(session.visibleNotes.isEmpty)
+        #expect(session.openNotes == papers)
+        session.close(papers[3])
+        session.setPresented(true)
+
+        #expect(session.visibleNotes == papers.filter { $0 != papers[3] })
+        #expect(session.canOpenAnother)
+    }
+
+    @Test func storesThePinWithWorkspaceMetadataAndKeepsTheMarkdownUntouched() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let store = NotesWorkspaceStore(repository: location.repository)
+        let workspace = try await store.load()
+        let added = try await store.create(in: workspace.id)
+        let text = "纸窗\r\n"
+        guard case .saved = await store.save(added.document, text: text) else {
+            Issue.record("Expected the initial body to be saved")
+            return
+        }
+        _ = try await store.edit(.setPinned(id: added.document.id, pinned: true), in: added.workspace)
+        let reopened = try await NotesWorkspaceStore(repository: location.repository)
+            .open(added.document.id, in: workspace.id)
+        #expect(reopened.metadata.pinned)
+        #expect(reopened.contents == Data(text.utf8))
+    }
+
+    @Test func defaultsToShiftF1AndPersistsExplicitOptOutIndependently() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = SettingsRepository(file: root.appendingPathComponent("settings.json"))
+        let preferences = ShortcutPreferences(repository: repository)
+        let launch = Shortcut(keyCode: 13, keyLabel: "W", modifiers: [.option, .command])
+        try preferences.set(launch, for: .launcher)
+        #expect(try preferences.chosen(for: .notes) == Shortcut(keyCode: 122, keyLabel: "F1", modifiers: .shift))
+        try preferences.set(nil, for: .notes)
+        #expect(try preferences.chosen(for: .notes) == nil)
+        #expect(try preferences.chosen(for: .launcher) == launch)
+    }
+
     @Test func decodesPortableWorkspaceDefaultsAndKeepsTheNoteMetadata() throws {
         let bytes = Data(#"""
         {

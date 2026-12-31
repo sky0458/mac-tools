@@ -43,6 +43,7 @@ public struct Shortcut: Codable, Equatable, Sendable {
 public enum ShortcutAction: Hashable, Sendable {
     case settings
     case launcher
+    case notes
 }
 
 /// Distinguishes an explicit opt-out from an untouched default.
@@ -72,6 +73,12 @@ public struct ShortcutPreferences {
             case .disabled: nil
             case nil: Shortcut(keyCode: 49, keyLabel: "空格", modifiers: .option)
             }
+        case .notes:
+            return switch settings.notesShortcut {
+            case .assigned(let shortcut): shortcut
+            case .disabled: nil
+            case nil: Shortcut(keyCode: 122, keyLabel: "F1", modifiers: .shift)
+            }
         }
     }
 
@@ -82,6 +89,7 @@ public struct ShortcutPreferences {
             switch action {
             case .settings: settings.settingsShortcut = shortcut
             case .launcher: settings.launcherShortcut = shortcut.map(ShortcutPreference.assigned) ?? .disabled
+            case .notes: settings.notesShortcut = shortcut.map(ShortcutPreference.assigned) ?? .disabled
             }
         }
     }

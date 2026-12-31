@@ -95,13 +95,20 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     func makePanel() -> NSPanel {
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 370, height: 318),
                             styleMask: [.titled, .closable, .utilityWindow, .resizable], backing: .buffered, defer: false)
-        panel.title = editor.document.metadata.name
         panel.minSize = NSSize(width: 290, height: 170)
         panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         panel.isReleasedWhenClosed = false
         panel.contentViewController = self
         panel.delegate = self
+        applyMetadata(editor.document.metadata, to: panel)
         return panel
+    }
+
+    func applyMetadata(_ metadata: NotesWorkspace.Metadata, to panel: NSPanel) {
+        panel.title = metadata.name
+        panel.isFloatingPanel = metadata.pinned
+        panel.level = metadata.pinned ? .floating : .normal
     }
 
     func show(in panel: NSPanel) {
@@ -117,7 +124,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard !closing else { return false }
-        commitMarkedText()
+        commitComposition()
         guard needsFlush else { return true }
         closing = true
         Task { [weak self, weak sender] in
@@ -138,7 +145,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     }
 
     func pauseEditingAndSave() async -> Bool {
-        commitMarkedText()
+        commitComposition()
         text.isEditable = false
         let safe = await editor.flush()
         if !safe { view.window?.makeKeyAndOrderFront(nil) }
@@ -156,7 +163,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         }
     }
 
-    private func commitMarkedText() {
+    func commitComposition() {
         guard text.hasMarkedText() else { return }
         text.unmarkText()
         editor.replaceText(text.string)
@@ -190,7 +197,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     }
 
     @objc private func exportCopy() {
-        commitMarkedText()
+        commitComposition()
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText]
         let name = (view.window?.title ?? editor.document.metadata.name).replacingOccurrences(of: "/", with: "-")

@@ -24,7 +24,11 @@ final class SettingsShortcutHandler: ObservableObject {
 
     func start(perform: @escaping () -> Void) {
         do {
-            let title = action == .settings ? "打开设置" : "显示启动器"
+            let title = switch action {
+            case .settings: "打开设置"
+            case .launcher: "显示启动器"
+            case .notes: "便签显隐"
+            }
             try adapter.start(.preference(action), title: title, perform: perform)
             if let saved = try preferences.chosen(for: action) {
                 self.saved = saved

@@ -8,6 +8,7 @@ struct HostSettingsView: View {
     @ObservedObject var menuBar: MenuBarAccessHandler
     @ObservedObject var shortcut: SettingsShortcutHandler
     @ObservedObject var launcherShortcut: SettingsShortcutHandler
+    @ObservedObject var notesShortcut: SettingsShortcutHandler
     @ObservedObject var loginItem: LoginItemHandler
     @ObservedObject var scroll: VerticalScrollHandler
     @ObservedObject var launcher: LauncherHandler
@@ -85,15 +86,22 @@ struct HostSettingsView: View {
         Form {
             shortcutSection("打开设置", binding: shortcut) {
                 launcherShortcut.cancelRecording()
+                notesShortcut.cancelRecording()
             }
             shortcutSection("显示启动器", binding: launcherShortcut) {
                 shortcut.cancelRecording()
+                notesShortcut.cancelRecording()
+            }
+            shortcutSection("便签显隐", binding: notesShortcut) {
+                shortcut.cancelRecording()
+                launcherShortcut.cancelRecording()
             }
         }
         .formStyle(.grouped)
         .onDisappear {
             shortcut.cancelRecording()
             launcherShortcut.cancelRecording()
+            notesShortcut.cancelRecording()
         }
     }
 
