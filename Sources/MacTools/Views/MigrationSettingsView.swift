@@ -5,10 +5,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct MigrationSettingsView: View {
-    private enum Source: Hashable { case ice, scroll, keyboard }
+    private enum Source: Hashable { case ice, scroll, keyboard, launcher }
     let migration: MigrationHandler
     let scroll: ScrollMigrationHandler
     let keySwitch: KeySwitchMigrationHandler
+    let rolan: RolanMigrationHandler
     @State private var source: Source = .ice
 
     var body: some View {
@@ -17,6 +18,7 @@ struct MigrationSettingsView: View {
                 Text("Ice").tag(Source.ice)
                 Text("Scroll Reverser").tag(Source.scroll)
                 Text("KeySwitch").tag(Source.keyboard)
+                Text("Rolan").tag(Source.launcher)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -26,6 +28,7 @@ struct MigrationSettingsView: View {
             case .ice: IceMigrationSettingsView(migration: migration)
             case .scroll: ScrollMigrationSettingsView(migration: scroll)
             case .keyboard: KeySwitchMigrationSettingsView(migration: keySwitch)
+            case .launcher: RolanMigrationSettingsView(migration: rolan)
             }
         }
     }

@@ -20,6 +20,7 @@ final class HostActions {
         store: KeySwitchMigrationStore(settings: SettingsFile.repository(), journalDirectory: SettingsFile.migrationDirectory()),
         shortcuts: [keyboardToggleShortcut, keyboardRestoreShortcut], commands: keyboardCommands
     )
+    private lazy var rolanMigration = RolanMigrationHandler()
     private let globalShortcuts = GlobalShortcutAdapter()
     private lazy var shortcutPreferences = ShortcutPreferences(repository: SettingsFile.repository())
     private lazy var shortcut = SettingsShortcutHandler(
@@ -223,7 +224,7 @@ final class HostActions {
                                         itemShortcutRecorder: ShortcutRecorder(shortcuts: globalShortcuts),
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard, keyboardCommands: keyboardCommands,
                                         migration: migration, scrollMigration: scrollMigration,
-                                        keySwitchMigration: keySwitchMigration)
+                                        keySwitchMigration: keySwitchMigration, rolanMigration: rolanMigration)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
             window.styleMask = [.titled, .closable, .miniaturizable]
