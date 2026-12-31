@@ -48,6 +48,18 @@ final class VerticalScrollHandler: ObservableObject {
         processor?.recheckDevices()
     }
 
+    func reloadAfterMigration() {
+        if let snapshot = try? repository?.read() {
+            let previous = settings.enabled
+            settings = snapshot.verticalScroll ?? VerticalScrollSettings()
+            loaded = true
+            if previous != settings.enabled { paused = false }
+        } else {
+            loaded = false
+        }
+        refresh()
+    }
+
     func update(_ change: (inout VerticalScrollSettings) -> Void) {
         guard load(), let repository else { return }
         do {

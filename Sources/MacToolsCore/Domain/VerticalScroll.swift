@@ -66,10 +66,13 @@ public struct VerticalScrollSettings: Codable, Equatable, Sendable {
 public struct DiscreteScrollStep: Codable, Equatable, Sendable {
     public var enabled: Bool
     public var lines: Int
+    /// Older Scroll Reverser wheel adjustments applied only to the vertical axis.
+    public var verticalOnly: Bool?
 
-    public init(enabled: Bool, lines: Int) {
+    public init(enabled: Bool, lines: Int, verticalOnly: Bool? = nil) {
         self.enabled = enabled
         self.lines = lines
+        self.verticalOnly = verticalOnly
     }
 
     /// Returns the final signed line delta for an eligible tick.

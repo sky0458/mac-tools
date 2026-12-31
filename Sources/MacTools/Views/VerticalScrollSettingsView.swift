@@ -95,17 +95,21 @@ struct VerticalScrollSettingsView: View {
         Toggle("调整离散步长", isOn: Binding(
             get: { current.enabled },
             set: { enabled in
-                scroll.update { $0[keyPath: keyPath] = DiscreteScrollStep(enabled: enabled, lines: current.lines) }
+                var choice = current
+                choice.enabled = enabled
+                scroll.update { $0[keyPath: keyPath] = choice }
             }
         ))
         if current.enabled {
             Stepper(value: Binding(
                 get: { min(30, max(1, current.lines)) },
                 set: { lines in
-                    scroll.update { $0[keyPath: keyPath] = DiscreteScrollStep(enabled: true, lines: lines) }
+                    var choice = current
+                    choice.lines = lines
+                    scroll.update { $0[keyPath: keyPath] = choice }
                 }
             ), in: 1...30) {
-                LabeledContent("每格滚动", value: "\(current.lines) 行")
+                LabeledContent(current.verticalOnly == true ? "每格纵向滚动" : "每格滚动", value: "\(current.lines) 行")
             }
         }
     }

@@ -1,6 +1,5 @@
 #if os(macOS)
 import Combine
-import CryptoKit
 import Foundation
 import MacToolsCore
 
@@ -51,7 +50,7 @@ final class MigrationHandler: ObservableObject {
             let contents = try MigrationSourceAdapter.file(url, limit: IceMigrationPreview.maximumBytes)
             try Task.checkCancellation()
             let preview = try IceMigrationPreview.inspect(contents)
-            let id = SHA256.hash(data: contents).map { String(format: "%02x", $0) }.joined()
+            let id = MigrationSourceAdapter.fingerprint(contents)
             return Inspection(preview: preview, id: id)
         }
         work = Task { [weak self] in

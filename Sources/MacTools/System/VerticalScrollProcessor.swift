@@ -128,7 +128,8 @@ final class VerticalScrollProcessor: @unchecked Sendable {
                 phase: phase, proposed: wantsReverse(horizontal)
             )
             rewrite(.vertical, in: event, hid: hid, reverse: reverseVertical, step: step, continuous: continuous)
-            rewrite(.horizontal, in: event, hid: hid, reverse: reverseHorizontal, step: step, continuous: continuous)
+            rewrite(.horizontal, in: event, hid: hid, reverse: reverseHorizontal,
+                    step: step?.verticalOnly == true ? nil : step, continuous: continuous)
         }
         // A backing event with an unverified sender remains a device event.
         guard deviceEvent == nil, reader.senderAvailable,

@@ -5,6 +5,30 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct MigrationSettingsView: View {
+    private enum Source: Hashable { case ice, scroll }
+    let migration: MigrationHandler
+    let scroll: ScrollMigrationHandler
+    @State private var source: Source = .ice
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("迁移来源", selection: $source) {
+                Text("Ice").tag(Source.ice)
+                Text("Scroll Reverser").tag(Source.scroll)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityLabel("迁移来源")
+            .padding([.horizontal, .top], 14)
+            switch source {
+            case .ice: IceMigrationSettingsView(migration: migration)
+            case .scroll: ScrollMigrationSettingsView(migration: scroll)
+            }
+        }
+    }
+}
+
+private struct IceMigrationSettingsView: View {
     @ObservedObject var migration: MigrationHandler
 
     var body: some View {
@@ -96,13 +120,7 @@ struct MigrationSettingsView: View {
     }
 
     private func chooseIce() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = false
-        panel.canChooseFiles = true
-        panel.allowedContentTypes = [.propertyList]
-        panel.allowsMultipleSelection = false
-        panel.prompt = "预览偏好"
-        if panel.runModal() == .OK, let url = panel.url { migration.inspectIce(url) }
+        if let url = MigrationSourcePicker.preferences() { migration.inspectIce(url) }
     }
 
     private func label(_ action: IceMigrationPreview.Action) -> String {
@@ -141,6 +159,19 @@ struct MigrationSettingsView: View {
         case .duplicateShortcuts: "来源中有快捷键重复，需手动分配。"
         case .ambiguousControlNames: "有同名控制项，需在菜单栏确认。"
         }
+    }
+}
+
+@MainActor
+enum MigrationSourcePicker {
+    static func preferences() -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowedContentTypes = [.propertyList]
+        panel.allowsMultipleSelection = false
+        panel.prompt = "预览偏好"
+        return panel.runModal() == .OK ? panel.url : nil
     }
 }
 #endif
