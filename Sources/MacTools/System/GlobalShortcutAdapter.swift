@@ -10,19 +10,24 @@ final class GlobalShortcutAdapter {
     struct Registration {
         let id: UInt32
         let ref: EventHotKeyRef
+        let shortcut: Shortcut
     }
 
     struct RegistrationError: Error {
         let status: OSStatus
     }
 
-    private var eventHandler: EventHandlerRef?
-    private var active: Registration?
-    private var nextID: UInt32 = 1
-    private var action: (() -> Void)?
+    struct Conflict: Error {
+        let action: ShortcutAction
+    }
 
-    func start(perform: @escaping () -> Void) throws {
-        action = perform
+    private var eventHandler: EventHandlerRef?
+    private var active: [ShortcutAction: Registration] = [:]
+    private var nextID: UInt32 = 1
+    private var actions: [ShortcutAction: () -> Void] = [:]
+
+    func start(_ action: ShortcutAction, perform: @escaping () -> Void) throws {
+        actions[action] = perform
         guard eventHandler == nil else { return }
         var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let context = Unmanaged.passUnretained(self).toOpaque()
@@ -45,6 +50,9 @@ final class GlobalShortcutAdapter {
 
     func register(_ shortcut: Shortcut) throws -> Registration {
         guard eventHandler != nil else { throw RegistrationError(status: OSStatus(eventNotHandledErr)) }
+        if let existing = active.first(where: { $0.value.shortcut.usesSameKeys(as: shortcut) }) {
+            throw Conflict(action: existing.key)
+        }
         var ref: EventHotKeyRef?
         let id = nextID
         nextID &+= 1
@@ -54,32 +62,33 @@ final class GlobalShortcutAdapter {
             GetApplicationEventTarget(), OptionBits(kEventHotKeyExclusive), &ref
         )
         guard status == noErr, let ref else { throw RegistrationError(status: status) }
-        return Registration(id: id, ref: ref)
+        return Registration(id: id, ref: ref, shortcut: shortcut)
     }
 
-    func activate(_ registration: Registration) {
-        clear()
-        active = registration
+    func activate(_ registration: Registration, for action: ShortcutAction) {
+        clear(action)
+        active[action] = registration
     }
 
     func discard(_ registration: Registration) {
         UnregisterEventHotKey(registration.ref)
     }
 
-    func clear() {
-        if let active { discard(active) }
-        active = nil
+    func clear(_ action: ShortcutAction) {
+        if let registration = active.removeValue(forKey: action) { discard(registration) }
     }
 
-    func stop() {
-        clear()
+    func stop(_ action: ShortcutAction) {
+        clear(action)
+        actions[action] = nil
+        guard actions.isEmpty else { return }
         if let eventHandler { RemoveEventHandler(eventHandler) }
         eventHandler = nil
-        action = nil
     }
 
     private func invoke(id: UInt32) {
-        if id == active?.id { action?() }
+        guard let action = active.first(where: { $0.value.id == id })?.key else { return }
+        actions[action]?()
     }
 
     private func carbonModifiers(_ modifiers: Shortcut.Modifiers) -> UInt32 {

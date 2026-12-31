@@ -10,20 +10,27 @@ final class SettingsShortcutHandler: ObservableObject {
     @Published private(set) var proposed: Shortcut?
     @Published private(set) var recording = false
     @Published private(set) var message: String?
-    private let repository = SettingsFile.repository()
-    private let adapter = GlobalShortcutAdapter()
+    private let preferences: ShortcutPreferences
+    private let adapter: GlobalShortcutAdapter
+    private let action: ShortcutAction
     private var monitor: Any?
 
-    func start(openSettings: @escaping () -> Void) {
+    init(action: ShortcutAction, preferences: ShortcutPreferences, adapter: GlobalShortcutAdapter) {
+        self.action = action
+        self.preferences = preferences
+        self.adapter = adapter
+    }
+
+    func start(perform: @escaping () -> Void) {
         do {
-            try adapter.start(perform: openSettings)
-            if let saved = try repository?.read().settingsShortcut {
+            try adapter.start(action, perform: perform)
+            if let saved = try preferences.chosen(for: action) {
                 self.saved = saved
                 guard saved.isValid else {
                     message = "保存的快捷键不受支持，可重新录制。"
                     return
                 }
-                adapter.activate(try adapter.register(saved))
+                adapter.activate(try adapter.register(saved), for: action)
                 active = saved
             }
         } catch {
@@ -50,7 +57,7 @@ final class SettingsShortcutHandler: ObservableObject {
     }
 
     func applyProposal() {
-        guard let proposed, let repository else { return }
+        guard let proposed else { return }
         if active?.usesSameKeys(as: proposed) == true {
             self.proposed = nil
             message = nil
@@ -59,12 +66,12 @@ final class SettingsShortcutHandler: ObservableObject {
         do {
             let candidate = try adapter.register(proposed)
             do {
-                try repository.update { $0.settingsShortcut = proposed }
+                try preferences.set(proposed, for: action)
             } catch {
                 adapter.discard(candidate)
                 throw error
             }
-            adapter.activate(candidate)
+            adapter.activate(candidate, for: action)
             active = proposed
             saved = proposed
             self.proposed = nil
@@ -75,10 +82,9 @@ final class SettingsShortcutHandler: ObservableObject {
     }
 
     func clear() {
-        guard let repository else { return }
         do {
-            try repository.update { $0.settingsShortcut = nil }
-            adapter.clear()
+            try preferences.set(nil, for: action)
+            adapter.clear(action)
             active = nil
             saved = nil
             proposed = nil
@@ -90,7 +96,7 @@ final class SettingsShortcutHandler: ObservableObject {
 
     func stop() {
         cancelRecording()
-        adapter.stop()
+        adapter.stop(action)
     }
 
     private func record(_ event: NSEvent) {
@@ -124,7 +130,10 @@ final class SettingsShortcutHandler: ObservableObject {
     }
 
     private func report(_ error: Error) {
-        if let registration = error as? GlobalShortcutAdapter.RegistrationError {
+        if let conflict = error as? GlobalShortcutAdapter.Conflict {
+            let name = conflict.action == .settings ? "打开设置" : "显示启动器"
+            message = "此快捷键已用于「\(name)」。"
+        } else if let registration = error as? GlobalShortcutAdapter.RegistrationError {
             let reason = registration.status == -9878 ? "快捷键已被占用" : "系统拒绝注册快捷键"
             message = "\(reason)（\(registration.status)）。当前生效的快捷键未变。"
         } else {

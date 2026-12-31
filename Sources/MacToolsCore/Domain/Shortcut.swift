@@ -38,3 +38,51 @@ public struct Shortcut: Codable, Equatable, Sendable {
         keyCode == other.keyCode && modifiers == other.modifiers
     }
 }
+
+/// Independent actions registered with the application's global shortcut service.
+public enum ShortcutAction: Hashable, Sendable {
+    case settings
+    case launcher
+}
+
+/// Distinguishes an explicit opt-out from an untouched default.
+public enum ShortcutPreference: Codable, Equatable, Sendable {
+    case assigned(Shortcut)
+    case disabled
+}
+
+public struct ShortcutPreferences {
+    public enum Failure: Error {
+        case invalidShortcut
+        case unavailable
+    }
+
+    private let repository: SettingsRepository?
+
+    public init(repository: SettingsRepository?) { self.repository = repository }
+
+    public func chosen(for action: ShortcutAction) throws -> Shortcut? {
+        let settings = try repository?.read() ?? SavedSettings()
+        switch action {
+        case .settings:
+            return settings.settingsShortcut
+        case .launcher:
+            return switch settings.launcherShortcut {
+            case .assigned(let shortcut): shortcut
+            case .disabled: nil
+            case nil: Shortcut(keyCode: 49, keyLabel: "空格", modifiers: .option)
+            }
+        }
+    }
+
+    public func set(_ shortcut: Shortcut?, for action: ShortcutAction) throws {
+        guard shortcut?.isValid != false else { throw Failure.invalidShortcut }
+        guard let repository else { throw Failure.unavailable }
+        try repository.update { settings in
+            switch action {
+            case .settings: settings.settingsShortcut = shortcut
+            case .launcher: settings.launcherShortcut = shortcut.map(ShortcutPreference.assigned) ?? .disabled
+            }
+        }
+    }
+}

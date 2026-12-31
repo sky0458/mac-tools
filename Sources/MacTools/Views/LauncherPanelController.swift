@@ -1,0 +1,259 @@
+#if os(macOS)
+import AppKit
+import MacToolsCore
+
+@MainActor
+final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearchFieldDelegate,
+    NSTableViewDelegate, NSTableViewDataSource
+{
+    private let handler: LauncherHandler
+    private let search = NSSearchField()
+    private let table = NSTableView()
+    private let footer = NSTextField(labelWithString: "")
+    private var rows: [LauncherItem] = []
+
+    init(handler: LauncherHandler) {
+        self.handler = handler
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override func loadView() {
+        let background = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 490, height: 274))
+        background.material = .popover
+        background.blendingMode = .behindWindow
+        background.state = .followsWindowActiveState
+        view = background
+
+        search.controlSize = .large
+        search.font = .systemFont(ofSize: 16)
+        search.placeholderString = "搜索应用"
+        search.maximumRecents = 0
+        search.delegate = self
+        search.setAccessibilityLabel("搜索启动器项目")
+
+        let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("launcher-item"))
+        column.resizingMask = .autoresizingMask
+        table.addTableColumn(column)
+        table.headerView = nil
+        table.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
+        table.style = .inset
+        table.rowHeight = 43
+        table.backgroundColor = .clear
+        table.delegate = self
+        table.dataSource = self
+        table.target = self
+        table.doubleAction = #selector(openClicked)
+        table.setAccessibilityLabel("启动器搜索结果")
+
+        let results = NSScrollView()
+        results.documentView = table
+        results.drawsBackground = false
+        results.hasVerticalScroller = true
+        results.autohidesScrollers = true
+
+        let divider = NSBox()
+        divider.boxType = .separator
+        footer.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        footer.textColor = .secondaryLabelColor
+        footer.lineBreakMode = .byTruncatingTail
+
+        for subview in [search, divider, results, footer] {
+            subview.translatesAutoresizingMaskIntoConstraints = false
+            background.addSubview(subview)
+        }
+        NSLayoutConstraint.activate([
+            search.topAnchor.constraint(equalTo: background.topAnchor, constant: 18),
+            search.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 16),
+            search.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -16),
+            divider.topAnchor.constraint(equalTo: search.bottomAnchor, constant: 12),
+            divider.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 16),
+            divider.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -16),
+            results.topAnchor.constraint(equalTo: divider.bottomAnchor, constant: 5),
+            results.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 7),
+            results.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -7),
+            footer.topAnchor.constraint(equalTo: results.bottomAnchor, constant: 5),
+            footer.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 17),
+            footer.trailingAnchor.constraint(lessThanOrEqualTo: background.trailingAnchor, constant: -17),
+            footer.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -12),
+        ])
+    }
+
+    func makePanel() -> NSPanel {
+        let panel = LauncherPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 490, height: 274),
+            styleMask: [.titled, .fullSizeContentView],
+            backing: .buffered, defer: false
+        )
+        panel.title = "启动器"
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.isFloatingPanel = true
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = true
+        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        panel.contentViewController = self
+        panel.delegate = self
+        panel.open = { [weak self] row in self?.open(row: row) }
+        return panel
+    }
+
+    func focus(in panel: NSPanel) {
+        _ = view
+        search.stringValue = ""
+        reloadResults()
+        let pointer = NSEvent.mouseLocation
+        let display = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
+        if let bounds = display?.visibleFrame {
+            let size = panel.frame.size
+            panel.setFrameOrigin(NSPoint(x: (bounds.midX - size.width / 2).rounded(),
+                                         y: (bounds.midY - size.height / 2 + 38).rounded()))
+        }
+        NSApp.activate()
+        panel.makeKeyAndOrderFront(nil)
+        panel.makeFirstResponder(search)
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        view.window?.orderOut(nil)
+    }
+
+    func controlTextDidChange(_ notification: Notification) { reloadResults() }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        guard !textView.hasMarkedText() else { return false }
+        switch commandSelector {
+        case #selector(NSResponder.moveDown(_:)):
+            changeSelection(by: 1)
+            return true
+        case #selector(NSResponder.moveUp(_:)):
+            changeSelection(by: -1)
+            return true
+        default:
+            return false
+        }
+    }
+
+    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+
+    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        let cell = tableView.makeView(withIdentifier: LauncherResultCell.reuseIdentifier, owner: self)
+            as? LauncherResultCell ?? LauncherResultCell(frame: .zero)
+        cell.show(rows[row])
+        return cell
+    }
+
+    private func reloadResults() {
+        let selection = rows.indices.contains(table.selectedRow) ? rows[table.selectedRow].id : nil
+        rows = handler.search(search.stringValue)
+        table.reloadData()
+        if rows.isEmpty {
+            table.deselectAll(nil)
+            footer.stringValue = "没有匹配的应用。"
+        } else {
+            select(rows.firstIndex { $0.id == selection } ?? 0)
+            footer.stringValue = "↑ ↓ 选择     ↩ 打开     ⌘1–9 快速打开     Esc 关闭"
+        }
+    }
+
+    private func changeSelection(by offset: Int) {
+        guard !rows.isEmpty else { return }
+        let row = min(rows.count - 1, max(0, table.selectedRow + offset))
+        select(row)
+    }
+
+    private func select(_ row: Int) {
+        table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        table.scrollRowToVisible(row)
+    }
+
+    @objc private func openClicked() { open(row: table.clickedRow) }
+
+    private func open(row: Int?) {
+        let selected = row ?? table.selectedRow
+        guard rows.indices.contains(selected) else { return }
+        let item = rows[selected]
+        if handler.open(item) {
+            view.window?.orderOut(nil)
+        } else {
+            footer.stringValue = "无法打开「\(item.name)」。"
+        }
+    }
+}
+
+@MainActor
+private final class LauncherPanel: NSPanel {
+    var open: ((Int?) -> Void)?
+
+    override var canBecomeKey: Bool { true }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, (firstResponder as? NSTextView)?.hasMarkedText() != true {
+            let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+            if modifiers == .command, let characters = event.charactersIgnoringModifiers,
+               let digit = Int(characters), (1...9).contains(digit) {
+                open?(digit - 1)
+                return
+            }
+            if modifiers.isEmpty {
+                switch event.keyCode {
+                case 36, 76: open?(nil); return
+                case 53: orderOut(nil); return
+                default: break
+                }
+            }
+        }
+        super.sendEvent(event)
+    }
+}
+
+@MainActor
+private final class LauncherResultCell: NSTableCellView {
+    static let reuseIdentifier = NSUserInterfaceItemIdentifier("launcher-result")
+    private let icon = NSImageView()
+    private let title = NSTextField(labelWithString: "")
+    private let alias = NSTextField(labelWithString: "")
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        identifier = Self.reuseIdentifier
+        icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 19, weight: .medium)
+        icon.contentTintColor = .secondaryLabelColor
+        textField = title
+        imageView = icon
+        title.font = .systemFont(ofSize: 13, weight: .semibold)
+        alias.font = .systemFont(ofSize: 11)
+        alias.textColor = .secondaryLabelColor
+        let labels = NSStackView(views: [title, alias])
+        labels.orientation = .vertical
+        labels.alignment = .leading
+        labels.spacing = 2
+        let content = NSStackView(views: [icon, labels])
+        content.alignment = .centerY
+        content.spacing = 10
+        content.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(content)
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 30),
+            content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 9),
+            content.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -9),
+            content.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    func show(_ item: LauncherItem) {
+        title.stringValue = item.name
+        alias.stringValue = item.aliases.first ?? ""
+        let symbol = switch item.id {
+        case "com.apple.finder": "folder"
+        case "com.apple.systempreferences": "gearshape"
+        case "com.apple.calculator": "plusminus"
+        default: "app"
+        }
+        icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+    }
+}
+#endif

@@ -5,15 +5,18 @@ public struct SavedSettings: Codable, Equatable, Sendable {
     public var settingsShortcut: Shortcut?
     public var menuBarCollapseDelay: Int?
     public var verticalScroll: VerticalScrollSettings?
+    public var launcherShortcut: ShortcutPreference?
 
     public init(
         menuBarEnabled: Bool = false, settingsShortcut: Shortcut? = nil,
-        menuBarCollapseDelay: Int? = nil, verticalScroll: VerticalScrollSettings? = nil
+        menuBarCollapseDelay: Int? = nil, verticalScroll: VerticalScrollSettings? = nil,
+        launcherShortcut: ShortcutPreference? = nil
     ) {
         self.menuBarEnabled = menuBarEnabled
         self.settingsShortcut = settingsShortcut
         self.menuBarCollapseDelay = menuBarCollapseDelay
         self.verticalScroll = verticalScroll
+        self.launcherShortcut = launcherShortcut
     }
 }
 

@@ -7,9 +7,17 @@ import SwiftUI
 @MainActor
 final class HostActions {
     private var settings: NSWindowController?
-    private let shortcut = SettingsShortcutHandler()
+    private let globalShortcuts = GlobalShortcutAdapter()
+    private lazy var shortcutPreferences = ShortcutPreferences(repository: SettingsFile.repository())
+    private lazy var shortcut = SettingsShortcutHandler(
+        action: .settings, preferences: shortcutPreferences, adapter: globalShortcuts
+    )
+    private lazy var launcherShortcut = SettingsShortcutHandler(
+        action: .launcher, preferences: shortcutPreferences, adapter: globalShortcuts
+    )
     private var loginItem: LoginItemHandler?
     private var inventoryWindow: NSWindowController?
+    private var launcherPanel: NSPanel?
     private let shelving = MenuBarShelvingHandler()
     private let sections = MenuBarSectionsHandler()
     private let input = SessionInputCoordinator()
@@ -31,6 +39,7 @@ final class HostActions {
         shelving.onShelvingChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         sections.onStateChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         shortcut.start { [weak self] in self?.openSettings() }
+        launcherShortcut.start { [weak self] in self?.openLauncher(toggle: true) }
         Task { @MainActor [weak self] in self?.scroll.refresh() }
         keyboard.restore()
     }
@@ -39,6 +48,8 @@ final class HostActions {
         remoteKeyboard.stop()
         scroll.pause()
         shortcut.stop()
+        launcherShortcut.stop()
+        launcherPanel?.orderOut(nil)
         restoreMenuBar()
     }
 
@@ -131,7 +142,8 @@ final class HostActions {
             let loginItem = LoginItemHandler()
             self.loginItem = loginItem
             let root = HostSettingsView(version: version, menuBar: menuBar,
-                                        shortcut: shortcut, loginItem: loginItem, scroll: scroll,
+                                        shortcut: shortcut, launcherShortcut: launcherShortcut,
+                                        loginItem: loginItem, scroll: scroll,
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
@@ -149,6 +161,20 @@ final class HostActions {
 
     func quit() {
         NSApp.terminate(nil)
+    }
+
+    func openLauncher(toggle: Bool = false) {
+        if toggle, let launcherPanel, launcherPanel.isKeyWindow && launcherPanel.isVisible {
+            launcherPanel.orderOut(nil)
+            return
+        }
+        if launcherPanel == nil {
+            let controller = LauncherPanelController(handler: LauncherHandler())
+            launcherPanel = controller.makePanel()
+        }
+        if let launcherPanel, let controller = launcherPanel.contentViewController as? LauncherPanelController {
+            controller.focus(in: launcherPanel)
+        }
     }
 
     func openMenuBarInventory() {

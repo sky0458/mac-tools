@@ -7,6 +7,7 @@ struct HostSettingsView: View {
     let version: String?
     @ObservedObject var menuBar: MenuBarAccessHandler
     @ObservedObject var shortcut: SettingsShortcutHandler
+    @ObservedObject var launcherShortcut: SettingsShortcutHandler
     @ObservedObject var loginItem: LoginItemHandler
     @ObservedObject var scroll: VerticalScrollHandler
     @ObservedObject var keyboard: LocalKeyboardHandler
@@ -78,30 +79,50 @@ struct HostSettingsView: View {
 
     private var shortcutSettings: some View {
         Form {
-            Section("打开设置") {
-                LabeledContent("当前生效", value: shortcut.active?.description ?? "未设置")
-                if let candidate = shortcut.proposed {
-                    LabeledContent("拟分配", value: candidate.description)
-                }
-                if shortcut.recording {
-                    Button("取消录制") { shortcut.cancelRecording() }
-                    Text("按下组合键，或按 Esc 取消。").foregroundStyle(.secondary)
-                } else {
-                    Button("录制快捷键…") { shortcut.beginRecording() }
-                }
-                if shortcut.proposed != nil {
-                    Button("应用快捷键") { shortcut.applyProposal() }
-                }
-                if shortcut.saved != nil {
-                    Button("移除快捷键") { shortcut.clear() }
-                }
-                if let message = shortcut.message {
-                    Text(message).font(.callout).foregroundStyle(.secondary)
-                }
+            shortcutSection("打开设置", binding: shortcut) {
+                launcherShortcut.cancelRecording()
+            }
+            shortcutSection("显示启动器", binding: launcherShortcut) {
+                shortcut.cancelRecording()
             }
         }
         .formStyle(.grouped)
-        .onDisappear { shortcut.cancelRecording() }
+        .onDisappear {
+            shortcut.cancelRecording()
+            launcherShortcut.cancelRecording()
+        }
+    }
+
+    private func shortcutSection(
+        _ title: LocalizedStringKey, binding: SettingsShortcutHandler, cancelOther: @escaping () -> Void
+    ) -> some View {
+        Section(title) {
+            LabeledContent("当前生效", value: binding.active?.description ?? "未设置")
+            if let saved = binding.saved, binding.active == nil {
+                LabeledContent("已选择", value: saved.description)
+            }
+            if let candidate = binding.proposed {
+                LabeledContent("拟分配", value: candidate.description)
+            }
+            if binding.recording {
+                Button("取消录制") { binding.cancelRecording() }
+                Text("按下组合键，或按 Esc 取消。").foregroundStyle(.secondary)
+            } else {
+                Button("录制快捷键…") {
+                    cancelOther()
+                    binding.beginRecording()
+                }
+            }
+            if binding.proposed != nil {
+                Button("应用快捷键") { binding.applyProposal() }
+            }
+            if binding.saved != nil {
+                Button("移除快捷键") { binding.clear() }
+            }
+            if let message = binding.message {
+                Text(message).font(.callout).foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var menuBarSettings: some View {
