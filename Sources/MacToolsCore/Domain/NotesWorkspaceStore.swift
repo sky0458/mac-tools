@@ -93,6 +93,19 @@ public actor NotesWorkspaceStore {
         return next
     }
 
+    /// Copies the current portable workspace into a newly named folder.
+    public func backup(_ workspaceID: UUID, to parent: URL, at date: Date = .now) throws -> URL {
+        guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        guard let loaded = try repository.readIndex(), loaded.workspace.id == workspaceID else {
+            throw NotesWorkspace.Failure.workspaceChanged
+        }
+        try loaded.workspace.validate()
+        let required = Set(loaded.workspace.notes.keys.map { "\($0).md" })
+        return try repository.backup(to: parent, index: loaded.bytes, requiredNotes: required, at: date)
+    }
+
     public func open(_ id: UUID, in workspaceID: UUID) throws -> NoteDocument {
         guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
         guard let loaded = try repository.readIndex(), loaded.workspace.id == workspaceID else {

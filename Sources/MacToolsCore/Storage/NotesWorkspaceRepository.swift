@@ -118,6 +118,82 @@ public struct NotesWorkspaceRepository: Sendable {
         }.max { $0.modified < $1.modified }?.url
     }
 
+    func backup(to parent: URL, index bytes: Data, requiredNotes: Set<String>, at date: Date) throws -> URL {
+        guard parent.isFileURL else { throw NotesWorkspace.Failure.backupDestination }
+        let sourcePath = root.standardizedFileURL.resolvingSymlinksInPath().path.lowercased()
+        let destinationPath = parent.standardizedFileURL.resolvingSymlinksInPath().path.lowercased()
+        guard destinationPath != sourcePath, !destinationPath.hasPrefix(sourcePath + "/") else {
+            throw NotesWorkspace.Failure.backupDestination
+        }
+        try verifyDirectory(parent)
+        let token = UUID().uuidString
+        let timestamp = ISO8601DateFormatter().string(from: date).replacingOccurrences(of: ":", with: "-")
+        let stage = parent.appendingPathComponent(".mac-tools-notes-\(token)", isDirectory: true)
+        let final = parent.appendingPathComponent("MacTools-Notes-\(timestamp)-\(token.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: stage, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700]
+        )
+        var committed = false
+        defer { if !committed { try? FileManager.default.removeItem(at: stage) } }
+
+        let copied = try copyFolder(bodies, into: stage, kind: .notes, limit: NotesWorkspace.maximumTextBytes)
+        guard requiredNotes.isSubset(of: copied) else { throw NotesWorkspace.Failure.unknownNote }
+        _ = try copyFolder(root.appendingPathComponent("assets"), into: stage, kind: .assets,
+                           limit: NotesWorkspace.maximumAssetBytes)
+        _ = try copyFolder(history, into: stage, kind: .history, limit: NotesWorkspace.maximumIndexBytes)
+        try write(bytes, to: stage.appendingPathComponent("workspace.json"), limit: NotesWorkspace.maximumIndexBytes)
+        guard try readIndexBytes() == bytes else { throw NotesWorkspace.Failure.workspaceChanged }
+        try Task.checkCancellation()
+        try FileManager.default.moveItem(at: stage, to: final)
+        committed = true
+        return final
+    }
+
+    private enum BackupFolder {
+        case notes, assets, history
+
+        func includes(_ url: URL) -> Bool {
+            let name = url.lastPathComponent
+            switch self {
+            case .notes:
+                return url.pathExtension == "md" && UUID(uuidString: url.deletingPathExtension().lastPathComponent) != nil
+            case .assets:
+                return ["png", "jpg", "jpeg"].contains(url.pathExtension.lowercased())
+            case .history:
+                let suffix = ".previous.md"
+                return name == "workspace.json" || (name.hasSuffix(suffix) && UUID(uuidString: String(name.dropLast(suffix.count))) != nil)
+            }
+        }
+
+        var directoryName: String {
+            switch self {
+            case .notes: "notes"
+            case .assets: "assets"
+            case .history: ".recovery"
+            }
+        }
+    }
+
+    private func copyFolder(_ directory: URL, into stage: URL, kind: BackupFolder, limit: Int) throws -> Set<String> {
+        try verifyDirectory(directory)
+        let destination = stage.appendingPathComponent(kind.directoryName, isDirectory: true)
+        try prepare(destination)
+        let sources = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil,
+                                                                 options: [.skipsHiddenFiles])
+        var names = Set<String>()
+        var foldedNames = Set<String>()
+        for source in sources where kind.includes(source) {
+            try Task.checkCancellation()
+            let name = source.lastPathComponent
+            guard name.utf8.count <= 240, !name.contains(":"), !name.hasSuffix(" "),
+                  foldedNames.insert(name.precomposedStringWithCanonicalMapping.lowercased()).inserted,
+                  let bytes = try read(source, limit: limit) else { throw Failure.unsafeFile }
+            try write(bytes, to: destination.appendingPathComponent(name), limit: limit)
+            names.insert(name)
+        }
+        return names
+    }
+
     static func export(_ bytes: Data, to destination: URL) throws {
         try bytes.write(to: destination, options: .atomic)
     }

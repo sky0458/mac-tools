@@ -5,6 +5,7 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
     public enum Failure: Error, Equatable {
         case invalidWorkspace, workspaceChanged, tooManyNotes, unknownNote, invalidText, textTooLarge
         case invalidName, tooManyGroups, unknownGroup, missingIndex, directoryNotEmpty, wrongWorkspace
+        case backupDestination
     }
 
     public enum Edit: Sendable {
@@ -88,6 +89,7 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
     public static let maximumGroups = 64
     public static let maximumVisible = 12
     public static let maximumTextBytes = 256 * 1024
+    public static let maximumAssetBytes = 16 * 1024 * 1024
     static let maximumIndexBytes = 4 * 1024 * 1024
     private static let emptyID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 

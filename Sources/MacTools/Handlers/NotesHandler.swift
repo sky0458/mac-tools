@@ -71,6 +71,11 @@ final class NotesHandler {
         return updated
     }
 
+    func backup(to directory: URL) async throws -> URL {
+        guard let workspace, let store else { throw NotesWorkspace.Failure.invalidWorkspace }
+        return try await store.backup(workspace.id, to: directory)
+    }
+
     func search(_ query: String, in scope: NotesWorkspace.Scope) -> [NotesWorkspace.Entry] {
         workspace?.search(query, in: scope) ?? []
     }
@@ -86,6 +91,7 @@ final class NotesHandler {
         case NotesWorkspace.Failure.directoryNotEmpty: "请为新工作区选择空文件夹。"
         case NotesWorkspace.Failure.missingIndex: "所选目录缺少工作区索引。"
         case NotesWorkspace.Failure.wrongWorkspace: "所选目录属于另一个工作区。"
+        case NotesWorkspace.Failure.backupDestination: "请选择工作区以外的备份目录。"
         case NotesWorkspace.Failure.invalidText: "便签正文需要使用 UTF-8。"
         case NotesWorkspace.Failure.textTooLarge, NotesWorkspaceRepository.Failure.sizeLimit: "便签文件超出大小限制。"
         default: "无法读取或保存便签工作区。"

@@ -16,6 +16,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     private var editors: [UUID: NSPanel] = [:]
     private var session = NotesWindowSession()
     private var lastFocusedEditor: UUID?
+    private var lastBackup: URL?
     private weak var activeMenu: NSMenu?
     private var loading = false
 
@@ -340,6 +341,8 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         let menu = NSMenu()
         menu.addItem(command("新建工作区…", #selector(createWorkspace)))
         menu.addItem(command("打开工作区…", #selector(openWorkspace)))
+        if notes.workspace != nil { menu.addItem(command("备份工作区…", #selector(backUpWorkspace))) }
+        if lastBackup != nil { menu.addItem(command("在访达中查看备份", #selector(revealBackup))) }
         if notes.reference != nil {
             menu.addItem(command("重新定位工作区…", #selector(relocateWorkspace)))
             menu.addItem(command("打开默认工作区", #selector(openBuiltInWorkspace)))
@@ -405,6 +408,20 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
 
     @objc private func openBuiltInWorkspace() { switchWorkspace(.builtIn) }
 
+    @objc private func backUpWorkspace() {
+        guard let directory = chooseDirectory("选择备份存放位置", label: "备份", allowNew: true) else { return }
+        preservingOpenEditors("正在备份工作区…") { [weak self] _ in
+            guard let self else { return }
+            let archive = try await self.notes.backup(to: directory)
+            self.lastBackup = archive
+            self.status.stringValue = "已保存工作区备份。"
+        }
+    }
+
+    @objc private func revealBackup() {
+        if let lastBackup { NSWorkspace.shared.activateFileViewerSelecting([lastBackup]) }
+    }
+
     private func chooseDirectory(_ title: String, label: String, allowNew: Bool = false) -> URL? {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -417,7 +434,25 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     private func switchWorkspace(_ choice: NotesHandler.WorkspaceChoice) {
-        guard start("正在切换工作区…") else { return }
+        preservingOpenEditors("正在切换工作区…") { [weak self] oldPanels in
+            guard let self else { return }
+            let previousID = self.notes.workspace?.id
+            let previousLocation = self.notes.reference?.directory.standardizedFileURL
+            let workspace = try await self.notes.select(choice)
+            if workspace.id != previousID || self.notes.reference?.directory.standardizedFileURL != previousLocation {
+                for panel in oldPanels { panel.close() }
+                self.lastFocusedEditor = nil
+                self.lastBackup = nil
+                self.search.stringValue = ""
+                self.showRows(workspace, filter: .all)
+            } else {
+                self.showRows(workspace)
+            }
+        }
+    }
+
+    private func preservingOpenEditors(_ message: String, perform: @escaping @MainActor ([NSPanel]) async throws -> Void) {
+        guard start(message) else { return }
         Task { [weak self] in
             guard let self else { return }
             let oldPanels = Array(self.editors.values)
@@ -433,17 +468,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
                 }
             }
             do {
-                let previousID = self.notes.workspace?.id
-                let previousLocation = self.notes.reference?.directory.standardizedFileURL
-                let workspace = try await self.notes.select(choice)
-                if workspace.id != previousID || self.notes.reference?.directory.standardizedFileURL != previousLocation {
-                    for panel in oldPanels { panel.close() }
-                    self.lastFocusedEditor = nil
-                    self.search.stringValue = ""
-                    self.showRows(workspace, filter: .all)
-                } else {
-                    self.showRows(workspace)
-                }
+                try await perform(oldPanels)
             } catch {
                 self.status.stringValue = self.notes.message(for: error)
             }

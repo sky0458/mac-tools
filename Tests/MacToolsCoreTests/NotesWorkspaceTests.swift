@@ -267,6 +267,63 @@ struct NotesWorkspaceTests {
         #expect(try await workspaces.preferred() == nil)
     }
 
+    @Test func producesAReopenableWorkspaceBackupWithExactDocumentsAndAssets() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let store = NotesWorkspaceStore(repository: location.repository)
+        let workspace = try await store.load()
+        let note = try await store.create(in: workspace.id).document
+        let text = "# 原文\r\n![图片](../assets/shared.png)\r\n"
+        guard case .saved(let saved) = await store.save(note, text: text) else {
+            Issue.record("Expected the fixture Markdown to be committed")
+            return
+        }
+        guard case .saved = await store.save(saved, text: text + "\r\n完成") else {
+            Issue.record("Expected the previous Markdown to be available in recovery")
+            return
+        }
+        let asset = Data([137, 80, 78, 71])
+        try asset.write(to: location.root.appendingPathComponent("assets/shared.png"))
+        let parent = location.base.appendingPathComponent("Backups", isDirectory: true)
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+
+        let copy = try await store.backup(workspace.id, to: parent)
+        let restored = NotesWorkspaceStore(repository: NotesWorkspaceRepository(
+            root: copy, recoveryRoot: location.base.appendingPathComponent("Recovery")
+        ))
+        #expect(try await restored.load(createIfMissing: false).id == workspace.id)
+        #expect(try await restored.open(note.id, in: workspace.id).contents == Data((text + "\r\n完成").utf8))
+        #expect(try Data(contentsOf: copy.appendingPathComponent("assets/shared.png")) == asset)
+        let previous = ".recovery/\(note.id.uuidString.lowercased()).previous.md"
+        #expect(try Data(contentsOf: copy.appendingPathComponent(previous)) == Data(text.utf8))
+        #expect(!FileManager.default.fileExists(atPath: copy.appendingPathComponent("workspace.lock").path))
+    }
+
+    @Test func abandonsAnIncompleteBackupAndRefusesAWorkspaceSubdirectoryDestination() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let store = NotesWorkspaceStore(repository: location.repository)
+        let workspace = try await store.load()
+        let note = try await store.create(in: workspace.id).document
+        let parent = location.base.appendingPathComponent("Backups", isDirectory: true)
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        await #expect(throws: NotesWorkspace.Failure.backupDestination) {
+            try await store.backup(workspace.id, to: location.root.appendingPathComponent("assets"))
+        }
+
+        let outside = location.base.appendingPathComponent("outside.png")
+        let outsideBytes = Data([137, 80, 78, 71])
+        try outsideBytes.write(to: outside)
+        let unsafe = location.root.appendingPathComponent("assets/unsafe.png")
+        try FileManager.default.createSymbolicLink(at: unsafe, withDestinationURL: outside)
+        await #expect(throws: NotesWorkspaceRepository.Failure.unsafeFile) {
+            try await store.backup(workspace.id, to: parent)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: parent.path).isEmpty)
+        #expect(try Data(contentsOf: outside) == outsideBytes)
+        #expect(try await store.open(note.id, in: workspace.id).contents.isEmpty)
+    }
+
     @Test func decodesPortableWorkspaceDefaultsAndKeepsTheNoteMetadata() throws {
         let bytes = Data(#"""
         {
