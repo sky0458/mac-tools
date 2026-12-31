@@ -7,5 +7,10 @@ enum SettingsFile {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
             .first.map { SettingsRepository(file: $0.appendingPathComponent("MacTools/settings.json")) }
     }
+
+    static func launcherRepository() -> LauncherLibraryRepository? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+            .first.map { LauncherLibraryRepository(file: $0.appendingPathComponent("MacTools/Launcher/library.json")) }
+    }
 }
 #endif

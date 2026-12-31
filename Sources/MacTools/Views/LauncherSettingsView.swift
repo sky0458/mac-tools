@@ -1,0 +1,183 @@
+#if os(macOS)
+import AppKit
+import MacToolsCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct LauncherSettingsView: View {
+    private enum NameEdit: Identifiable {
+        case newGroup
+        case group(String)
+        case item(String)
+
+        var id: String {
+            switch self {
+            case .newGroup: "new"
+            case .group(let id): "group-\(id)"
+            case .item(let id): "item-\(id)"
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .newGroup: "新建分组"
+            case .group: "重命名分组"
+            case .item: "重命名项目"
+            }
+        }
+    }
+
+    private struct Removal {
+        let name: String
+        let edit: LauncherLibrary.Edit
+    }
+
+    @ObservedObject var launcher: LauncherHandler
+    @State private var selectedGroup: String?
+    @State private var nameEdit: NameEdit?
+    @State private var draftName = ""
+    @State private var removal: Removal?
+
+    private var groups: [LauncherGroup] { launcher.library?.groups ?? [] }
+    private var currentGroup: LauncherGroup? { groups.first { $0.id == selectedGroup } }
+
+    var body: some View {
+        Form {
+            if launcher.library != nil {
+                groupControls
+                    .disabled(launcher.working)
+                if let group = currentGroup {
+                    Section(group.name) {
+                        ForEach(Array(group.items.enumerated()), id: \.element.id) { index, item in
+                            itemRow(item, at: index, in: group)
+                        }
+                        Button("添加应用…") { chooseApplication(for: group.id) }
+                    }
+                    .disabled(launcher.working)
+                }
+            }
+            if launcher.working {
+                ProgressView("正在处理…").controlSize(.small)
+            }
+            if let problem = launcher.problem {
+                Section {
+                    Text(problem).foregroundStyle(.secondary)
+                    Button("刷新项目库") { launcher.reload() }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear {
+            launcher.loadIfNeeded()
+            reconcileGroup()
+        }
+        .onChange(of: groups.map(\.id)) { _, _ in reconcileGroup() }
+        .sheet(item: $nameEdit) { editor in
+            VStack(alignment: .leading, spacing: 14) {
+                Text(editor.title).font(.headline)
+                TextField("名称", text: $draftName)
+                HStack {
+                    Spacer(minLength: 0)
+                    Button("取消") { nameEdit = nil }.keyboardShortcut(.cancelAction)
+                    Button("保存") { saveName(editor) }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .padding(20)
+            .frame(width: 315)
+        }
+        .confirmationDialog(
+            "移除「\(removal?.name ?? "")」？",
+            isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let removal {
+                Button("移除", role: .destructive) { launcher.edit(removal.edit) }
+            }
+        }
+    }
+
+    private var groupControls: some View {
+        Section("分组") {
+            if !groups.isEmpty {
+                Picker("正在管理", selection: $selectedGroup) {
+                    Text("请选择分组").tag(nil as String?)
+                    ForEach(groups) { group in Text(group.name).tag(Optional(group.id)) }
+                }
+            }
+            HStack {
+                Button("新建分组…") { beginEdit(.newGroup, name: "") }
+                if let group = currentGroup, let index = groups.firstIndex(where: { $0.id == group.id }) {
+                    Menu("管理分组") {
+                        Button("重命名…") { beginEdit(.group(group.id), name: group.name) }
+                        Button("上移") { launcher.edit(.reorderGroup(id: group.id, by: -1)) }
+                            .disabled(index == 0)
+                        Button("下移") { launcher.edit(.reorderGroup(id: group.id, by: 1)) }
+                            .disabled(index == groups.count - 1)
+                        Divider()
+                        Button("移除分组及项目…", role: .destructive) {
+                            removal = Removal(name: group.name, edit: .removeGroup(group.id))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func itemRow(_ item: LauncherItem, at index: Int, in group: LauncherGroup) -> some View {
+        LabeledContent(item.name) {
+            Menu {
+                Button("重命名…") { beginEdit(.item(item.id), name: item.name) }
+                Button("上移") { launcher.edit(.reorderItem(id: item.id, by: -1)) }.disabled(index == 0)
+                Button("下移") { launcher.edit(.reorderItem(id: item.id, by: 1)) }.disabled(index == group.items.count - 1)
+                if groups.count > 1 {
+                    Menu("移动到") {
+                        ForEach(groups.filter { $0.id != group.id }) { target in
+                            Button(target.name) { launcher.edit(.moveItem(id: item.id, toGroup: target.id)) }
+                        }
+                    }
+                }
+                Divider()
+                Button("移除项目…", role: .destructive) {
+                    removal = Removal(name: item.name, edit: .removeItem(item.id))
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .accessibilityLabel("管理 \(item.name)")
+            }
+            .menuStyle(.borderlessButton)
+        }
+    }
+
+    private func reconcileGroup() {
+        if currentGroup == nil { selectedGroup = groups.first?.id }
+    }
+
+    private func beginEdit(_ editor: NameEdit, name: String) {
+        draftName = name
+        nameEdit = editor
+    }
+
+    private func saveName(_ editor: NameEdit) {
+        let edit: LauncherLibrary.Edit = switch editor {
+        case .newGroup: .addGroup(id: UUID().uuidString, name: draftName)
+        case .group(let id): .renameGroup(id: id, name: draftName)
+        case .item(let id): .renameItem(id: id, name: draftName)
+        }
+        launcher.edit(edit)
+        nameEdit = nil
+    }
+
+    private func chooseApplication(for group: String) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "添加"
+        if panel.runModal() == .OK, let url = panel.url {
+            launcher.addApplication(url, group: group)
+        }
+    }
+}
+#endif

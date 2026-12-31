@@ -19,15 +19,15 @@ final class RemoteKeyboardHandler: ObservableObject {
     @Published private(set) var sessionAvailable = true
     private let accessibility = AccessibilityAdapter()
     private let input: SessionInputCoordinator
-    private let claim: @MainActor () async throws -> KeyboardModeLease
+    private let claim: @MainActor () async throws -> ExclusiveFileLease
     private let releaseClaim: @MainActor () -> Void
     private var processor: RemoteKeyboardProcessor?
     private var startup: Task<Void, Never>?
-    private var lease: KeyboardModeLease?
+    private var lease: ExclusiveFileLease?
     private var generation: UInt64 = 0
 
     init(
-        input: SessionInputCoordinator, claim: @escaping @MainActor () async throws -> KeyboardModeLease,
+        input: SessionInputCoordinator, claim: @escaping @MainActor () async throws -> ExclusiveFileLease,
         releaseClaim: @escaping @MainActor () -> Void
     ) {
         self.input = input
@@ -82,7 +82,7 @@ final class RemoteKeyboardHandler: ObservableObject {
         } catch {
             guard current == generation else { return }
             state = .needsAttention
-            if let failure = error as? KeyboardModeLease.Failure, failure == .occupied {
+            if let failure = error as? ExclusiveFileLease.Failure, failure == .occupied {
                 problem = "另一个桌面工具箱实例正在使用键盘模式。"
             } else {
                 problem = "请先完成本地键盘恢复，并检查应用数据目录。"

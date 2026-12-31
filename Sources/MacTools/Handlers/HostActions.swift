@@ -18,6 +18,7 @@ final class HostActions {
     private var loginItem: LoginItemHandler?
     private var inventoryWindow: NSWindowController?
     private var launcherPanel: NSPanel?
+    private lazy var launcher = LauncherHandler(store: LauncherLibraryStore(repository: SettingsFile.launcherRepository()))
     private let shelving = MenuBarShelvingHandler()
     private let sections = MenuBarSectionsHandler()
     private let input = SessionInputCoordinator()
@@ -143,7 +144,7 @@ final class HostActions {
             self.loginItem = loginItem
             let root = HostSettingsView(version: version, menuBar: menuBar,
                                         shortcut: shortcut, launcherShortcut: launcherShortcut,
-                                        loginItem: loginItem, scroll: scroll,
+                                        loginItem: loginItem, scroll: scroll, launcher: launcher,
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
@@ -169,7 +170,7 @@ final class HostActions {
             return
         }
         if launcherPanel == nil {
-            let controller = LauncherPanelController(handler: LauncherHandler())
+            let controller = LauncherPanelController(handler: launcher)
             launcherPanel = controller.makePanel()
         }
         if let launcherPanel, let controller = launcherPanel.contentViewController as? LauncherPanelController {

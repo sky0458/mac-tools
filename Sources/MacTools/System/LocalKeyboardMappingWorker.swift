@@ -10,16 +10,16 @@ actor LocalKeyboardMappingWorker {
     }
 
     private let hardware = KeyboardHIDAdapter()
-    private var lease: KeyboardModeLease?
+    private var lease: ExclusiveFileLease?
     private var generation: UInt64 = 0
 
     func pending() throws -> LocalKeyboardMappingRecord? {
         try journal().repository.load()
     }
 
-    func reserveRemoteMode() throws -> KeyboardModeLease {
+    func reserveRemoteMode() throws -> ExclusiveFileLease {
         let journal = try journal()
-        let lease = try KeyboardModeLease(directory: journal.directory)
+        let lease = try ExclusiveFileLease(directory: journal.directory, scope: .keyboard)
         guard try journal.repository.load() == nil else { throw LocalKeyboardMapping.Failure.recoveryPending }
         return lease
     }
@@ -86,7 +86,7 @@ actor LocalKeyboardMappingWorker {
     }
 
     private func claim(_ directory: URL) throws {
-        if lease == nil { lease = try KeyboardModeLease(directory: directory) }
+        if lease == nil { lease = try ExclusiveFileLease(directory: directory, scope: .keyboard) }
     }
 
     private func releaseIfClear(_ repository: LocalKeyboardRecoveryRepository) {

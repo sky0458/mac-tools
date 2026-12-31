@@ -8,6 +8,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
 {
     private let handler: LauncherHandler
     private let search = NSSearchField()
+    private let groupPicker = NSPopUpButton()
     private let table = NSTableView()
     private let footer = NSTextField(labelWithString: "")
     private var rows: [LauncherItem] = []
@@ -32,6 +33,13 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         search.maximumRecents = 0
         search.delegate = self
         search.setAccessibilityLabel("搜索启动器项目")
+        groupPicker.target = self
+        groupPicker.action = #selector(changeGroup)
+        groupPicker.setAccessibilityLabel("按分组筛选")
+        groupPicker.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        let tools = NSStackView(views: [search, groupPicker])
+        tools.orientation = .horizontal
+        tools.spacing = 8
 
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("launcher-item"))
         column.resizingMask = .autoresizingMask
@@ -59,15 +67,16 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         footer.textColor = .secondaryLabelColor
         footer.lineBreakMode = .byTruncatingTail
 
-        for subview in [search, divider, results, footer] {
+        for subview in [tools, divider, results, footer] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             background.addSubview(subview)
         }
         NSLayoutConstraint.activate([
-            search.topAnchor.constraint(equalTo: background.topAnchor, constant: 18),
-            search.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 16),
-            search.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -16),
-            divider.topAnchor.constraint(equalTo: search.bottomAnchor, constant: 12),
+            tools.topAnchor.constraint(equalTo: background.topAnchor, constant: 18),
+            tools.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 16),
+            tools.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -16),
+            groupPicker.widthAnchor.constraint(lessThanOrEqualToConstant: 145),
+            divider.topAnchor.constraint(equalTo: tools.bottomAnchor, constant: 12),
             divider.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 16),
             divider.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -16),
             results.topAnchor.constraint(equalTo: divider.bottomAnchor, constant: 5),
@@ -78,6 +87,8 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
             footer.trailingAnchor.constraint(lessThanOrEqualTo: background.trailingAnchor, constant: -17),
             footer.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -12),
         ])
+        handler.onCatalogChange = { [weak self] in self?.updateGroups() }
+        updateGroups()
     }
 
     func makePanel() -> NSPanel {
@@ -102,6 +113,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     func focus(in panel: NSPanel) {
         _ = view
         search.stringValue = ""
+        handler.loadIfNeeded()
         reloadResults()
         let pointer = NSEvent.mouseLocation
         let display = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
@@ -120,6 +132,8 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     }
 
     func controlTextDidChange(_ notification: Notification) { reloadResults() }
+
+    @objc private func changeGroup() { reloadResults() }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         guard !textView.hasMarkedText() else { return false }
@@ -146,15 +160,29 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
 
     private func reloadResults() {
         let selection = rows.indices.contains(table.selectedRow) ? rows[table.selectedRow].id : nil
-        rows = handler.search(search.stringValue)
+        rows = handler.search(search.stringValue, group: groupPicker.selectedItem?.representedObject as? String)
         table.reloadData()
         if rows.isEmpty {
             table.deselectAll(nil)
-            footer.stringValue = "没有匹配的应用。"
+            footer.stringValue = handler.problem ?? (handler.working ? "正在读取项目…" : "没有匹配的应用。")
         } else {
             select(rows.firstIndex { $0.id == selection } ?? 0)
             footer.stringValue = "↑ ↓ 选择     ↩ 打开     ⌘1–9 快速打开     Esc 关闭"
         }
+    }
+
+    private func updateGroups() {
+        let selected = groupPicker.selectedItem?.representedObject as? String
+        groupPicker.removeAllItems()
+        groupPicker.addItem(withTitle: "全部分组")
+        for group in handler.library?.groups ?? [] {
+            let item = NSMenuItem(title: group.name, action: nil, keyEquivalent: "")
+            item.representedObject = group.id
+            groupPicker.menu?.addItem(item)
+        }
+        let index = groupPicker.itemArray.firstIndex { $0.representedObject as? String == selected } ?? 0
+        groupPicker.selectItem(at: index)
+        reloadResults()
     }
 
     private func changeSelection(by offset: Int) {

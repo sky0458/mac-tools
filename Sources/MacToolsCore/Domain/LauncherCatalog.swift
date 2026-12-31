@@ -1,13 +1,13 @@
 import Foundation
 
 /// A named launcher target with stable identity and searchable aliases.
-public struct LauncherItem: Identifiable, Equatable, Sendable {
-    public enum Target: Equatable, Sendable {
-        case application(bundleIdentifier: String)
+public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
+    public enum Target: Codable, Equatable, Sendable {
+        case application(bundleIdentifier: String, location: URL? = nil)
     }
 
     public let id: String
-    public let name: String
+    public internal(set) var name: String
     public let aliases: [String]
     public let target: Target
 

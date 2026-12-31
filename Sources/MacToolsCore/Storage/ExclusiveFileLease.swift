@@ -5,8 +5,8 @@ import Darwin
 import Glibc
 #endif
 
-/// Holds a nonblocking exclusive file lock for a keyboard mode until it is released.
-public final class KeyboardModeLease: Sendable {
+/// Holds a nonblocking exclusive lock in a private application data directory.
+public final class ExclusiveFileLease: Sendable {
     public enum Failure: Error, Equatable {
         case unavailable
         case occupied
@@ -14,7 +14,12 @@ public final class KeyboardModeLease: Sendable {
 
     private let descriptor: Int32
 
-    public init(directory: URL) throws {
+    public enum Scope: String {
+        case keyboard = "mapping.lock"
+        case launcher = "library.lock"
+    }
+
+    public init(directory: URL, scope: Scope) throws {
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
         )
@@ -23,7 +28,7 @@ public final class KeyboardModeLease: Sendable {
         guard attributes.isDirectory == true, attributes.isSymbolicLink != true,
               let permissions, permissions & 0o077 == 0 else { throw Failure.unavailable }
 
-        let path = directory.appendingPathComponent("mapping.lock").path
+        let path = directory.appendingPathComponent(scope.rawValue).path
         let descriptor = open(path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, mode_t(0o600))
         guard descriptor >= 0 else { throw Failure.unavailable }
         var metadata = stat()

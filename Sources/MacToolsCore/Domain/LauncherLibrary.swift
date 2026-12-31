@@ -1,0 +1,185 @@
+import Foundation
+
+public struct LauncherGroup: Identifiable, Codable, Equatable, Sendable {
+    public let id: String
+    public fileprivate(set) var name: String
+    public fileprivate(set) var items: [LauncherItem]
+
+    public init(id: String, name: String, items: [LauncherItem] = []) {
+        self.id = id
+        self.name = name
+        self.items = items
+    }
+}
+
+/// An ordered library with stable group and item identifiers.
+public struct LauncherLibrary: Codable, Equatable, Sendable {
+    public enum Edit: Sendable {
+        case addGroup(id: String, name: String)
+        case renameGroup(id: String, name: String)
+        case removeGroup(String)
+        case reorderGroup(id: String, by: Int)
+        case addItem(LauncherItem, group: String)
+        case renameItem(id: String, name: String)
+        case removeItem(String)
+        case reorderItem(id: String, by: Int)
+        case moveItem(id: String, toGroup: String)
+    }
+
+    public enum Failure: Error, Equatable {
+        case invalidLibrary
+        case libraryChanged
+        case invalidName
+        case unknownGroup
+        case unknownItem
+        case duplicateIdentifier
+    }
+
+    public let schemaVersion: Int
+    public private(set) var groups: [LauncherGroup]
+
+    public init(groups: [LauncherGroup]) {
+        schemaVersion = 1
+        self.groups = groups
+    }
+
+    public static let initial = Self(groups: [
+        LauncherGroup(id: "favorites", name: "常用", items: [
+            LauncherItem(id: "com.apple.finder", name: "访达", aliases: ["Finder"],
+                         target: .application(bundleIdentifier: "com.apple.finder")),
+            LauncherItem(id: "com.apple.systempreferences", name: "系统设置", aliases: ["System Settings"],
+                         target: .application(bundleIdentifier: "com.apple.systempreferences")),
+            LauncherItem(id: "com.apple.calculator", name: "计算器", aliases: ["Calculator"],
+                         target: .application(bundleIdentifier: "com.apple.calculator")),
+        ]),
+    ])
+
+    public func search(_ query: String, group: String? = nil) -> [LauncherItem] {
+        let items = group.map { wanted in groups.first { $0.id == wanted }?.items ?? [] } ?? groups.flatMap(\.items)
+        return LauncherCatalog(items: items).search(query)
+    }
+
+    public func validate() throws {
+        let items = groups.flatMap(\.items)
+        guard schemaVersion == 1, Set(groups.map(\.id)).count == groups.count,
+              Set(items.map(\.id)).count == items.count,
+              groups.allSatisfy({ Self.validIdentifier($0.id) && Self.validName($0.name) }),
+              items.allSatisfy({ Self.validItem($0) }) else { throw Failure.invalidLibrary }
+    }
+
+    public mutating func apply(_ edit: Edit) throws {
+        switch edit {
+        case .addGroup(let id, let name):
+            guard Self.validIdentifier(id) else { throw Failure.invalidLibrary }
+            guard !groups.contains(where: { $0.id == id }) else { throw Failure.duplicateIdentifier }
+            groups.append(LauncherGroup(id: id, name: try normalizedName(name)))
+        case .renameGroup(let id, let name):
+            let index = try groupIndex(id)
+            groups[index].name = try normalizedName(name)
+        case .removeGroup(let id):
+            groups.remove(at: try groupIndex(id))
+        case .reorderGroup(let id, let offset):
+            let index = try groupIndex(id)
+            if let destination = shifted(index, by: offset, count: groups.count) {
+                let group = groups.remove(at: index)
+                groups.insert(group, at: destination)
+            }
+        case .addItem(let item, let group):
+            var item = item
+            item.name = try normalizedName(item.name)
+            guard Self.validItem(item) else { throw Failure.invalidLibrary }
+            guard itemIndex(item.id) == nil else { throw Failure.duplicateIdentifier }
+            let index = try groupIndex(group)
+            groups[index].items.append(item)
+        case .renameItem(let id, let name):
+            guard let (group, item) = itemIndex(id) else { throw Failure.unknownItem }
+            groups[group].items[item].name = try normalizedName(name)
+        case .removeItem(let id):
+            guard let (group, item) = itemIndex(id) else { throw Failure.unknownItem }
+            groups[group].items.remove(at: item)
+        case .reorderItem(let id, let offset):
+            guard let (group, item) = itemIndex(id) else { throw Failure.unknownItem }
+            if let destination = shifted(item, by: offset, count: groups[group].items.count) {
+                let entry = groups[group].items.remove(at: item)
+                groups[group].items.insert(entry, at: destination)
+            }
+        case .moveItem(let id, let target):
+            guard let (source, item) = itemIndex(id) else { throw Failure.unknownItem }
+            let destination = try groupIndex(target)
+            if source != destination {
+                let entry = groups[source].items.remove(at: item)
+                groups[destination].items.append(entry)
+            }
+        }
+    }
+
+    private func groupIndex(_ id: String) throws -> Int {
+        guard let index = groups.firstIndex(where: { $0.id == id }) else { throw Failure.unknownGroup }
+        return index
+    }
+
+    private func itemIndex(_ id: String) -> (group: Int, item: Int)? {
+        for (group, value) in groups.enumerated() {
+            if let item = value.items.firstIndex(where: { $0.id == id }) { return (group, item) }
+        }
+        return nil
+    }
+
+    private func shifted(_ index: Int, by offset: Int, count: Int) -> Int? {
+        let (destination, overflow) = index.addingReportingOverflow(offset)
+        guard !overflow, (0..<count).contains(destination), destination != index else { return nil }
+        return destination
+    }
+
+    private func normalizedName(_ name: String) throws -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Self.validName(trimmed) else { throw Failure.invalidName }
+        return trimmed
+    }
+
+    private static func validName(_ name: String) -> Bool {
+        !name.isEmpty && !name.contains(where: \.isNewline)
+            && name == name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func validIdentifier(_ id: String) -> Bool {
+        !id.isEmpty && !id.contains(where: \.isWhitespace)
+    }
+
+    private static func validItem(_ item: LauncherItem) -> Bool {
+        guard validIdentifier(item.id), validName(item.name) else { return false }
+        switch item.target {
+        case .application(let identifier, let location):
+            return validIdentifier(identifier) && location?.isFileURL != false
+        }
+    }
+}
+
+/// Reads and edits one library serially, publishing a snapshot only after a successful write.
+public actor LauncherLibraryStore {
+    private let repository: LauncherLibraryRepository?
+    private var current: LauncherLibrary?
+
+    public init(repository: LauncherLibraryRepository?) { self.repository = repository }
+
+    public func load() throws -> LauncherLibrary {
+        let loaded = try repository?.read() ?? .initial
+        try loaded.validate()
+        current = loaded
+        return loaded
+    }
+
+    public func edit(_ edit: LauncherLibrary.Edit) throws -> LauncherLibrary {
+        guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        let latest = try repository.read() ?? .initial
+        guard current == nil || current == latest else { throw LauncherLibrary.Failure.libraryChanged }
+        try latest.validate()
+        var revised = latest
+        try revised.apply(edit)
+        if revised != latest { try repository.save(revised) }
+        current = revised
+        return revised
+    }
+}
