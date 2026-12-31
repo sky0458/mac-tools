@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// Placement and visibility preferences for the launcher panel.
 public struct LauncherPanelOptions: Codable, Equatable, Sendable {
