@@ -43,6 +43,9 @@ final class LauncherHandler: ObservableObject {
     private var searchVisible = false
     private var searchIndex: LauncherSearchIndex?
     private var searchWork: Task<Void, Never>?
+    private var pendingOpens: [String: Int] = [:]
+    private var usageTimer: Task<Void, Never>?
+    private var usageWrite: Task<Void, Never>?
 
     var indexing: Bool { searchWork != nil }
 
@@ -67,6 +70,8 @@ final class LauncherHandler: ObservableObject {
     func stopShortcuts() {
         shortcutStartup?.cancel()
         shortcutStartup = nil
+        usageTimer?.cancel()
+        usageTimer = nil
         shortcutAction = nil
         for id in knownShortcutIDs { shortcuts.stop(.launcherItem(id)) }
         knownShortcutIDs.removeAll()
@@ -254,9 +259,9 @@ final class LauncherHandler: ObservableObject {
         return library?.directSearchResults(query, group: group) ?? []
     }
 
-    private func setLibrary(_ value: LauncherLibrary) {
+    private func setLibrary(_ value: LauncherLibrary, refreshIndex: Bool = true) {
         guard value != library else { return }
-        let itemsChanged = value.groups != library?.groups || value.sort != library?.sort
+        let itemsChanged = refreshIndex && (value.groups != library?.groups || value.sort != library?.sort)
         library = value
         if itemsChanged { rebuildSearchIndex() }
     }
@@ -289,12 +294,15 @@ final class LauncherHandler: ObservableObject {
         }
         let system = self.system
         let resolved = await Task.detached(priority: .userInitiated) { system.resolve(item.target) }.value
-        guard !Task.isCancelled, library?.groups.contains(where: { $0.items.contains(item) }) == true else {
+        guard !Task.isCancelled, library?.item(id: item.id)?.target == item.target else {
             return .unavailable
         }
         if let resolved, await system.open(resolved.destination) {
             unavailableItems.remove(item.id)
             if let target = resolved.refreshedTarget { edit(.rebindItem(id: item.id, target: target)) }
+            let pending = pendingOpens[item.id, default: 0]
+            if pending < Int.max { pendingOpens[item.id] = pending + 1 }
+            scheduleUsageWrite()
             return .opened
         }
         unavailableItems.insert(item.id)
@@ -304,6 +312,50 @@ final class LauncherHandler: ObservableObject {
             return .automationUnavailable
         }
         return item.target.kind == .script && resolved == nil ? .scriptNeedsReview : .unavailable
+    }
+
+    func finishUsageForQuit() -> Task<Void, Never>? {
+        usageTimer?.cancel()
+        usageTimer = nil
+        guard let active = usageWrite else { return writePendingUsage() }
+        return Task { [weak self] in
+            await active.value
+            guard let self else { return }
+            self.usageTimer?.cancel()
+            self.usageTimer = nil
+            await self.writePendingUsage()?.value
+        }
+    }
+
+    private func scheduleUsageWrite() {
+        guard usageTimer == nil, !pendingOpens.isEmpty, !working else { return }
+        usageTimer = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(450))
+            } catch {
+                return
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.usageTimer = nil
+            self.writePendingUsage()
+        }
+    }
+
+    @discardableResult
+    private func writePendingUsage() -> Task<Void, Never>? {
+        guard !working, !pendingOpens.isEmpty else { return nil }
+        let counts = pendingOpens
+        pendingOpens.removeAll(keepingCapacity: true)
+        usageWrite = run(usageOnly: true, finish: { [weak self] saved in
+            guard let self else { return }
+            self.usageWrite = nil
+            if !saved {
+                self.pendingOpens.merge(counts) { current, failed in min(current, Int.max - failed) + failed }
+            }
+        }) { store in
+            Update(library: try await store.edit(.recordOpens(counts)))
+        }
+        return usageWrite
     }
 
     private func synchronizeShortcuts(in library: LauncherLibrary) {
@@ -359,56 +411,74 @@ final class LauncherHandler: ObservableObject {
         return "无法注册此快捷键。"
     }
 
+    @discardableResult
     private func run(
+        usageOnly: Bool = false,
         finish: ((Bool) -> Void)? = nil,
         _ operation: @escaping @Sendable (LauncherLibraryStore) async throws -> Update
-    ) {
-        guard !working else { return }
+    ) -> Task<Void, Never>? {
+        guard !working else { return nil }
         working = true
-        problem = nil
-        notice = nil
-        onCatalogChange?()
-        Task { [weak self, store] in
+        if !usageOnly {
+            problem = nil
+            notice = nil
+            onCatalogChange?()
+        }
+        return Task { [weak self, store] in
             var saved = false
             do {
                 let updated = try await operation(store)
-                self?.setLibrary(updated.library)
-                self?.notice = updated.notice
-                if updated.restoredSnapshot { self?.unavailableItems.removeAll() }
-                finish?(true)
-                self?.synchronizeShortcuts(in: updated.library)
-                saved = true
-                if let self, !self.unavailableItems.isEmpty {
-                    let identifiers = Set(updated.library.groups.flatMap { $0.items.map(\.id) })
-                    self.unavailableItems.formIntersection(identifiers)
-                    if let item = updated.repairedItem { self.unavailableItems.remove(item) }
+                self?.setLibrary(updated.library, refreshIndex: !usageOnly || updated.library.sort == .usage)
+                if !usageOnly { self?.notice = updated.notice }
+                if updated.restoredSnapshot {
+                    self?.unavailableItems.removeAll()
+                    self?.pendingOpens.removeAll()
+                    self?.usageTimer?.cancel()
+                    self?.usageTimer = nil
                 }
-            } catch LauncherLibrary.Failure.libraryChanged {
-                self?.problem = "项目库已在另一处更新，请刷新后重试。"
-            } catch LauncherLibrary.Failure.invalidName {
-                self?.problem = "请填写有效名称。"
-            } catch LauncherLibrary.Failure.incompatibleTarget {
-                self?.problem = "请为此项目选择相同类型的目标。"
-            } catch LauncherLibrary.Failure.scriptChanged {
-                self?.problem = "脚本位置已改变，请核对后重试。"
-            } catch LauncherLibrary.Failure.systemActionChanged {
-                self?.problem = "系统操作已变更，请核对后重试。"
-            } catch Failure.unrecognizedTarget {
-                self?.problem = "无法识别所选目标。此入口支持应用、普通文件和文件夹。"
-            } catch Failure.unreadableScript {
-                self?.problem = "无法读取所选脚本。请检查格式或重新定位。"
-            } catch LauncherLibrary.Failure.shortcutTaken {
-                self?.problem = "此快捷键已保存到其他启动器项目。"
-            } catch let error as LauncherLibrary.Failure where
-                error == .snapshotPreviewExpired || error == .invalidSnapshot || error == .snapshotUnavailable
-            {
-                self?.problem = self?.snapshotMessage(error)
+                finish?(true)
+                saved = true
+                if let self, !usageOnly {
+                    self.synchronizeShortcuts(in: updated.library)
+                    if !self.unavailableItems.isEmpty {
+                        let identifiers = Set(updated.library.groups.flatMap { $0.items.map(\.id) })
+                        self.unavailableItems.formIntersection(identifiers)
+                        if let item = updated.repairedItem { self.unavailableItems.remove(item) }
+                    }
+                }
             } catch {
-                self?.problem = "无法读取或保存项目库。"
+                if let self, !usageOnly { self.problem = self.editMessage(error) }
             }
             if !saved { finish?(false) }
             self?.working = false
-            self?.onCatalogChange?()
+            if !usageOnly || self?.library?.sort == .usage { self?.onCatalogChange?() }
+            if saved { self?.scheduleUsageWrite() }
+        }
+    }
+
+    private func editMessage(_ error: any Error) -> String {
+        switch error {
+        case LauncherLibrary.Failure.libraryChanged:
+            return "项目库已在另一处更新，请刷新后重试。"
+        case LauncherLibrary.Failure.invalidName:
+            return "请填写有效名称。"
+        case LauncherLibrary.Failure.incompatibleTarget:
+            return "请为此项目选择相同类型的目标。"
+        case LauncherLibrary.Failure.scriptChanged:
+            return "脚本位置已改变，请核对后重试。"
+        case LauncherLibrary.Failure.systemActionChanged:
+            return "系统操作已变更，请核对后重试。"
+        case Failure.unrecognizedTarget:
+            return "无法识别所选目标。此入口支持应用、普通文件和文件夹。"
+        case Failure.unreadableScript:
+            return "无法读取所选脚本。请检查格式或重新定位。"
+        case LauncherLibrary.Failure.shortcutTaken:
+            return "此快捷键已保存到其他启动器项目。"
+        case LauncherLibrary.Failure.snapshotPreviewExpired, LauncherLibrary.Failure.invalidSnapshot,
+             LauncherLibrary.Failure.snapshotUnavailable:
+            return snapshotMessage(error)
+        default:
+            return "无法读取或保存项目库。"
         }
     }
 }

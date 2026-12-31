@@ -19,7 +19,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
     }
 
     public enum Sort: String, Codable, CaseIterable, Sendable {
-        case libraryOrder, name
+        case libraryOrder, name, usage
     }
 
     public enum Edit: Sendable {
@@ -39,6 +39,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case setLayout(Layout)
         case setPinned(item: String, pinned: Bool)
         case setSort(Sort)
+        case recordOpens([String: Int])
     }
 
     public enum Failure: Error, Equatable {
@@ -56,6 +57,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case invalidSnapshot
         case snapshotUnavailable
         case snapshotPreviewExpired
+        case invalidUsageCount
     }
 
     public let schemaVersion: Int
@@ -97,7 +99,11 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         if sort == .libraryOrder, !results.contains(where: { $0.item.isPinned }) { return results }
         return results.sorted { first, second in
             if first.item.isPinned != second.item.isPinned { return first.item.isPinned }
-            return sort == .name && first.item.name.localizedStandardCompare(second.item.name) == .orderedAscending
+            switch sort {
+            case .libraryOrder: return false
+            case .name: return first.item.name.localizedStandardCompare(second.item.name) == .orderedAscending
+            case .usage: return first.item.usageCount > second.item.usageCount
+            }
         }
     }
 
@@ -210,6 +216,15 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
             groups[group].items[item].setPinned(pinned)
         case .setSort(let sort):
             if sort != self.sort { savedSort = sort }
+        case .recordOpens(let counts):
+            guard counts.values.allSatisfy({ $0 > 0 }) else { throw Failure.invalidUsageCount }
+            for group in groups.indices {
+                for item in groups[group].items.indices {
+                    if let increment = counts[groups[group].items[item].id] {
+                        groups[group].items[item].recordOpens(increment)
+                    }
+                }
+            }
         }
     }
 
@@ -247,7 +262,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
     }
 
     private static func validItem(_ item: LauncherItem) -> Bool {
-        guard validIdentifier(item.id), validName(item.name) else { return false }
+        guard validIdentifier(item.id), validName(item.name), item.usageCount >= 0 else { return false }
         switch item.target {
         case .application(let identifier, let location):
             return validIdentifier(identifier) && location?.isFileURL != false

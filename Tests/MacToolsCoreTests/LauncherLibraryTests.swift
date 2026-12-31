@@ -34,6 +34,42 @@ struct LauncherLibraryTests {
         #expect(saved.groups.first?.items.map(\.id) == LauncherLibrary.initial.groups.first?.items.map(\.id))
     }
 
+    @Test func batchesUsagePersistsItAndOrdersPinnedItemsBeforeFrequentItems() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let repository = LauncherLibraryRepository(file: directory.appendingPathComponent("library.json"))
+        let store = LauncherLibraryStore(repository: repository)
+        let finder = "com.apple.finder"
+        let calculator = "com.apple.calculator"
+        let pinned = "com.apple.systempreferences"
+        _ = try await store.edit(.setPinned(item: pinned, pinned: true))
+        let tied = try await store.edit(.setSort(.usage))
+        #expect(tied.directSearchResults("").map(\.id) == [pinned, finder, calculator])
+        _ = try await store.edit(.recordOpens([finder: 2, calculator: 6, "removed": 100]))
+        _ = try await store.edit(.recordOpens([finder: 1, calculator: 2]))
+
+        let saved = try await LauncherLibraryStore(repository: repository).load()
+        #expect(saved.item(id: finder)?.usageCount == 3)
+        #expect(saved.item(id: calculator)?.usageCount == 8)
+        #expect(saved.item(id: pinned)?.usageCount == 0)
+        #expect(saved.item(id: "removed") == nil)
+        #expect(saved.directSearchResults("").map(\.id) == [pinned, calculator, finder])
+        #expect(try LauncherSearchIndex(library: saved).search("").map(\.id) == [pinned, calculator, finder])
+    }
+
+    @Test func rejectsInvalidUsageBatchesBeforeMutationAndSaturatesLargeCounts() throws {
+        var library = LauncherLibrary.initial
+        let finder = "com.apple.finder"
+        let calculator = "com.apple.calculator"
+        #expect(throws: LauncherLibrary.Failure.invalidUsageCount) {
+            try library.apply(.recordOpens([finder: 4, calculator: -1]))
+        }
+        #expect(library == .initial)
+        try library.apply(.recordOpens([finder: .max]))
+        try library.apply(.recordOpens([finder: 1]))
+        #expect(library.item(id: finder)?.usageCount == .max)
+    }
+
     @Test func conflictingShortcutLeavesBothItemsUnchanged() throws {
         var library = LauncherLibrary.initial
         let first = "com.apple.finder"

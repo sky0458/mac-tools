@@ -192,6 +192,9 @@ struct LauncherSettingsView: View {
                 } else if let shortcut = launcher.activeShortcuts[item.id] {
                     Text(shortcut.description).foregroundStyle(.secondary)
                 }
+                if launcher.library?.sort == .usage {
+                    Text("\(item.usageCount) 次").monospacedDigit().foregroundStyle(.secondary)
+                }
                 itemMenu(item, at: index, in: group)
             }
         }
@@ -335,6 +338,7 @@ extension LauncherLibrary.Sort {
         switch self {
         case .libraryOrder: "项目库顺序"
         case .name: "名称"
+        case .usage: "使用频次"
         }
     }
 }

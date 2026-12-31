@@ -109,10 +109,12 @@ final class HostActions {
 
     func prepareToQuit(_ reply: @escaping @MainActor (Bool) -> Void) -> Bool {
         remoteKeyboard.stop()
-        guard keyboard.hasMappingWork else { return false }
-        let recovery = keyboard.beginRecovery()
+        let usage = launcher.finishUsageForQuit()
+        let recovery = keyboard.hasMappingWork ? keyboard.beginRecovery() : nil
+        guard usage != nil || recovery != nil else { return false }
         Task { @MainActor [weak self] in
-            if await recovery.value {
+            await usage?.value
+            if await recovery?.value ?? true {
                 reply(true)
                 return
             }

@@ -56,11 +56,14 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
     public internal(set) var target: Target
     public internal(set) var shortcut: Shortcut?
     private var pinned: Bool?
+    private var openCount: Int?
 
     public var isPinned: Bool { pinned == true }
+    public var usageCount: Int { openCount ?? 0 }
 
     public init(
-        id: String, name: String, aliases: [String] = [], target: Target, shortcut: Shortcut? = nil, pinned: Bool = false
+        id: String, name: String, aliases: [String] = [], target: Target, shortcut: Shortcut? = nil,
+        pinned: Bool = false, usageCount: Int = 0
     ) {
         self.id = id
         self.name = name
@@ -68,9 +71,12 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
         self.target = target
         self.shortcut = shortcut
         self.pinned = pinned ? true : nil
+        openCount = usageCount > 0 ? usageCount : nil
     }
 
     mutating func setPinned(_ value: Bool) { pinned = value ? true : nil }
+
+    mutating func recordOpens(_ count: Int) { openCount = min(usageCount, Int.max - count) + count }
 }
 
 /// A user-selected local target and its persistent macOS bookmark, when available.
