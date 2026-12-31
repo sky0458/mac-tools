@@ -5,7 +5,13 @@ import MacToolsCore
 
 @MainActor
 final class LauncherHandler: ObservableObject {
-    private enum Failure: Error { case unrecognizedTarget }
+    enum OpenResult {
+        case opened
+        case unavailable
+        case scriptNeedsReview
+    }
+
+    private enum Failure: Error { case unrecognizedTarget, unreadableScript }
 
     private struct Update: Sendable {
         let library: LauncherLibrary
@@ -45,7 +51,8 @@ final class LauncherHandler: ObservableObject {
             let items = await Task.detached(priority: .userInitiated) {
                 var seen = Set<URL>()
                 return urls.compactMap { url in
-                    seen.insert(url).inserted ? system.item(for: url) : nil
+                    guard seen.insert(url).inserted else { return nil }
+                    return system.item(for: url) ?? system.scriptItem(for: url)
                 }
             }.value
             guard !items.isEmpty else { throw Failure.unrecognizedTarget }
@@ -69,10 +76,32 @@ final class LauncherHandler: ObservableObject {
     func rebind(_ item: LauncherItem, to url: URL) {
         let system = self.system
         run { store in
-            let candidate = await Task.detached(priority: .userInitiated) { system.item(for: url) }.value
+            let candidate = await Task.detached(priority: .userInitiated) {
+                item.target.kind == .script ? system.scriptItem(for: url) : system.item(for: url)
+            }.value
             guard let candidate else { throw Failure.unrecognizedTarget }
             let library = try await store.edit(.rebindItem(id: item.id, target: candidate.target))
             return Update(library: library, notice: "已更新「\(item.name)」的位置。", repairedItem: item.id)
+        }
+    }
+
+    func addScript(_ url: URL, group: String) {
+        let system = self.system
+        run { store in
+            let item = await Task.detached(priority: .userInitiated) { system.scriptItem(for: url) }.value
+            guard let item else { throw Failure.unreadableScript }
+            return Update(library: try await store.edit(.addItems([item], group: group)))
+        }
+    }
+
+    func reviewScript(_ item: LauncherItem) {
+        guard case .script(let script) = item.target else { return }
+        let system = self.system
+        run { store in
+            let digest = await Task.detached(priority: .userInitiated) { system.digest(for: script) }.value
+            guard let digest else { throw Failure.unreadableScript }
+            let library = try await store.edit(.reviewScript(id: item.id, reference: script.reference, digest: digest))
+            return Update(library: library, notice: "已核验「\(item.name)」。", repairedItem: item.id)
         }
     }
 
@@ -80,17 +109,20 @@ final class LauncherHandler: ObservableObject {
         library?.search(query, group: group) ?? []
     }
 
-    func open(_ item: LauncherItem) async -> Bool {
+    func open(_ item: LauncherItem) async -> OpenResult {
+        if case .script(let script) = item.target, script.reviewedDigest == nil { return .scriptNeedsReview }
         let system = self.system
         let resolved = await Task.detached(priority: .userInitiated) { system.resolve(item.target) }.value
-        guard !Task.isCancelled, library?.groups.contains(where: { $0.items.contains(item) }) == true else { return false }
-        if let resolved, system.open(resolved.destination) {
+        guard !Task.isCancelled, library?.groups.contains(where: { $0.items.contains(item) }) == true else {
+            return .unavailable
+        }
+        if let resolved, await system.open(resolved.destination) {
             unavailableItems.remove(item.id)
             if let target = resolved.refreshedTarget { edit(.rebindItem(id: item.id, target: target)) }
-            return true
+            return .opened
         }
         unavailableItems.insert(item.id)
-        return false
+        return item.target.kind == .script && resolved == nil ? .scriptNeedsReview : .unavailable
     }
 
     private func run(_ operation: @escaping @Sendable (LauncherLibraryStore) async throws -> Update) {
@@ -115,8 +147,12 @@ final class LauncherHandler: ObservableObject {
                 self?.problem = "请填写有效名称。"
             } catch LauncherLibrary.Failure.incompatibleTarget {
                 self?.problem = "请为此项目选择相同类型的目标。"
+            } catch LauncherLibrary.Failure.scriptChanged {
+                self?.problem = "脚本位置已改变，请核对后重试。"
             } catch Failure.unrecognizedTarget {
                 self?.problem = "无法识别所选目标。此入口支持应用、普通文件和文件夹。"
+            } catch Failure.unreadableScript {
+                self?.problem = "无法读取所选脚本。请检查格式或重新定位。"
             } catch {
                 self?.problem = "无法读取或保存项目库。"
             }

@@ -4,13 +4,14 @@ import Foundation
 public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
     public enum Target: Codable, Equatable, Sendable {
         public enum Kind: Equatable, Sendable {
-            case application, file, folder, website
+            case application, file, folder, website, script
         }
 
         case application(bundleIdentifier: String, location: URL? = nil)
         case file(LauncherFileReference)
         case folder(LauncherFileReference)
         case website(URL)
+        case script(LauncherScript)
 
         public var kind: Kind {
             switch self {
@@ -18,6 +19,7 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
             case .file: .file
             case .folder: .folder
             case .website: .website
+            case .script: .script
             }
         }
 
@@ -26,6 +28,7 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
             case .application(_, let location): location
             case .file(let reference), .folder(let reference): reference.location
             case .website: nil
+            case .script(let script): script.reference.location
             }
         }
 
@@ -66,6 +69,41 @@ public struct LauncherFileReference: Codable, Equatable, Sendable {
     public init(location: URL, bookmark: Data?) {
         self.location = location
         self.bookmark = bookmark
+    }
+}
+
+/// An explicitly chosen script. Approval is scoped to the reviewed contents.
+public struct LauncherScript: Codable, Equatable, Sendable {
+    public enum Language {
+        case shell, zsh, bash, appleScript, python, ruby
+
+        public init?(pathExtension: String) {
+            switch pathExtension.lowercased() {
+            case "sh": self = .shell
+            case "zsh", "command": self = .zsh
+            case "bash": self = .bash
+            case "scpt", "applescript": self = .appleScript
+            case "py": self = .python
+            case "rb": self = .ruby
+            default: return nil
+            }
+        }
+    }
+
+    public let reference: LauncherFileReference
+    public let reviewedDigest: String?
+
+    public init(reference: LauncherFileReference, reviewedDigest: String? = nil) {
+        self.reference = reference
+        self.reviewedDigest = reviewedDigest
+    }
+
+    public func hasReviewed(_ digest: String) -> Bool {
+        reviewedDigest == digest && Self.validDigest(digest)
+    }
+
+    static func validDigest(_ digest: String) -> Bool {
+        digest.utf8.count == 64 && digest.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
     }
 }
 

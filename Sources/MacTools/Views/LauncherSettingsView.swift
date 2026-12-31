@@ -58,6 +58,7 @@ struct LauncherSettingsView: View {
                             Button("应用…") { chooseLocalTarget(for: group.id, applicationsOnly: true) }
                             Button("文件或文件夹…") { chooseLocalTarget(for: group.id, applicationsOnly: false) }
                             Button("网站…") { beginEdit(.website(group.id), name: "") }
+                            Button("脚本…") { chooseScript(for: group.id) }
                         }
                     }
                     .disabled(launcher.working)
@@ -138,7 +139,9 @@ struct LauncherSettingsView: View {
     private func itemRow(_ item: LauncherItem, at index: Int, in group: LauncherGroup) -> some View {
         LabeledContent(item.name) {
             HStack {
-                if launcher.unavailableItems.contains(item.id) {
+                if case .script(let script) = item.target, script.reviewedDigest == nil {
+                    Text("待核验").foregroundStyle(.secondary)
+                } else if launcher.unavailableItems.contains(item.id) {
                     Text("不可用").foregroundStyle(.secondary)
                 }
                 itemMenu(item, at: index, in: group)
@@ -151,6 +154,10 @@ struct LauncherSettingsView: View {
             Button("重命名…") { beginEdit(.item(item.id), name: item.name) }
             if item.target.kind != .website {
                 Button("重新定位…") { chooseLocation(for: item) }
+            }
+            if case .script(let script) = item.target {
+                Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting([script.reference.location]) }
+                Button("核验脚本…") { confirmScriptReview(item, script: script) }
             }
             Button("上移") { launcher.edit(.reorderItem(id: item.id, by: -1)) }.disabled(index == 0)
             Button("下移") { launcher.edit(.reorderItem(id: item.id, by: 1)) }.disabled(index == group.items.count - 1)
@@ -212,6 +219,7 @@ struct LauncherSettingsView: View {
         switch item.target.kind {
         case .application: panel.allowedContentTypes = [.applicationBundle]
         case .file: break
+        case .script: break
         case .folder:
             panel.canChooseFiles = false
             panel.canChooseDirectories = true
@@ -222,6 +230,25 @@ struct LauncherSettingsView: View {
         if panel.runModal() == .OK, let url = panel.url {
             launcher.rebind(item, to: url)
         }
+    }
+
+    private func chooseScript(for group: String) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "添加脚本"
+        if panel.runModal() == .OK, let url = panel.url {
+            launcher.addScript(url, group: group)
+        }
+    }
+
+    private func confirmScriptReview(_ item: LauncherItem, script: LauncherScript) {
+        let alert = NSAlert()
+        alert.messageText = "核验脚本「\(item.name)」"
+        alert.informativeText = "检查此文件后，可允许启动器运行当前内容。\n\(script.reference.location.path)"
+        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: "标记为已核验")
+        if alert.runModal() == .alertSecondButtonReturn { launcher.reviewScript(item) }
     }
 }
 #endif

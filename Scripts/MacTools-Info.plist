@@ -22,5 +22,7 @@
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>桌面工具箱在你运行已核验的 AppleScript 时，使用自动化与脚本指定的应用交互。</string>
 </dict>
 </plist>

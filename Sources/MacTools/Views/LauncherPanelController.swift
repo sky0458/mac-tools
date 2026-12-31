@@ -229,14 +229,17 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         guard opening == nil, rows.indices.contains(selected) else { return }
         let item = rows[selected]
         opening = Task { [weak self, handler] in
-            let opened = await handler.open(item)
+            let result = await handler.open(item)
             guard let self else { return }
             self.opening = nil
             guard !Task.isCancelled else { return }
-            if opened {
+            switch result {
+            case .opened:
                 self.view.window?.orderOut(nil)
-            } else {
+            case .unavailable:
                 self.footer.stringValue = "无法打开「\(item.name)」。"
+            case .scriptNeedsReview:
+                self.footer.stringValue = "请先在启动器设置中核验脚本。"
             }
         }
     }
@@ -314,6 +317,7 @@ private final class LauncherResultCell: NSTableCellView {
         case .folder: symbol = "folder"
         case .file: symbol = "doc"
         case .website: symbol = "globe"
+        case .script: symbol = "terminal"
         case .application:
             symbol = switch item.id {
             case "com.apple.finder": "folder"

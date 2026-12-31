@@ -25,6 +25,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case reorderItem(id: String, by: Int)
         case moveItem(id: String, toGroup: String)
         case rebindItem(id: String, target: LauncherItem.Target)
+        case reviewScript(id: String, reference: LauncherFileReference, digest: String)
     }
 
     public enum Failure: Error, Equatable {
@@ -35,6 +36,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case unknownItem
         case duplicateIdentifier
         case incompatibleTarget
+        case scriptChanged
     }
 
     public let schemaVersion: Int
@@ -125,9 +127,21 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
             if let oldPath = item.target.localLocation?.path {
                 item.aliases = item.aliases.map { $0 == oldPath ? location.path : $0 }
             }
-            item.target = target
+            if case .script(let script) = target {
+                item.target = .script(LauncherScript(reference: script.reference))
+            } else {
+                item.target = target
+            }
             guard Self.validItem(item) else { throw Failure.invalidLibrary }
             groups[group].items[index] = item
+        case .reviewScript(let id, let reference, let digest):
+            guard let (group, index) = itemIndex(id) else { throw Failure.unknownItem }
+            let current = groups[group].items[index]
+            guard case .script(let script) = current.target, script.reference == reference else {
+                throw Failure.scriptChanged
+            }
+            guard LauncherScript.validDigest(digest) else { throw Failure.invalidLibrary }
+            groups[group].items[index].target = .script(LauncherScript(reference: reference, reviewedDigest: digest))
         }
     }
 
@@ -173,6 +187,8 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
             return reference.location.isFileURL
         case .website(let url):
             return LauncherItem.Target.isWebsite(url)
+        case .script(let script):
+            return script.reference.location.isFileURL && script.reviewedDigest.map(LauncherScript.validDigest) != false
         }
     }
 }

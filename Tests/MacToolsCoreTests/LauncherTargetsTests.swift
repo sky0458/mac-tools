@@ -73,4 +73,30 @@ struct LauncherTargetsTests {
         }
         #expect(library.search("").isEmpty)
     }
+
+    @Test func scriptApprovalAppliesOnlyToTheReviewedContentsAndReference() throws {
+        let path = URL(fileURLWithPath: "/sample/task.sh")
+        let reference = LauncherFileReference(location: path, bookmark: nil)
+        let original = LauncherScript(reference: reference)
+        let item = LauncherItem(id: "script", name: "任务", target: .script(original))
+        let approved = String(repeating: "a", count: 64)
+        let changed = String(repeating: "b", count: 64)
+        var library = LauncherLibrary(groups: [LauncherGroup(id: "work", name: "工作", items: [item])])
+        #expect(!original.hasReviewed(approved))
+        #expect(throws: LauncherLibrary.Failure.invalidLibrary) {
+            try library.apply(.reviewScript(id: item.id, reference: reference, digest: "invalid"))
+        }
+
+        try library.apply(.reviewScript(id: item.id, reference: reference, digest: approved))
+        let reviewed = try #require(library.search("").first)
+        #expect(reviewed.target == .script(LauncherScript(reference: reference, reviewedDigest: approved)))
+        #expect(LauncherScript(reference: reference, reviewedDigest: approved).hasReviewed(approved))
+        #expect(!LauncherScript(reference: reference, reviewedDigest: approved).hasReviewed(changed))
+
+        let moved = LauncherFileReference(location: URL(fileURLWithPath: "/sample/other.sh"), bookmark: nil)
+        try library.apply(.rebindItem(
+            id: item.id, target: .script(LauncherScript(reference: moved, reviewedDigest: approved))
+        ))
+        #expect(library.search("").first?.target == .script(LauncherScript(reference: moved)))
+    }
 }

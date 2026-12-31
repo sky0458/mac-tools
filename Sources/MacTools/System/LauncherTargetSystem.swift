@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import CryptoKit
 import MacToolsCore
 import UniformTypeIdentifiers
 
@@ -7,6 +8,7 @@ struct LauncherTargetSystem: Sendable {
     enum Destination: Sendable {
         case application(identifier: String, location: URL?)
         case url(URL)
+        case script(interpreter: URL, location: URL)
     }
 
     struct Resolution: Sendable {
@@ -35,11 +37,17 @@ struct LauncherTargetSystem: Sendable {
             return Resolution(destination: .url(url), refreshedTarget: refreshed)
         case .website(let url):
             return Resolution(destination: .url(url))
+        case .script(let script):
+            guard let (url, _) = resolve(script.reference),
+                  let language = LauncherScript.Language(pathExtension: url.pathExtension),
+                  let digest = digest(of: url), script.hasReviewed(digest) else { return nil }
+            let interpreter = URL(fileURLWithPath: Self.interpreter(for: language))
+            return Resolution(destination: .script(interpreter: interpreter, location: url))
         }
     }
 
     @MainActor
-    func open(_ destination: Destination) -> Bool {
+    func open(_ destination: Destination) async -> Bool {
         switch destination {
         case .application(let identifier, let location):
             if let location, NSWorkspace.shared.open(location) { return true }
@@ -47,6 +55,8 @@ struct LauncherTargetSystem: Sendable {
             return NSWorkspace.shared.open(url)
         case .url(let url):
             return NSWorkspace.shared.open(url)
+        case .script(let interpreter, let location):
+            return await Self.startScript(interpreter: interpreter, at: location)
         }
     }
 
@@ -74,6 +84,67 @@ struct LauncherTargetSystem: Sendable {
             else { return nil }
         }
         return LauncherItem(id: UUID().uuidString, name: name, aliases: [url.path], target: target)
+    }
+
+    func scriptItem(for url: URL) -> LauncherItem? {
+        guard url.isFileURL, LauncherScript.Language(pathExtension: url.pathExtension) != nil,
+              let values = try? localValues(url), values.isRegularFile == true else { return nil }
+        let reference = LauncherFileReference(location: url, bookmark: bookmark(for: url))
+        return LauncherItem(
+            id: UUID().uuidString, name: values.localizedName ?? url.lastPathComponent, aliases: [url.path],
+            target: .script(LauncherScript(reference: reference))
+        )
+    }
+
+    func digest(for script: LauncherScript) -> String? {
+        guard let (url, _) = resolve(script.reference), LauncherScript.Language(pathExtension: url.pathExtension) != nil else {
+            return nil
+        }
+        return digest(of: url)
+    }
+
+    private func digest(of url: URL) -> String? {
+        guard (try? localValues(url).isRegularFile) == true,
+              let input = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? input.close() }
+        var digest = SHA256()
+        do {
+            while let bytes = try input.read(upToCount: 64 * 1024), !bytes.isEmpty {
+                digest.update(data: bytes)
+            }
+            return digest.finalize().map { String(format: "%02x", $0) }.joined()
+        } catch {
+            return nil
+        }
+    }
+
+    private static func interpreter(for language: LauncherScript.Language) -> String {
+        switch language {
+        case .shell: "/bin/sh"
+        case .zsh: "/bin/zsh"
+        case .bash: "/bin/bash"
+        case .appleScript: "/usr/bin/osascript"
+        case .python: "/usr/bin/python3"
+        case .ruby: "/usr/bin/ruby"
+        }
+    }
+
+    @concurrent
+    private static func startScript(interpreter: URL, at url: URL) async -> Bool {
+        guard !Task.isCancelled, FileManager.default.isExecutableFile(atPath: interpreter.path) else { return false }
+        let process = Process()
+        process.executableURL = interpreter
+        process.arguments = [url.path]
+        process.currentDirectoryURL = url.deletingLastPathComponent()
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+            return true
+        } catch {
+            return false
+        }
     }
 
     private func resolve(_ reference: LauncherFileReference) -> (url: URL, stale: Bool)? {
