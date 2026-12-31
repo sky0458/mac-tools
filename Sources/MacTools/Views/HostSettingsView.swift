@@ -9,6 +9,7 @@ struct HostSettingsView: View {
     @ObservedObject var shortcut: SettingsShortcutHandler
     @ObservedObject var launcherShortcut: SettingsShortcutHandler
     @ObservedObject var notesShortcut: SettingsShortcutHandler
+    let menuBarShortcuts: [SettingsShortcutHandler]
     @ObservedObject var loginItem: LoginItemHandler
     @ObservedObject var scroll: VerticalScrollHandler
     @ObservedObject var launcher: LauncherHandler
@@ -86,32 +87,67 @@ struct HostSettingsView: View {
     }
 
     private var shortcutSettings: some View {
-        Form {
-            shortcutSection("打开设置", binding: shortcut) {
-                launcherShortcut.cancelRecording()
-                notesShortcut.cancelRecording()
-            }
-            shortcutSection("显示启动器", binding: launcherShortcut) {
-                shortcut.cancelRecording()
-                notesShortcut.cancelRecording()
-            }
-            shortcutSection("便签显隐", binding: notesShortcut) {
-                shortcut.cancelRecording()
-                launcherShortcut.cancelRecording()
+        let bindings = [shortcut, launcherShortcut, notesShortcut] + menuBarShortcuts
+        return Form {
+            ForEach(bindings, id: \.action) { binding in
+                ShortcutPreferenceSection(binding: binding) {
+                    for other in bindings where other !== binding { other.cancelRecording() }
+                }
             }
         }
         .formStyle(.grouped)
         .onDisappear {
-            shortcut.cancelRecording()
-            launcherShortcut.cancelRecording()
-            notesShortcut.cancelRecording()
+            for binding in bindings { binding.cancelRecording() }
         }
     }
 
-    private func shortcutSection(
-        _ title: LocalizedStringKey, binding: SettingsShortcutHandler, cancelOther: @escaping () -> Void
-    ) -> some View {
-        Section(title) {
+    private var menuBarSettings: some View {
+        Form {
+            Section("菜单栏管理") {
+                Toggle("启用菜单栏管理", isOn: Binding(
+                    get: { menuBar.settings.menuBarEnabled },
+                    set: { menuBar.setEnabled($0) }
+                ))
+                LabeledContent("辅助功能权限", value: menuBar.authorized ? "已授权" : "未授权")
+                LabeledContent("运行状态", value: statusText)
+                Toggle("自动收起", isOn: Binding(
+                    get: { menuBar.settings.menuBarAutoCollapse != false },
+                    set: { menuBar.setAutoCollapse($0) }
+                ))
+                Stepper(value: Binding(
+                    get: { menuBar.settings.menuBarCollapseDelay ?? 5 },
+                    set: { menuBar.setCollapseDelay($0) }
+                ), in: 2...30) {
+                    LabeledContent("自动收起延时", value: "\(menuBar.settings.menuBarCollapseDelay ?? 5) 秒")
+                }
+                .disabled(menuBar.settings.menuBarAutoCollapse == false)
+                Button("打开系统权限设置…") { menuBar.openPrivacySettings() }
+                if let problem = menuBar.problem {
+                    Text(problem).font(.callout).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var statusText: String {
+        switch menuBar.status {
+        case .off: "关闭"
+        case .waitingForPermission: "等待授权"
+        case .ready: "就绪，规则尚未运行"
+        case .running: "运行中"
+        case .paused: "已暂停"
+        case .needsAttention: "需处理"
+        }
+    }
+}
+
+private struct ShortcutPreferenceSection: View {
+    @ObservedObject var binding: SettingsShortcutHandler
+    let cancelOther: () -> Void
+
+    var body: some View {
+        Section(binding.title) {
             LabeledContent("当前生效", value: binding.active?.description ?? "未设置")
             if let saved = binding.saved, binding.active == nil {
                 LabeledContent("已选择", value: saved.description)
@@ -137,41 +173,6 @@ struct HostSettingsView: View {
             if let message = binding.message {
                 Text(message).font(.callout).foregroundStyle(.secondary)
             }
-        }
-    }
-
-    private var menuBarSettings: some View {
-        Form {
-            Section("菜单栏管理") {
-                Toggle("启用菜单栏管理", isOn: Binding(
-                    get: { menuBar.settings.menuBarEnabled },
-                    set: { menuBar.setEnabled($0) }
-                ))
-                LabeledContent("辅助功能权限", value: menuBar.authorized ? "已授权" : "未授权")
-                LabeledContent("运行状态", value: statusText)
-                Stepper(value: Binding(
-                    get: { menuBar.settings.menuBarCollapseDelay ?? 5 },
-                    set: { menuBar.setCollapseDelay($0) }
-                ), in: 2...30) {
-                    LabeledContent("自动收起延时", value: "\(menuBar.settings.menuBarCollapseDelay ?? 5) 秒")
-                }
-                Button("打开系统权限设置…") { menuBar.openPrivacySettings() }
-                if let problem = menuBar.problem {
-                    Text(problem).font(.callout).foregroundStyle(.secondary)
-                }
-            }
-        }
-        .formStyle(.grouped)
-    }
-
-    private var statusText: String {
-        switch menuBar.status {
-        case .off: "关闭"
-        case .waitingForPermission: "等待授权"
-        case .ready: "就绪，规则尚未运行"
-        case .running: "运行中"
-        case .paused: "已暂停"
-        case .needsAttention: "需处理"
         }
     }
 }

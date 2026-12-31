@@ -16,6 +16,7 @@ final class MenuBarShelvingHandler {
     private var spaceObserver: (any NSObjectProtocol)?
     private let reader = MenuBarPlacementReader()
     private let accessibility = AccessibilityAdapter()
+    private let preferences = MenuBarPreferences(repository: SettingsFile.repository())
 
     var onShelvingChanged: ((Bool) -> Void)?
 
@@ -113,7 +114,7 @@ final class MenuBarShelvingHandler {
     }
 
     private var enabledByUser: Bool {
-        (try? SettingsFile.repository()?.read().menuBarEnabled) == true
+        (try? preferences.load().menuBarEnabled) == true
     }
 
     private func verifiedTarget(_ item: MenuBarTextItem, in snapshot: MenuBarPlacementReader.Snapshot) -> MenuBarPosition? {

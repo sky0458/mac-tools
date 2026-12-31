@@ -11,13 +11,15 @@ final class MenuBarAccessHandler: ObservableObject {
     @Published private var running = false
     private var settingsLoaded = false
     private var recoveryNeeded = false
-    private let repository: SettingsRepository?
+    private let preferences: MenuBarPreferences
     private let accessibility = AccessibilityAdapter()
     private let onDisabled: () -> Void
+    private let onCollapseChanged: () -> Void
 
-    init(onDisabled: @escaping () -> Void) {
-        repository = SettingsFile.repository()
+    init(onDisabled: @escaping () -> Void, onCollapseChanged: @escaping () -> Void) {
+        preferences = MenuBarPreferences(repository: SettingsFile.repository())
         self.onDisabled = onDisabled
+        self.onCollapseChanged = onCollapseChanged
     }
 
     var status: ModuleStatus {
@@ -29,8 +31,7 @@ final class MenuBarAccessHandler: ObservableObject {
         authorized = accessibility.granted
         guard !settingsLoaded else { return }
         do {
-            guard let repository else { throw CocoaError(.fileNoSuchFile) }
-            settings = try repository.read()
+            settings = try preferences.load()
             settingsLoaded = true
             recoveryNeeded = false
             problem = nil
@@ -45,27 +46,29 @@ final class MenuBarAccessHandler: ObservableObject {
     }
 
     func setEnabled(_ enabled: Bool) {
-        refresh()
-        guard settingsLoaded, let repository else { return }
-        do {
-            settings = try repository.update { $0.menuBarEnabled = enabled }
-            recoveryNeeded = false
-            problem = nil
-            if !enabled { onDisabled() }
-        } catch {
-            recoveryNeeded = true
-            problem = "无法保存更改，已保留原来的选择。"
-        }
+        if update(.enabled(enabled)), !enabled { onDisabled() }
+    }
+
+    func setAutoCollapse(_ enabled: Bool) {
+        if update(.automaticCollapse(enabled)) { onCollapseChanged() }
     }
 
     func setCollapseDelay(_ delay: Int) {
+        if update(.collapseDelay(delay)) { onCollapseChanged() }
+    }
+
+    private func update(_ edit: MenuBarPreferences.Edit) -> Bool {
         refresh()
-        guard settingsLoaded, let repository else { return }
+        guard settingsLoaded else { return false }
         do {
-            settings = try repository.update { $0.menuBarCollapseDelay = min(max(delay, 2), 30) }
+            settings = try preferences.change(edit)
+            recoveryNeeded = false
             problem = nil
+            return true
         } catch {
-            problem = "无法保存自动收起延时。"
+            recoveryNeeded = true
+            problem = "无法保存菜单栏设置。"
+            return false
         }
     }
 

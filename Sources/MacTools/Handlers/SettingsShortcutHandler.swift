@@ -12,7 +12,7 @@ final class SettingsShortcutHandler: ObservableObject {
     @Published private(set) var message: String?
     private let preferences: ShortcutPreferences
     private let adapter: GlobalShortcutAdapter
-    private let action: ShortcutAction
+    let action: ShortcutAction
     private let recorder: ShortcutRecorder
 
     init(action: ShortcutAction, preferences: ShortcutPreferences, adapter: GlobalShortcutAdapter) {
@@ -22,13 +22,19 @@ final class SettingsShortcutHandler: ObservableObject {
         recorder = ShortcutRecorder(shortcuts: adapter)
     }
 
+    var title: String {
+        switch action {
+        case .settings: "打开设置"
+        case .launcher: "显示启动器"
+        case .notes: "便签显隐"
+        case .menuBarHidden: "展开或收起隐藏项目"
+        case .menuBarAlwaysHidden: "显示或收起始终隐藏项目"
+        case .menuBarSearch: "搜索菜单栏项目"
+        }
+    }
+
     func start(perform: @escaping () -> Void) {
         do {
-            let title = switch action {
-            case .settings: "打开设置"
-            case .launcher: "显示启动器"
-            case .notes: "便签显隐"
-            }
             try adapter.start(.preference(action), title: title, perform: perform)
             if let saved = try preferences.chosen(for: action) {
                 self.saved = saved

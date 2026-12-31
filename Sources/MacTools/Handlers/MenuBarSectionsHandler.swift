@@ -31,6 +31,7 @@ final class MenuBarSectionsHandler {
 
     private let reader = MenuBarPlacementReader()
     private let accessibility = AccessibilityAdapter()
+    private let preferences = MenuBarPreferences(repository: SettingsFile.repository())
     private var alwaysDivider: NSStatusItem?
     private var hiddenDivider: NSStatusItem?
     private var layout: MenuBarSectionLayout?
@@ -227,15 +228,17 @@ final class MenuBarSectionsHandler {
         return failure("读回不能确认三区，已恢复显示。")
     }
 
+    func refreshCollapsePreference() { updateCollapseTimer() }
+
     private func updateCollapseTimer() {
         collapseTask?.cancel()
         collapseTask = nil
         guard layout != nil, exposure != .collapsed, !inventoryKey, !inStatusMenu,
-              !NSWorkspace.shared.isVoiceOverEnabled else { return }
-        let delay = (try? SettingsFile.repository()?.read())?.menuBarCollapseDelay
+              !NSWorkspace.shared.isVoiceOverEnabled, let saved = try? preferences.load(),
+              let delay = MenuBarPreferences.collapseDelay(for: saved) else { return }
         collapseTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: .seconds(min(max(delay ?? 5, 2), 30)))
+                try await Task.sleep(for: .seconds(delay))
             } catch {
                 return
             }
@@ -246,7 +249,7 @@ final class MenuBarSectionsHandler {
     }
 
     private var enabled: Bool {
-        accessibility.granted && (try? SettingsFile.repository()?.read().menuBarEnabled) == true
+        accessibility.granted && (try? preferences.load().menuBarEnabled) == true
     }
 
     private var inputAvailable: Bool {

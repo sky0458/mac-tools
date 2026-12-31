@@ -19,6 +19,9 @@ final class HostActions {
     private lazy var notesShortcut = SettingsShortcutHandler(
         action: .notes, preferences: shortcutPreferences, adapter: globalShortcuts
     )
+    private lazy var menuBarShortcuts: [SettingsShortcutHandler] = [
+        ShortcutAction.menuBarHidden, .menuBarAlwaysHidden, .menuBarSearch,
+    ].map { SettingsShortcutHandler(action: $0, preferences: shortcutPreferences, adapter: globalShortcuts) }
     private var loginItem: LoginItemHandler?
     private var inventoryWindow: NSWindowController?
     private var launcherPanel: NSPanel?
@@ -43,7 +46,10 @@ final class HostActions {
     )
     private var sleeping = false
     private var sessionActive = true
-    private lazy var menuBar = MenuBarAccessHandler(onDisabled: { [weak self] in self?.restoreMenuBar() })
+    private lazy var menuBar = MenuBarAccessHandler(
+        onDisabled: { [weak self] in self?.restoreMenuBar() },
+        onCollapseChanged: { [weak self] in self?.sections.refreshCollapsePreference() }
+    )
 
     func start() {
         shelving.onShelvingChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
@@ -51,6 +57,10 @@ final class HostActions {
         shortcut.start { [weak self] in self?.openSettings() }
         launcherShortcut.start { [weak self] in self?.openLauncher(toggle: true) }
         notesShortcut.start { [weak self] in self?.openNotes(toggle: true) }
+        for binding in menuBarShortcuts {
+            let action = binding.action
+            binding.start { [weak self] in self?.performMenuBarShortcut(action) }
+        }
         launcher.startShortcuts { [weak self] item in self?.openLauncherShortcut(item) }
         Task { @MainActor [weak self] in self?.scroll.refresh() }
         keyboard.restore()
@@ -62,6 +72,7 @@ final class HostActions {
         shortcut.stop()
         launcherShortcut.stop()
         notesShortcut.stop()
+        for binding in menuBarShortcuts { binding.stop() }
         launcherShortcutWork?.cancel()
         launcher.stopShortcuts()
         launcherPanel?.orderOut(nil)
@@ -158,6 +169,15 @@ final class HostActions {
         }
     }
 
+    private func performMenuBarShortcut(_ action: ShortcutAction) {
+        switch action {
+        case .menuBarHidden: toggleSection(alwaysHidden: false)
+        case .menuBarAlwaysHidden: toggleSection(alwaysHidden: true)
+        case .menuBarSearch: openMenuBarInventory()
+        case .settings, .launcher, .notes: break
+        }
+    }
+
     func openSettings() {
         if settings == nil {
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -165,6 +185,7 @@ final class HostActions {
             self.loginItem = loginItem
             let root = HostSettingsView(version: version, menuBar: menuBar,
                                         shortcut: shortcut, launcherShortcut: launcherShortcut, notesShortcut: notesShortcut,
+                                        menuBarShortcuts: menuBarShortcuts,
                                         loginItem: loginItem, scroll: scroll, launcher: launcher,
                                         itemShortcutRecorder: ShortcutRecorder(shortcuts: globalShortcuts),
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard, migration: migration)

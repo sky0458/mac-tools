@@ -3,6 +3,46 @@ import MacToolsCore
 import Testing
 
 struct SettingsRepositoryTests {
+    @Test func menuBarAutomaticCollapseCanBeDisabledAndKeepsItsSavedDelay() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = SettingsRepository(file: root.appendingPathComponent("settings.json"))
+        let notes = Shortcut(keyCode: 122, keyLabel: "F1", modifiers: .shift)
+        try repository.save(SavedSettings(menuBarEnabled: true, notesShortcut: .assigned(notes)))
+        let menu = MenuBarPreferences(repository: repository)
+        #expect(MenuBarPreferences.collapseDelay(for: try menu.load()) == 5)
+
+        let lengthened = try menu.change(.collapseDelay(42))
+        #expect(MenuBarPreferences.collapseDelay(for: lengthened) == 30)
+        let stopped = try menu.change(.automaticCollapse(false))
+        #expect(MenuBarPreferences.collapseDelay(for: stopped) == nil)
+        #expect(stopped.menuBarCollapseDelay == 30)
+        let restarted = try menu.change(.automaticCollapse(true))
+        #expect(MenuBarPreferences.collapseDelay(for: restarted) == 30)
+        #expect(restarted.menuBarEnabled)
+        #expect(restarted.notesShortcut == .assigned(notes))
+    }
+
+    @Test func menuBarShortcutsUseIndependentActionsAndPreserveOtherBindings() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = SettingsRepository(file: root.appendingPathComponent("settings.json"))
+        let shortcuts = ShortcutPreferences(repository: repository)
+        let regular = Shortcut(keyCode: 103, keyLabel: "F11", modifiers: .control)
+        let always = Shortcut(keyCode: 111, keyLabel: "F12", modifiers: .control)
+        let search = Shortcut(keyCode: 49, keyLabel: "空格", modifiers: [.control, .shift])
+        #expect(try shortcuts.chosen(for: .menuBarHidden) == nil)
+
+        try shortcuts.set(regular, for: .menuBarHidden)
+        try shortcuts.set(always, for: .menuBarAlwaysHidden)
+        try shortcuts.set(search, for: .menuBarSearch)
+        try shortcuts.set(nil, for: .menuBarAlwaysHidden)
+        #expect(try ShortcutPreferences(repository: repository).chosen(for: .menuBarHidden) == regular)
+        #expect(try shortcuts.chosen(for: .menuBarAlwaysHidden) == nil)
+        #expect(try shortcuts.chosen(for: .menuBarSearch) == search)
+        #expect(try shortcuts.chosen(for: .launcher) == Shortcut(keyCode: 49, keyLabel: "空格", modifiers: .option))
+    }
+
     @Test func persistsChosenIntentAcrossInstances() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }

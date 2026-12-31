@@ -40,10 +40,13 @@ public struct Shortcut: Codable, Equatable, Sendable {
 }
 
 /// Independent actions registered with the application's global shortcut service.
-public enum ShortcutAction: Hashable, Sendable {
+public enum ShortcutAction: String, Hashable, Sendable {
     case settings
     case launcher
     case notes
+    case menuBarHidden
+    case menuBarAlwaysHidden
+    case menuBarSearch
 }
 
 /// Distinguishes an explicit opt-out from an untouched default.
@@ -79,6 +82,8 @@ public struct ShortcutPreferences {
             case .disabled: nil
             case nil: Shortcut(keyCode: 122, keyLabel: "F1", modifiers: .shift)
             }
+        case .menuBarHidden, .menuBarAlwaysHidden, .menuBarSearch:
+            return settings.menuBarShortcuts?[action.rawValue]
         }
     }
 
@@ -90,6 +95,10 @@ public struct ShortcutPreferences {
             case .settings: settings.settingsShortcut = shortcut
             case .launcher: settings.launcherShortcut = shortcut.map(ShortcutPreference.assigned) ?? .disabled
             case .notes: settings.notesShortcut = shortcut.map(ShortcutPreference.assigned) ?? .disabled
+            case .menuBarHidden, .menuBarAlwaysHidden, .menuBarSearch:
+                var bindings = settings.menuBarShortcuts ?? [:]
+                bindings[action.rawValue] = shortcut
+                settings.menuBarShortcuts = bindings.isEmpty ? nil : bindings
             }
         }
     }
