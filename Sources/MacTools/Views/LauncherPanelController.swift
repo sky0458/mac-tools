@@ -511,6 +511,8 @@ struct LauncherResultAppearance {
             (kind, symbol, source) = ("脚本", "terminal", script.reference.location.path)
         case .system(let action, _):
             (kind, symbol, source) = ("系统操作", "gearshape", action.title)
+        case .needsLocation(_, let original):
+            (kind, symbol, source) = ("待定位", "questionmark.folder", original)
         case .application(let identifier, let location):
             kind = "应用"
             source = location?.path ?? item.aliases.first ?? identifier

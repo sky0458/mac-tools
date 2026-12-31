@@ -187,21 +187,23 @@ public struct RolanMigrationPreview: Equatable, Sendable {
             return nil
         }
         guard location != nil || bookmark != nil else { return nil }
-        let needsLocation = markedUnavailable || location.map(isMacLocation) != true
+        let needsLocation = markedUnavailable || location.flatMap(localFileURL) == nil
         if needsLocation { issues.insert(.unresolvedTargets) }
         return .local(kind: local, path: location, bookmark: bookmark, markedUnavailable: needsLocation)
     }
 
-    private static func isMacLocation(_ text: String) -> Bool {
+    /// Resolves an absolute local macOS path, leaving Windows and remote file URLs for manual rebinding.
+    public static func localFileURL(_ text: String) -> URL? {
         let path: String
         if let url = URL(string: text), url.isFileURL {
-            guard url.host?.isEmpty != false else { return false }
+            if let host = url.host, !host.isEmpty, host.lowercased() != "localhost" { return nil }
             path = url.path
         } else {
             path = text
         }
-        guard path.hasPrefix("/"), !path.hasPrefix("//"), let first = path.split(separator: "/").first else { return false }
-        return first.count != 2 || first.last != ":"
+        guard path.hasPrefix("/"), !path.hasPrefix("//") else { return nil }
+        if let first = path.split(separator: "/").first, first.count == 2, first.last == ":" { return nil }
+        return URL(fileURLWithPath: path)
     }
 
     private static func inferKind(_ target: String) -> String {

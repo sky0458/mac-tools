@@ -206,6 +206,8 @@ struct LauncherSettingsView: View {
                     Text("待核验").foregroundStyle(.secondary)
                 } else if case .system(_, let reviewed) = item.target, !reviewed {
                     Text("待核验").foregroundStyle(.secondary)
+                } else if item.target.requiresLocation {
+                    Text("待定位").foregroundStyle(.secondary)
                 } else if launcher.unavailableItems.contains(item.id) {
                     Text("不可用").foregroundStyle(.secondary)
                 } else if let shortcut = launcher.activeShortcuts[item.id] {

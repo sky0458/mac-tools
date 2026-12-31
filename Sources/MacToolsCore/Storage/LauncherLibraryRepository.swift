@@ -104,8 +104,8 @@ public struct LauncherLibraryRepository: Sendable {
     }
 
     private static func isSnapshotID(_ value: String) -> Bool {
-        value.utf8.count <= 64
-            && (value.hasPrefix("daily-") || value.hasPrefix("manual-") || value.hasPrefix("restore-"))
+        value.utf8.count <= 80
+            && (value.hasPrefix("daily-") || value.hasPrefix("manual-") || value.hasPrefix("restore-") || value.hasPrefix("import-"))
             && value.utf8.allSatisfy { $0 == 45 || (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) }
     }
 

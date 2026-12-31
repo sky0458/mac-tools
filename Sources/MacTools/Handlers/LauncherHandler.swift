@@ -160,6 +160,16 @@ final class LauncherHandler: ObservableObject {
         }
     }
 
+    func previewRolanImport(_ groups: [LauncherGroup], batch: String) async throws -> LauncherRolanImportProposal {
+        try await store.previewRolanImport(groups: groups, batchID: batch)
+    }
+
+    func mergeRolanImport(_ proposal: LauncherRolanImportProposal, finish: @escaping (Bool) -> Void) -> Bool {
+        run(finish: finish) { store in
+            Update(library: try await store.mergeRolanImport(proposal), notice: "已导入 Rolan 项目。")
+        } != nil
+    }
+
     func snapshotMessage(_ error: any Error) -> String {
         switch error {
         case LauncherLibrary.Failure.snapshotPreviewExpired:
@@ -344,6 +354,7 @@ final class LauncherHandler: ObservableObject {
     }
 
     func open(_ item: LauncherItem, systemConfirmed: Bool = false) async -> OpenResult {
+        if item.target.requiresLocation { return .unavailable }
         if case .script(let script) = item.target, script.reviewedDigest == nil { return .scriptNeedsReview }
         if case .system(let action, let reviewed) = item.target {
             guard reviewed else { return .actionNeedsReview }
@@ -519,6 +530,8 @@ final class LauncherHandler: ObservableObject {
 
     private func editMessage(_ error: any Error) -> String {
         switch error {
+        case LauncherLibrary.Failure.importPreviewExpired:
+            return "项目库已变化，请重新核对导入预览。"
         case LauncherLibrary.Failure.libraryChanged:
             return "项目库已在另一处更新，请刷新后重试。"
         case LauncherLibrary.Failure.invalidName:

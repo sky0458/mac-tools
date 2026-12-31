@@ -4,11 +4,13 @@ public struct LauncherGroup: Identifiable, Codable, Equatable, Sendable {
     public let id: String
     public fileprivate(set) var name: String
     public fileprivate(set) var items: [LauncherItem]
+    public let emoji: String?
 
-    public init(id: String, name: String, items: [LauncherItem] = []) {
+    public init(id: String, name: String, items: [LauncherItem] = [], emoji: String? = nil) {
         self.id = id
         self.name = name
         self.items = items
+        self.emoji = emoji
     }
 }
 
@@ -60,6 +62,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case snapshotUnavailable
         case snapshotPreviewExpired
         case invalidUsageCount
+        case importPreviewExpired
     }
 
     public let schemaVersion: Int
@@ -307,6 +310,23 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
             return script.reference.location.isFileURL && script.reviewedDigest.map(LauncherScript.validDigest) != false
         case .system:
             return true
+        case .needsLocation(let kind, let original):
+            return [.application, .file, .folder, .script].contains(kind)
+                && original.map { !$0.isEmpty && $0.utf8.count <= 4096 } != false
+        }
+    }
+
+    fileprivate mutating func mergeRolanGroups(_ incoming: [LauncherGroup]) {
+        var existingItems = Set(groups.flatMap(\.items).map(\.id))
+        var indexByGroup = Dictionary(uniqueKeysWithValues: groups.enumerated().map { ($0.element.id, $0.offset) })
+        for source in incoming {
+            let additions = source.items.filter { existingItems.insert($0.id).inserted }
+            if let index = indexByGroup[source.id] {
+                groups[index].items.append(contentsOf: additions)
+            } else {
+                indexByGroup[source.id] = groups.count
+                groups.append(LauncherGroup(id: source.id, name: source.name, items: additions, emoji: source.emoji))
+            }
         }
     }
 }
@@ -364,6 +384,50 @@ public actor LauncherLibraryStore {
         defer { withExtendedLifetime(lease) {} }
         return try saveSnapshot(try editableLibrary(from: repository), as: .manual, at: date,
                                 id: "manual-\(UUID().uuidString)", in: repository)
+    }
+
+    public func previewRolanImport(groups: [LauncherGroup], batchID: String) throws -> LauncherRolanImportProposal {
+        guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
+        guard LauncherScript.validDigest(batchID) else { throw LauncherLibrary.Failure.invalidLibrary }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        let before = try editableLibrary(from: repository)
+        let original = Set(before.groups.flatMap(\.items).map(\.id))
+        var after = before
+        after.mergeRolanGroups(groups)
+        try after.validate()
+        let added = after.groups.flatMap(\.items).filter { !original.contains($0.id) }
+        return LauncherRolanImportProposal(batchID: batchID, before: before, after: after,
+                                           addedGroups: after.groups.count - before.groups.count, addedItems: added.count,
+                                           needsLocation: added.filter { $0.target.requiresLocation }.count)
+    }
+
+    /// Commits the confirmed merge after verifying the prior library snapshot.
+    public func mergeRolanImport(_ proposal: LauncherRolanImportProposal, at date: Date = .now) throws -> LauncherLibrary {
+        guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        let latest = try repository.read() ?? .initial
+        if latest == proposal.after {
+            current = latest
+            return latest
+        }
+        guard latest == proposal.before else { throw LauncherLibrary.Failure.importPreviewExpired }
+        guard proposal.hasChanges else { return latest }
+        try proposal.after.validate()
+        let id = "import-\(proposal.batchID)"
+        if let backup = try repository.readSnapshot(id: id) {
+            guard backup.kind == .beforeImport else { throw LauncherLibrary.Failure.invalidSnapshot }
+            if backup.library != latest {
+                _ = try saveSnapshot(latest, as: .beforeImport, at: date, id: "import-\(UUID().uuidString)", in: repository)
+            }
+        } else {
+            _ = try saveSnapshot(latest, as: .beforeImport, at: date, id: id, in: repository)
+        }
+        try repository.save(proposal.after)
+        guard try repository.read() == proposal.after else { throw LauncherLibrary.Failure.invalidLibrary }
+        current = proposal.after
+        return proposal.after
     }
 
     public func previewRestore(id: String) throws -> LauncherRestorePreview {

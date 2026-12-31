@@ -3,7 +3,7 @@ import Foundation
 /// A named launcher target with stable identity and searchable aliases.
 public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
     public enum Target: Codable, Equatable, Sendable {
-        public enum Kind: Equatable, Sendable {
+        public enum Kind: String, Codable, Equatable, Sendable {
             case application, file, folder, website, script, system
         }
 
@@ -13,6 +13,7 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
         case website(URL)
         case script(LauncherScript)
         case system(action: LauncherSystemAction, reviewed: Bool)
+        case needsLocation(kind: Kind, original: String?)
 
         public var kind: Kind {
             switch self {
@@ -22,14 +23,20 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
             case .website: .website
             case .script: .script
             case .system: .system
+            case .needsLocation(let kind, _): kind
             }
+        }
+
+        public var requiresLocation: Bool {
+            if case .needsLocation = self { return true }
+            return false
         }
 
         var localLocation: URL? {
             switch self {
             case .application(_, let location): location
             case .file(let reference), .folder(let reference): reference.location
-            case .website, .system: nil
+            case .website, .system, .needsLocation: nil
             case .script(let script): script.reference.location
             }
         }

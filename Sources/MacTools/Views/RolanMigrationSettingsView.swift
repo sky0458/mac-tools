@@ -1,10 +1,12 @@
 #if os(macOS)
+import AppKit
 import MacToolsCore
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct RolanMigrationSettingsView: View {
     @ObservedObject var migration: RolanMigrationHandler
+    @State private var snapshots = false
 
     var body: some View {
         Form {
@@ -18,6 +20,8 @@ struct RolanMigrationSettingsView: View {
                 .disabled(migration.working)
                 if migration.working { ProgressView().controlSize(.small) }
                 if let problem = migration.problem { Text(problem).foregroundStyle(.secondary) }
+                if let notice = migration.notice { Text(notice).foregroundStyle(.secondary) }
+                Button("查看启动器快照…") { snapshots = true }.disabled(migration.working)
             }
             if let preview = migration.preview {
                 Section("导入预览") {
@@ -26,6 +30,17 @@ struct RolanMigrationSettingsView: View {
                     if preview.skippedRows > 0 { LabeledContent("跳过的记录", value: "\(preview.skippedRows) 条") }
                     if preview.customIconCount > 0 { LabeledContent("自定义图标引用", value: "\(preview.customIconCount) 项") }
                     ForEach(preview.issues, id: \.rawValue) { Text(label($0)).foregroundStyle(.secondary) }
+                    if let proposal = migration.proposal {
+                        LabeledContent("待加入", value: "\(proposal.addedGroups) 组 · \(proposal.addedItems) 项")
+                        if proposal.needsLocation > 0 {
+                            LabeledContent("需要重新定位", value: "\(proposal.needsLocation) 项")
+                        }
+                        if proposal.hasChanges {
+                            Button("合并到启动器…", action: confirmImport).disabled(migration.working)
+                        } else {
+                            Text("项目库中已包含可导入的记录。")
+                        }
+                    }
                 }
                 if !preview.groups.isEmpty {
                     Section("分组") {
@@ -56,6 +71,16 @@ struct RolanMigrationSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $snapshots) { LauncherSnapshotsSheet(launcher: migration.launcher) }
+    }
+
+    private func confirmImport() {
+        let alert = NSAlert()
+        alert.messageText = "将这些记录加入启动器？"
+        alert.informativeText = "导入前会创建项目库快照。导入的脚本和系统操作需在启动器逐项核验。"
+        alert.addButton(withTitle: "合并项目")
+        alert.addButton(withTitle: "取消")
+        if alert.runModal() == .alertFirstButtonReturn { migration.apply() }
     }
 
     private func format(_ value: RolanMigrationPreview.Format) -> String {

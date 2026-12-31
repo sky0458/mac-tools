@@ -3,7 +3,7 @@ import Foundation
 /// The information shown for a verified launcher snapshot.
 public struct LauncherSnapshot: Identifiable, Equatable, Sendable {
     public enum Kind: String, Codable, Sendable {
-        case daily, manual, beforeRestore
+        case daily, manual, beforeRestore, beforeImport
     }
 
     public let id: String

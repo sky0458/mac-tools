@@ -20,7 +20,7 @@ final class HostActions {
         store: KeySwitchMigrationStore(settings: SettingsFile.repository(), journalDirectory: SettingsFile.migrationDirectory()),
         shortcuts: [keyboardToggleShortcut, keyboardRestoreShortcut], commands: keyboardCommands
     )
-    private lazy var rolanMigration = RolanMigrationHandler()
+    private lazy var rolanMigration = RolanMigrationHandler(launcher: launcher)
     private let globalShortcuts = GlobalShortcutAdapter()
     private lazy var shortcutPreferences = ShortcutPreferences(repository: SettingsFile.repository())
     private lazy var shortcut = SettingsShortcutHandler(

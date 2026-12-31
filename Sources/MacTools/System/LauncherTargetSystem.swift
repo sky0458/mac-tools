@@ -48,6 +48,8 @@ struct LauncherTargetSystem: Sendable {
         case .system(let action, let reviewed):
             guard reviewed else { return nil }
             return Resolution(destination: .system(action))
+        case .needsLocation:
+            return nil
         }
     }
 
@@ -74,8 +76,50 @@ struct LauncherTargetSystem: Sendable {
             return location ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier)
         case .file(let reference), .folder(let reference):
             return reference.location
-        case .website, .script, .system:
+        case .website, .script, .system, .needsLocation:
             return nil
+        }
+    }
+
+    func prepareRolanImport(_ preview: RolanMigrationPreview, batch: String) throws -> [LauncherGroup] {
+        let prefix = preview.format == .csv ? "rolan-csv-\(batch)-" : "rolan-"
+        return try preview.groups.map { group in
+            let items = try group.items.map { item in
+                try Task.checkCancellation()
+                return LauncherItem(id: prefix + item.id, name: item.name, target: importedTarget(item.target),
+                                    shortcut: item.shortcut, usageCount: item.usageCount)
+            }
+            return LauncherGroup(id: prefix + group.id, name: group.name, items: items, emoji: group.emoji)
+        }
+    }
+
+    private func importedTarget(_ target: RolanMigrationPreview.Target) -> LauncherItem.Target {
+        switch target {
+        case .website(let url):
+            return .website(url)
+        case .system(let action):
+            return .system(action: action, reviewed: false)
+        case .local(let type, let path, let bookmark, _):
+            let kind: LauncherItem.Target.Kind = switch type {
+            case .application: .application
+            case .file: .file
+            case .folder: .folder
+            case .script: .script
+            }
+            let url: URL?
+            if let bookmark {
+                var stale = false
+                let resolved = try? URL(resolvingBookmarkData: bookmark, options: [.withoutUI, .withoutMounting],
+                                        relativeTo: nil, bookmarkDataIsStale: &stale)
+                url = resolved.flatMap { RolanMigrationPreview.localFileURL($0.absoluteString) }
+            } else {
+                url = path.flatMap(RolanMigrationPreview.localFileURL)
+            }
+            if let url {
+                let resolved = type == .script ? scriptItem(for: url) : item(for: url)
+                if let resolved, resolved.target.kind == kind { return resolved.target }
+            }
+            return .needsLocation(kind: kind, original: path)
         }
     }
 

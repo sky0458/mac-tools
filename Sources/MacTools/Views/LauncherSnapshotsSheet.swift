@@ -113,6 +113,7 @@ struct LauncherSnapshotsSheet: View {
         case .daily: "每日基线"
         case .manual: "手动"
         case .beforeRestore: "恢复前"
+        case .beforeImport: "导入前"
         }
         return "\(label) · \(snapshot.groupCount) 组 · \(snapshot.itemCount) 项"
     }
