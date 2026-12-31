@@ -9,7 +9,20 @@ final class VerticalScrollProcessor: @unchecked Sendable {
     private struct Slot {
         var sender: UInt64 = 0
         var kind: HIDScrollKind?
-        var gesture = ScrollGesture()
+        var verticalGesture = ScrollGesture()
+        var horizontalGesture = ScrollGesture()
+    }
+
+    private struct AxisFields {
+        let lines: CGEventField
+        let fixed: CGEventField
+        let points: CGEventField
+        let hid: HIDScrollDevices.Event.Axis
+
+        static let vertical = Self(lines: .scrollWheelEventDeltaAxis1, fixed: .scrollWheelEventFixedPtDeltaAxis1,
+                                   points: .scrollWheelEventPointDeltaAxis1, hid: .vertical)
+        static let horizontal = Self(lines: .scrollWheelEventDeltaAxis2, fixed: .scrollWheelEventFixedPtDeltaAxis2,
+                                     points: .scrollWheelEventPointDeltaAxis2, hid: .horizontal)
     }
 
     private let reader = HIDScrollDevices()
@@ -42,40 +55,69 @@ final class VerticalScrollProcessor: @unchecked Sendable {
                 slots[index].sender = hid.sender
                 resolver.add(data: 1)
             }
-            let direction: ScrollDirection = switch slots[index].kind {
-            case .mouse: settings.mouse
-            case .trackpad: settings.trackpad
-            default: .system
+            let vertical: ScrollDirection
+            let horizontal: ScrollDirection
+            let step: DiscreteScrollStep?
+            switch slots[index].kind {
+            case .mouse:
+                vertical = settings.mouse
+                horizontal = settings.mouseHorizontal ?? vertical
+                step = settings.effectiveMouseStep
+            case .trackpad:
+                vertical = settings.trackpad
+                horizontal = settings.trackpadHorizontal ?? vertical
+                step = settings.effectiveTrackpadStep
+            default:
+                vertical = .system
+                horizontal = .system
+                step = nil
             }
-            let phase = gesturePhase(event)
-            let reverse = slots[index].gesture.shouldReverse(phase: phase, proposed: wantsReverse(direction, event))
-            guard reverse else { return }
-            let delta = VerticalScrollDelta(
-                lines: event.getIntegerValueField(.scrollWheelEventDeltaAxis1),
-                fixed: event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1),
-                points: event.getIntegerValueField(.scrollWheelEventPointDeltaAxis1)
+            let momentum = event.getIntegerValueField(.scrollWheelEventMomentumPhase)
+            let continuous = momentum != 0 || event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
+            let phase = continuous ? gesturePhase(event, momentum: momentum) : .discrete
+            var readOrientation = false
+            var systemNatural: Bool?
+            func wantsReverse(_ direction: ScrollDirection) -> Bool {
+                if (direction == .natural || direction == .traditional) && !readOrientation {
+                    systemNatural = NSEvent(cgEvent: event)?.isDirectionInvertedFromDevice
+                    readOrientation = true
+                }
+                return direction.reverses(systemIsNatural: systemNatural)
+            }
+            let reverseVertical = slots[index].verticalGesture.shouldReverse(
+                phase: phase, proposed: wantsReverse(vertical)
             )
-            let hidValue = hid.verticalDelta
-            guard let reversed = delta.reversed, hidValue?.isFinite != false else { return }
-            event.setIntegerValueField(.scrollWheelEventDeltaAxis1, value: reversed.lines)
-            event.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: reversed.fixed)
-            event.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: reversed.points)
-            if let hidValue { hid.setVerticalDelta(-hidValue) }
+            let reverseHorizontal = slots[index].horizontalGesture.shouldReverse(
+                phase: phase, proposed: wantsReverse(horizontal)
+            )
+            rewrite(.vertical, in: event, hid: hid, reverse: reverseVertical, step: step, continuous: continuous)
+            rewrite(.horizontal, in: event, hid: hid, reverse: reverseHorizontal, step: step, continuous: continuous)
         }
     }
 
-    private func wantsReverse(_ direction: ScrollDirection, _ event: CGEvent) -> Bool {
-        switch direction {
-        case .natural, .traditional:
-            direction.reverses(systemIsNatural: NSEvent(cgEvent: event)?.isDirectionInvertedFromDevice)
-        default:
-            direction.reverses(systemIsNatural: nil)
+    private func rewrite(
+        _ fields: AxisFields, in event: CGEvent, hid: HIDScrollDevices.Event,
+        reverse: Bool, step: DiscreteScrollStep?, continuous: Bool
+    ) {
+        guard reverse || (!continuous && step?.enabled == true) else { return }
+        let lines = event.getIntegerValueField(fields.lines)
+        if let override = step?.lineOverride(for: lines, continuous: continuous, reverse: reverse) {
+            // An integer line replacement lets Quartz derive the fixed and point deltas for a stepped tick.
+            event.setIntegerValueField(fields.lines, value: override)
+            return
         }
+        guard reverse else { return }
+        let delta = VerticalScrollDelta(lines: lines, fixed: event.getDoubleValueField(fields.fixed),
+                                         points: event.getIntegerValueField(fields.points))
+        let hidValue = hid.delta(for: fields.hid)
+        guard let reversed = delta.reversed, hidValue?.isFinite != false else { return }
+        event.setIntegerValueField(fields.lines, value: reversed.lines)
+        event.setDoubleValueField(fields.fixed, value: reversed.fixed)
+        event.setIntegerValueField(fields.points, value: reversed.points)
+        if let hidValue { hid.setDelta(-hidValue, for: fields.hid) }
     }
 
-    private func gesturePhase(_ event: CGEvent) -> ScrollGesture.Phase {
-        guard event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0 else { return .discrete }
-        let momentum = event.getIntegerValueField(.scrollWheelEventMomentumPhase)
+    private func gesturePhase(_ event: CGEvent, momentum: Int64) -> ScrollGesture.Phase {
         let phase = event.getIntegerValueField(.scrollWheelEventScrollPhase)
         // Quartz represents momentum end as 3, touch cancellation as bit 3, and touch begin as bit 0.
         if momentum == 3 || phase & 8 != 0 { return .finished }

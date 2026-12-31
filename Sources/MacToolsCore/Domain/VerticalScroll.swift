@@ -20,15 +20,60 @@ public struct VerticalScrollSettings: Codable, Equatable, Sendable {
     public var enabled: Bool
     public var mouse: ScrollDirection
     public var trackpad: ScrollDirection
+    /// Uses the mouse's vertical choice when absent.
+    public var mouseHorizontal: ScrollDirection?
+    /// Uses the trackpad's vertical choice when absent.
+    public var trackpadHorizontal: ScrollDirection?
+    public var mouseStep: DiscreteScrollStep?
+    public var trackpadStep: DiscreteScrollStep?
+
+    /// Uses the legacy three-line wheel step when the user has not chosen a value.
+    public var effectiveMouseStep: DiscreteScrollStep {
+        mouseStep ?? DiscreteScrollStep(enabled: true, lines: 3)
+    }
+
+    /// Leaves trackpad deltas unchanged unless the user enables adjustments for discrete ticks.
+    public var effectiveTrackpadStep: DiscreteScrollStep {
+        trackpadStep ?? DiscreteScrollStep(enabled: false, lines: 3)
+    }
 
     public init(
         enabled: Bool = false,
         mouse: ScrollDirection = .traditional,
-        trackpad: ScrollDirection = .natural
+        trackpad: ScrollDirection = .natural,
+        mouseHorizontal: ScrollDirection? = nil,
+        trackpadHorizontal: ScrollDirection? = nil,
+        mouseStep: DiscreteScrollStep? = nil,
+        trackpadStep: DiscreteScrollStep? = nil
     ) {
         self.enabled = enabled
         self.mouse = mouse
         self.trackpad = trackpad
+        self.mouseHorizontal = mouseHorizontal
+        self.trackpadHorizontal = trackpadHorizontal
+        self.mouseStep = mouseStep
+        self.trackpadStep = trackpadStep
+    }
+}
+
+/// A line override for individual discrete wheel ticks.
+public struct DiscreteScrollStep: Codable, Equatable, Sendable {
+    public var enabled: Bool
+    public var lines: Int
+
+    public init(enabled: Bool, lines: Int) {
+        self.enabled = enabled
+        self.lines = lines
+    }
+
+    /// Returns the final signed line delta for an eligible tick.
+    public func lineOverride(for current: Int64, continuous: Bool, reverse: Bool) -> Int64? {
+        guard enabled, !continuous, (1...30).contains(lines), current == -1 || current == 1 else {
+            return nil
+        }
+        let magnitude = Int64(lines)
+        let negative = (current < 0) != reverse
+        return negative ? -magnitude : magnitude
     }
 }
 

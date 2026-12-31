@@ -91,7 +91,10 @@ final class VerticalScrollHandler: ObservableObject {
             processor.update(settings)
             return
         }
-        if settings.mouse == .system && settings.trackpad == .system {
+        if settings.mouse == .system && settings.trackpad == .system
+            && (settings.mouseHorizontal ?? .system) == .system
+            && (settings.trackpadHorizontal ?? .system) == .system
+            && !settings.effectiveMouseStep.enabled && !settings.effectiveTrackpadStep.enabled {
             runtime = .idle
             return
         }

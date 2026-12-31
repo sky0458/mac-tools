@@ -1,9 +1,11 @@
 #if os(macOS)
+import AppKit
 import MacToolsCore
 import SwiftUI
 
 struct VerticalScrollSettingsView: View {
     @ObservedObject var scroll: VerticalScrollHandler
+    @State private var reading: ScrollTrialReading?
 
     var body: some View {
         Form {
@@ -12,8 +14,35 @@ struct VerticalScrollSettingsView: View {
                     get: { scroll.settings.enabled },
                     set: { enabled in scroll.update { $0.enabled = enabled } }
                 ))
-                directionPicker("鼠标纵向", keyPath: \.mouse)
-                directionPicker("触控板纵向", keyPath: \.trackpad)
+            }
+            Section("鼠标") {
+                directionPicker(keyPath: \.mouse)
+                horizontalPicker(keyPath: \.mouseHorizontal)
+                stepControls(keyPath: \.mouseStep, current: scroll.settings.effectiveMouseStep)
+            }
+            Section("触控板") {
+                directionPicker(keyPath: \.trackpad)
+                horizontalPicker(keyPath: \.trackpadHorizontal)
+                stepControls(keyPath: \.trackpadStep, current: scroll.settings.effectiveTrackpadStep)
+            }
+            Section("测试滚动") {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(.quaternary.opacity(0.65))
+                    Label("在此处滚动", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    ScrollTrialSurface { reading = $0 }
+                        .accessibilityHidden(true)
+                }
+                .frame(height: 62)
+                if let reading {
+                    LabeledContent("最后收到的事件", value: reading.precise ? "平滑滚动" : "离散滚动")
+                    LabeledContent("横向", value: reading.horizontal.formatted(.number.precision(.fractionLength(0...2))))
+                    LabeledContent("纵向", value: reading.vertical.formatted(.number.precision(.fractionLength(0...2))))
+                } else {
+                    Text("横向和纵向的滚动结果会显示在这里。").foregroundStyle(.secondary)
+                }
             }
             Section("状态") {
                 LabeledContent("辅助功能", value: scroll.authorized ? "已授权" : "未授权")
@@ -31,8 +60,8 @@ struct VerticalScrollSettingsView: View {
         .formStyle(.grouped)
     }
 
-    private func directionPicker(_ title: String, keyPath: WritableKeyPath<VerticalScrollSettings, ScrollDirection>) -> some View {
-        Picker(title, selection: Binding(
+    private func directionPicker(keyPath: WritableKeyPath<VerticalScrollSettings, ScrollDirection>) -> some View {
+        Picker("纵向", selection: Binding(
             get: { scroll.settings[keyPath: keyPath] },
             set: { direction in scroll.update { $0[keyPath: keyPath] = direction } }
         )) {
@@ -40,6 +69,41 @@ struct VerticalScrollSettingsView: View {
             Text("自然").tag(ScrollDirection.natural)
             Text("传统").tag(ScrollDirection.traditional)
             Text("反转").tag(ScrollDirection.reversed)
+        }
+    }
+
+    private func horizontalPicker(keyPath: WritableKeyPath<VerticalScrollSettings, ScrollDirection?>) -> some View {
+        Picker("横向", selection: Binding(
+            get: { scroll.settings[keyPath: keyPath] },
+            set: { direction in scroll.update { $0[keyPath: keyPath] = direction } }
+        )) {
+            Text("跟随纵向").tag(nil as ScrollDirection?)
+            Text("保持系统").tag(ScrollDirection.system as ScrollDirection?)
+            Text("自然").tag(ScrollDirection.natural as ScrollDirection?)
+            Text("传统").tag(ScrollDirection.traditional as ScrollDirection?)
+            Text("反转").tag(ScrollDirection.reversed as ScrollDirection?)
+        }
+    }
+
+    @ViewBuilder
+    private func stepControls(
+        keyPath: WritableKeyPath<VerticalScrollSettings, DiscreteScrollStep?>, current: DiscreteScrollStep
+    ) -> some View {
+        Toggle("调整离散步长", isOn: Binding(
+            get: { current.enabled },
+            set: { enabled in
+                scroll.update { $0[keyPath: keyPath] = DiscreteScrollStep(enabled: enabled, lines: current.lines) }
+            }
+        ))
+        if current.enabled {
+            Stepper(value: Binding(
+                get: { min(30, max(1, current.lines)) },
+                set: { lines in
+                    scroll.update { $0[keyPath: keyPath] = DiscreteScrollStep(enabled: true, lines: lines) }
+                }
+            ), in: 1...30) {
+                LabeledContent("每格滚动", value: "\(current.lines) 行")
+            }
         }
     }
 
@@ -51,6 +115,35 @@ struct VerticalScrollSettingsView: View {
         case .running: "运行中"
         case .paused: "已暂停"
         case .needsAttention: "需处理"
+        }
+    }
+}
+
+private struct ScrollTrialReading {
+    let horizontal: Double
+    let vertical: Double
+    let precise: Bool
+}
+
+/// The surface reads the event delivered to this view and leaves the rest of the settings form scrollable.
+private struct ScrollTrialSurface: NSViewRepresentable {
+    let report: (ScrollTrialReading) -> Void
+
+    func makeNSView(context: Context) -> Surface { Surface(frame: .zero) }
+
+    func updateNSView(_ view: Surface, context: Context) {
+        view.report = report
+    }
+
+    final class Surface: NSView {
+        var report: ((ScrollTrialReading) -> Void)?
+
+        override func scrollWheel(with event: NSEvent) {
+            report?(ScrollTrialReading(
+                horizontal: event.scrollingDeltaX,
+                vertical: event.scrollingDeltaY,
+                precise: event.hasPreciseScrollingDeltas
+            ))
         }
     }
 }

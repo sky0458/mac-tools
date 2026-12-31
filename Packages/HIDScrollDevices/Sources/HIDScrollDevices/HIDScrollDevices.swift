@@ -43,18 +43,25 @@ public struct HIDScrollDevices {
 
     /// This view is valid only inside the scope of `withEvent`.
     public struct Event {
+        public enum Axis {
+            case horizontal
+            case vertical
+
+            fileprivate var field: UInt32 { self == .horizontal ? 0x60000 : 0x60001 }
+        }
+
         fileprivate let handle: UnsafeMutableRawPointer
         public let sender: UInt64
         fileprivate let readValue: ReadValue?
         fileprivate let writeValue: WriteValue?
 
-        public var verticalDelta: Double? {
+        public func delta(for axis: Axis) -> Double? {
             guard writeValue != nil else { return nil }
-            return readValue?(handle, 0x60001)
+            return readValue?(handle, axis.field)
         }
 
-        public func setVerticalDelta(_ value: Double) {
-            writeValue?(handle, 0x60001, value)
+        public func setDelta(_ value: Double, for axis: Axis) {
+            writeValue?(handle, axis.field, value)
         }
     }
 
