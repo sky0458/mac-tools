@@ -3,10 +3,31 @@ import Foundation
 /// A named launcher target with stable identity and searchable aliases.
 public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
     public enum Target: Codable, Equatable, Sendable {
+        public enum Kind: Equatable, Sendable {
+            case application, file, folder, website
+        }
+
         case application(bundleIdentifier: String, location: URL? = nil)
         case file(LauncherFileReference)
         case folder(LauncherFileReference)
         case website(URL)
+
+        public var kind: Kind {
+            switch self {
+            case .application: .application
+            case .file: .file
+            case .folder: .folder
+            case .website: .website
+            }
+        }
+
+        var localLocation: URL? {
+            switch self {
+            case .application(_, let location): location
+            case .file(let reference), .folder(let reference): reference.location
+            case .website: nil
+            }
+        }
 
         /// Normalizes a website entry and limits opening to standard web protocols.
         public static func websiteAddress(_ input: String) -> URL? {
@@ -26,8 +47,8 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
 
     public let id: String
     public internal(set) var name: String
-    public let aliases: [String]
-    public let target: Target
+    public internal(set) var aliases: [String]
+    public internal(set) var target: Target
 
     public init(id: String, name: String, aliases: [String] = [], target: Target) {
         self.id = id

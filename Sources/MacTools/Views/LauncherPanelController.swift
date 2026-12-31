@@ -55,6 +55,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         table.target = self
         table.doubleAction = #selector(openClicked)
         table.setAccessibilityLabel("启动器搜索结果")
+        table.registerForDraggedTypes([.fileURL, .URL])
 
         let results = NSScrollView()
         results.documentView = table
@@ -160,16 +161,39 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         return cell
     }
 
+    func tableView(
+        _ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
+        proposedDropOperation operation: NSTableView.DropOperation
+    ) -> NSDragOperation {
+        guard dropGroup != nil, !handler.working,
+              info.draggingPasteboard.availableType(from: [.fileURL, .URL]) != nil else { return [] }
+        tableView.setDropRow(-1, dropOperation: .on)
+        return .copy
+    }
+
+    func tableView(
+        _ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int, dropOperation: NSTableView.DropOperation
+    ) -> Bool {
+        guard let group = dropGroup else { return false }
+        let objects = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: nil) ?? []
+        return handler.addTargets(objects.compactMap { $0 as? URL }, group: group)
+    }
+
+    private var dropGroup: String? {
+        groupPicker.selectedItem?.representedObject as? String ?? handler.library?.groups.first?.id
+    }
+
     private func reloadResults() {
         let selection = rows.indices.contains(table.selectedRow) ? rows[table.selectedRow].id : nil
         rows = handler.search(search.stringValue, group: groupPicker.selectedItem?.representedObject as? String)
         table.reloadData()
         if rows.isEmpty {
             table.deselectAll(nil)
-            footer.stringValue = handler.problem ?? (handler.working ? "正在读取项目…" : "没有匹配的项目。")
+            footer.stringValue = handler.problem ?? handler.notice ?? (handler.working ? "正在读取项目…" : "没有匹配的项目。")
         } else {
             select(rows.firstIndex { $0.id == selection } ?? 0)
-            footer.stringValue = "↑ ↓ 选择     ↩ 打开     ⌘1–9 快速打开     Esc 关闭"
+            footer.stringValue = handler.problem ?? handler.notice
+                ?? "↑ ↓ 选择     ↩ 打开     ⌘1–9 快速打开     Esc 关闭"
         }
     }
 

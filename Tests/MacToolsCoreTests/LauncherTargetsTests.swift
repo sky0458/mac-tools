@@ -35,8 +35,42 @@ struct LauncherTargetsTests {
         var library = LauncherLibrary.initial
 
         #expect(throws: LauncherLibrary.Failure.invalidLibrary) {
-            try library.apply(.addItem(item, group: "favorites"))
+            try library.apply(.addItems([item], group: "favorites"))
         }
         #expect(library.search("错误目标").isEmpty)
+    }
+
+    @Test func rebindingKeepsTheItemIdentityAndRejectsTargetTypeChanges() throws {
+        let old = URL(fileURLWithPath: "/sample/old.txt")
+        let updated = URL(fileURLWithPath: "/sample/moved.txt")
+        let initial = LauncherItem(
+            id: "note", name: "笔记", aliases: [old.path, "Notes"],
+            target: .file(LauncherFileReference(location: old, bookmark: nil))
+        )
+        var library = LauncherLibrary(groups: [LauncherGroup(id: "work", name: "工作", items: [initial])])
+        let repaired = LauncherItem.Target.file(LauncherFileReference(location: updated, bookmark: Data([9])))
+        let wrongType = LauncherItem.Target.folder(LauncherFileReference(location: updated, bookmark: nil))
+        #expect(throws: LauncherLibrary.Failure.incompatibleTarget) {
+            try library.apply(.rebindItem(id: initial.id, target: wrongType))
+        }
+        #expect(library.search("") == [initial])
+
+        try library.apply(.rebindItem(id: initial.id, target: repaired))
+        let result = try #require(library.search("Notes").first)
+        #expect(result.id == initial.id)
+        #expect(result.name == initial.name)
+        #expect(result.aliases == [updated.path, "Notes"])
+        #expect(result.target == repaired)
+    }
+
+    @Test func invalidBatchedDropDoesNotLeaveAnEarlierItemInTheGroup() throws {
+        let first = LauncherItem(id: "same", name: "第一项", target: .application(bundleIdentifier: "example.One"))
+        let second = LauncherItem(id: "same", name: "第二项", target: .application(bundleIdentifier: "example.Two"))
+        var library = LauncherLibrary(groups: [LauncherGroup(id: "work", name: "工作")])
+
+        #expect(throws: LauncherLibrary.Failure.duplicateIdentifier) {
+            try library.apply(.addItems([first, second], group: "work"))
+        }
+        #expect(library.search("").isEmpty)
     }
 }

@@ -61,6 +61,7 @@ struct LauncherSettingsView: View {
                         }
                     }
                     .disabled(launcher.working)
+                    .dropDestination(for: URL.self) { urls, _ in launcher.addTargets(urls, group: group.id) }
                 }
             }
             if launcher.working {
@@ -71,6 +72,8 @@ struct LauncherSettingsView: View {
                     Text(problem).foregroundStyle(.secondary)
                     Button("刷新项目库") { launcher.reload() }
                 }
+            } else if let notice = launcher.notice {
+                Text(notice).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -146,6 +149,9 @@ struct LauncherSettingsView: View {
     private func itemMenu(_ item: LauncherItem, at index: Int, in group: LauncherGroup) -> some View {
         Menu {
             Button("重命名…") { beginEdit(.item(item.id), name: item.name) }
+            if item.target.kind != .website {
+                Button("重新定位…") { chooseLocation(for: item) }
+            }
             Button("上移") { launcher.edit(.reorderItem(id: item.id, by: -1)) }.disabled(index == 0)
             Button("下移") { launcher.edit(.reorderItem(id: item.id, by: 1)) }.disabled(index == group.items.count - 1)
             if groups.count > 1 {
@@ -194,10 +200,27 @@ struct LauncherSettingsView: View {
         let panel = NSOpenPanel()
         if applicationsOnly { panel.allowedContentTypes = [.applicationBundle] }
         panel.canChooseDirectories = !applicationsOnly
-        panel.allowsMultipleSelection = false
+        panel.allowsMultipleSelection = true
         panel.prompt = "添加"
+        if panel.runModal() == .OK {
+            launcher.addTargets(panel.urls, group: group)
+        }
+    }
+
+    private func chooseLocation(for item: LauncherItem) {
+        let panel = NSOpenPanel()
+        switch item.target.kind {
+        case .application: panel.allowedContentTypes = [.applicationBundle]
+        case .file: break
+        case .folder:
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+        case .website: return
+        }
+        panel.allowsMultipleSelection = false
+        panel.prompt = "定位"
         if panel.runModal() == .OK, let url = panel.url {
-            launcher.addLocalTarget(url, group: group)
+            launcher.rebind(item, to: url)
         }
     }
 }

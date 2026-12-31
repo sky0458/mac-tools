@@ -19,11 +19,12 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case renameGroup(id: String, name: String)
         case removeGroup(String)
         case reorderGroup(id: String, by: Int)
-        case addItem(LauncherItem, group: String)
+        case addItems([LauncherItem], group: String)
         case renameItem(id: String, name: String)
         case removeItem(String)
         case reorderItem(id: String, by: Int)
         case moveItem(id: String, toGroup: String)
+        case rebindItem(id: String, target: LauncherItem.Target)
     }
 
     public enum Failure: Error, Equatable {
@@ -33,6 +34,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case unknownGroup
         case unknownItem
         case duplicateIdentifier
+        case incompatibleTarget
     }
 
     public let schemaVersion: Int
@@ -84,13 +86,17 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
                 let group = groups.remove(at: index)
                 groups.insert(group, at: destination)
             }
-        case .addItem(let item, let group):
-            var item = item
-            item.name = try normalizedName(item.name)
-            guard Self.validItem(item) else { throw Failure.invalidLibrary }
-            guard itemIndex(item.id) == nil else { throw Failure.duplicateIdentifier }
+        case .addItems(let items, let group):
             let index = try groupIndex(group)
-            groups[index].items.append(item)
+            var identifiers = Set(groups.flatMap(\.items).map(\.id))
+            let normalized = try items.map { candidate in
+                var item = candidate
+                item.name = try normalizedName(item.name)
+                guard Self.validItem(item) else { throw Failure.invalidLibrary }
+                guard identifiers.insert(item.id).inserted else { throw Failure.duplicateIdentifier }
+                return item
+            }
+            groups[index].items.append(contentsOf: normalized)
         case .renameItem(let id, let name):
             guard let (group, item) = itemIndex(id) else { throw Failure.unknownItem }
             groups[group].items[item].name = try normalizedName(name)
@@ -110,6 +116,18 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
                 let entry = groups[source].items.remove(at: item)
                 groups[destination].items.append(entry)
             }
+        case .rebindItem(let id, let target):
+            guard let (group, index) = itemIndex(id) else { throw Failure.unknownItem }
+            var item = groups[group].items[index]
+            guard item.target.kind == target.kind, let location = target.localLocation else {
+                throw Failure.incompatibleTarget
+            }
+            if let oldPath = item.target.localLocation?.path {
+                item.aliases = item.aliases.map { $0 == oldPath ? location.path : $0 }
+            }
+            item.target = target
+            guard Self.validItem(item) else { throw Failure.invalidLibrary }
+            groups[group].items[index] = item
         }
     }
 
