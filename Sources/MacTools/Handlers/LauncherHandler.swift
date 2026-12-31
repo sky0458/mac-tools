@@ -20,6 +20,7 @@ final class LauncherHandler: ObservableObject {
         let library: LauncherLibrary
         var notice: String? = nil
         var repairedItem: String? = nil
+        var restoredSnapshot = false
     }
 
     @Published private(set) var library: LauncherLibrary?
@@ -128,6 +129,38 @@ final class LauncherHandler: ObservableObject {
 
     func edit(_ edit: LauncherLibrary.Edit) {
         run { Update(library: try await $0.edit(edit)) }
+    }
+
+    func snapshots() async throws -> LauncherSnapshotListing {
+        try await store.snapshots()
+    }
+
+    func createSnapshot() async throws -> LauncherSnapshotListing {
+        try await store.createSnapshot()
+    }
+
+    func previewSnapshot(_ id: String) async throws -> LauncherRestorePreview {
+        try await store.previewRestore(id: id)
+    }
+
+    func restoreSnapshot(_ preview: LauncherRestorePreview, finish: @escaping (Bool) -> Void) {
+        run(finish: finish) { store in
+            let saved = try await store.restore(preview)
+            return Update(library: saved, notice: "已恢复启动器快照。", restoredSnapshot: true)
+        }
+    }
+
+    func snapshotMessage(_ error: any Error) -> String {
+        switch error {
+        case LauncherLibrary.Failure.snapshotPreviewExpired:
+            return "项目库或快照已变更，请重新预览。"
+        case LauncherLibrary.Failure.invalidSnapshot:
+            return "无法验证所选快照，请刷新列表。"
+        case LauncherLibrary.Failure.libraryChanged:
+            return "项目库已在另一处更新，请刷新后重试。"
+        default:
+            return "无法读取或验证备份，请检查启动器备份目录。"
+        }
     }
 
     @discardableResult
@@ -275,9 +308,14 @@ final class LauncherHandler: ObservableObject {
     private func synchronizeShortcuts(in library: LauncherLibrary) {
         guard shortcutAction != nil else { return }
         let desired = library.shortcutItems
-        let desiredIDs = Set(desired.map(\.id))
-        for id in knownShortcutIDs.subtracting(desiredIDs) { stopShortcut(id: id) }
-        shortcutItems = Dictionary(uniqueKeysWithValues: desired.map { ($0.id, $0) })
+        let next = Dictionary(uniqueKeysWithValues: desired.map { ($0.id, $0) })
+        // A restored or externally edited binding must never leave the old keys targeting the new library.
+        let changed = knownShortcutIDs.filter { id in
+            guard let keys = next[id]?.shortcut else { return true }
+            return activeShortcuts[id]?.usesSameKeys(as: keys) != true
+        }
+        for id in changed { stopShortcut(id: id) }
+        shortcutItems = next
         for item in desired {
             guard let shortcut = item.shortcut else { continue }
             do {
@@ -335,6 +373,7 @@ final class LauncherHandler: ObservableObject {
                 let updated = try await operation(store)
                 self?.setLibrary(updated.library)
                 self?.notice = updated.notice
+                if updated.restoredSnapshot { self?.unavailableItems.removeAll() }
                 finish?(true)
                 self?.synchronizeShortcuts(in: updated.library)
                 saved = true
@@ -359,6 +398,10 @@ final class LauncherHandler: ObservableObject {
                 self?.problem = "无法读取所选脚本。请检查格式或重新定位。"
             } catch LauncherLibrary.Failure.shortcutTaken {
                 self?.problem = "此快捷键已保存到其他启动器项目。"
+            } catch let error as LauncherLibrary.Failure where
+                error == .snapshotPreviewExpired || error == .invalidSnapshot || error == .snapshotUnavailable
+            {
+                self?.problem = self?.snapshotMessage(error)
             } catch {
                 self?.problem = "无法读取或保存项目库。"
             }

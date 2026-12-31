@@ -42,6 +42,9 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case systemActionChanged
         case invalidShortcut
         case shortcutTaken
+        case invalidSnapshot
+        case snapshotUnavailable
+        case snapshotPreviewExpired
     }
 
     public let schemaVersion: Int
@@ -235,9 +238,13 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
 /// Reads and edits one library serially, publishing a snapshot only after a successful write.
 public actor LauncherLibraryStore {
     private let repository: LauncherLibraryRepository?
+    private let snapshotCalendar: Calendar
     private var current: LauncherLibrary?
 
-    public init(repository: LauncherLibraryRepository?) { self.repository = repository }
+    public init(repository: LauncherLibraryRepository?, snapshotCalendar: Calendar = .autoupdatingCurrent) {
+        self.repository = repository
+        self.snapshotCalendar = snapshotCalendar
+    }
 
     public func load() throws -> LauncherLibrary {
         let loaded = try repository?.read() ?? .initial
@@ -253,17 +260,138 @@ public actor LauncherLibraryStore {
         return saved
     }
 
-    public func edit(_ edit: LauncherLibrary.Edit) throws -> LauncherLibrary {
+    public func edit(_ edit: LauncherLibrary.Edit, at date: Date = .now) throws -> LauncherLibrary {
         guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
         let lease = try repository.lease()
         defer { withExtendedLifetime(lease) {} }
+        let latest = try editableLibrary(from: repository)
+        var revised = latest
+        try revised.apply(edit)
+        if revised != latest {
+            try retainDailyBaseline(latest, at: date, in: repository)
+            try repository.save(revised)
+        }
+        current = revised
+        return revised
+    }
+
+    /// Lists verified snapshots, preserving malformed files for recovery.
+    public func snapshots() throws -> LauncherSnapshotListing {
+        guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
+        return try listSnapshots(in: repository)
+    }
+
+    /// Creates a snapshot of the current library under the same lease used for edits.
+    public func createSnapshot(at date: Date = .now) throws -> LauncherSnapshotListing {
+        guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        return try saveSnapshot(try editableLibrary(from: repository), as: .manual, at: date,
+                                id: "manual-\(UUID().uuidString)", in: repository)
+    }
+
+    public func previewRestore(id: String) throws -> LauncherRestorePreview {
+        guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        let (snapshot, summary) = try verifiedSnapshot(id: id, in: repository)
+        let bytes = try repository.readLibraryBytes()
+        var original: LauncherLibrary?
+        if let bytes {
+            if let decoded = try? repository.decodeLibrary(bytes), (try? decoded.validate()) != nil {
+                original = decoded
+            }
+        } else {
+            original = .initial
+        }
+        return LauncherRestorePreview(snapshot: summary, expectedFile: bytes, current: original, restored: snapshot.library)
+    }
+
+    /// Rechecks the preview and verifies a recovery copy before writing the replacement.
+    public func restore(_ preview: LauncherRestorePreview, at date: Date = .now) throws -> LauncherLibrary {
+        guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        let bytes = try repository.readLibraryBytes()
+        let (snapshot, summary) = try verifiedSnapshot(id: preview.snapshot.id, in: repository)
+        guard bytes == preview.expectedFile, snapshot.library == preview.restoredLibrary, summary == preview.snapshot else {
+            throw LauncherLibrary.Failure.snapshotPreviewExpired
+        }
+        if preview.hasChanges {
+            if let original = preview.currentLibrary {
+                _ = try saveSnapshot(original, as: .beforeRestore, at: date,
+                                     id: "restore-\(UUID().uuidString)", preserving: summary.id, in: repository)
+            } else if let bytes {
+                do {
+                    try repository.archiveDamagedLibrary(bytes)
+                } catch {
+                    throw LauncherLibrary.Failure.snapshotUnavailable
+                }
+            }
+            try repository.save(snapshot.library)
+        }
+        current = snapshot.library
+        return snapshot.library
+    }
+
+    private func editableLibrary(from repository: LauncherLibraryRepository) throws -> LauncherLibrary {
         let latest = try repository.read() ?? .initial
         guard current == nil || current == latest else { throw LauncherLibrary.Failure.libraryChanged }
         try latest.validate()
-        var revised = latest
-        try revised.apply(edit)
-        if revised != latest { try repository.save(revised) }
-        current = revised
-        return revised
+        return latest
+    }
+
+    private func retainDailyBaseline(_ library: LauncherLibrary, at date: Date, in repository: LauncherLibraryRepository) throws {
+        let day = snapshotCalendar.dateComponents([.year, .month, .day], from: date)
+        let id = "daily-\(day.year ?? 0)-\(day.month ?? 0)-\(day.day ?? 0)"
+        do {
+            if let previous = try repository.readSnapshot(id: id) {
+                guard try previous.summary(id: id).kind == .daily else { throw LauncherLibrary.Failure.invalidSnapshot }
+                return
+            }
+            _ = try saveSnapshot(library, as: .daily, at: date, id: id, in: repository)
+        } catch {
+            throw LauncherLibrary.Failure.snapshotUnavailable
+        }
+    }
+
+    private func verifiedSnapshot(
+        id: String, in repository: LauncherLibraryRepository
+    ) throws -> (LauncherSnapshotDocument, LauncherSnapshot) {
+        do {
+            guard let record = try repository.readSnapshot(id: id) else { throw LauncherLibrary.Failure.invalidSnapshot }
+            return (record, try record.summary(id: id))
+        } catch {
+            throw LauncherLibrary.Failure.invalidSnapshot
+        }
+    }
+
+    private func listSnapshots(in repository: LauncherLibraryRepository) throws -> LauncherSnapshotListing {
+        let ids = try repository.snapshotIDs()
+        let valid = ids.compactMap { id in try? verifiedSnapshot(id: id, in: repository).1 }
+        let ordered = valid.sorted { $0.date == $1.date ? $0.id > $1.id : $0.date > $1.date }
+        return LauncherSnapshotListing(snapshots: ordered, unreadableCount: ids.count - valid.count)
+    }
+
+    private func saveSnapshot(
+        _ library: LauncherLibrary, as kind: LauncherSnapshot.Kind, at date: Date, id: String,
+        preserving sourceID: String? = nil, in repository: LauncherLibraryRepository
+    ) throws -> LauncherSnapshotListing {
+        let document = LauncherSnapshotDocument(date: date, kind: kind, library: library)
+        do {
+            try repository.saveSnapshot(document, id: id)
+            let listing = try listSnapshots(in: repository)
+            guard listing.snapshots.contains(where: { $0.id == id }) else { throw LauncherLibrary.Failure.invalidSnapshot }
+            // Keep the new rollback point and the source of any restore in progress.
+            let protected = Set([id, sourceID].compactMap { $0 })
+            let candidates = listing.snapshots.filter { !protected.contains($0.id) }
+            let available = 7 - protected.count
+            for snapshot in candidates.dropFirst(available) { try repository.removeSnapshot(id: snapshot.id) }
+            let kept = protected.union(candidates.prefix(available).map(\.id))
+            return LauncherSnapshotListing(snapshots: listing.snapshots.filter { kept.contains($0.id) },
+                                           unreadableCount: listing.unreadableCount)
+        } catch {
+            throw LauncherLibrary.Failure.snapshotUnavailable
+        }
     }
 }

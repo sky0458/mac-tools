@@ -44,6 +44,7 @@ struct LauncherSettingsView: View {
     @State private var editor: Editor?
     @State private var draftName = ""
     @State private var removal: Removal?
+    @State private var showingSnapshots = false
 
     private var groups: [LauncherGroup] { launcher.library?.groups ?? [] }
     private var currentGroup: LauncherGroup? { groups.first { $0.id == selectedGroup } }
@@ -85,6 +86,9 @@ struct LauncherSettingsView: View {
             } else if let notice = launcher.notice {
                 Text(notice).foregroundStyle(.secondary)
             }
+            Section("备份") {
+                Button("管理启动器快照…") { showingSnapshots = true }
+            }
         }
         .formStyle(.grouped)
         .onAppear {
@@ -98,6 +102,9 @@ struct LauncherSettingsView: View {
             } else {
                 nameSheet(selection)
             }
+        }
+        .sheet(isPresented: $showingSnapshots) {
+            LauncherSnapshotsSheet(launcher: launcher)
         }
         .confirmationDialog(
             "移除「\(removal?.name ?? "")」？",
