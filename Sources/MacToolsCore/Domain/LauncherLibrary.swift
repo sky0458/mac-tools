@@ -151,6 +151,10 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         switch item.target {
         case .application(let identifier, let location):
             return validIdentifier(identifier) && location?.isFileURL != false
+        case .file(let reference), .folder(let reference):
+            return reference.location.isFileURL
+        case .website(let url):
+            return LauncherItem.Target.isWebsite(url)
         }
     }
 }

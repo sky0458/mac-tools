@@ -12,6 +12,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     private let table = NSTableView()
     private let footer = NSTextField(labelWithString: "")
     private var rows: [LauncherItem] = []
+    private var opening: Task<Void, Never>?
 
     init(handler: LauncherHandler) {
         self.handler = handler
@@ -29,7 +30,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
 
         search.controlSize = .large
         search.font = .systemFont(ofSize: 16)
-        search.placeholderString = "搜索应用"
+        search.placeholderString = "搜索项目"
         search.maximumRecents = 0
         search.delegate = self
         search.setAccessibilityLabel("搜索启动器项目")
@@ -128,6 +129,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
     }
 
     func windowDidResignKey(_ notification: Notification) {
+        opening?.cancel()
         view.window?.orderOut(nil)
     }
 
@@ -164,7 +166,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         table.reloadData()
         if rows.isEmpty {
             table.deselectAll(nil)
-            footer.stringValue = handler.problem ?? (handler.working ? "正在读取项目…" : "没有匹配的应用。")
+            footer.stringValue = handler.problem ?? (handler.working ? "正在读取项目…" : "没有匹配的项目。")
         } else {
             select(rows.firstIndex { $0.id == selection } ?? 0)
             footer.stringValue = "↑ ↓ 选择     ↩ 打开     ⌘1–9 快速打开     Esc 关闭"
@@ -200,12 +202,18 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
 
     private func open(row: Int?) {
         let selected = row ?? table.selectedRow
-        guard rows.indices.contains(selected) else { return }
+        guard opening == nil, rows.indices.contains(selected) else { return }
         let item = rows[selected]
-        if handler.open(item) {
-            view.window?.orderOut(nil)
-        } else {
-            footer.stringValue = "无法打开「\(item.name)」。"
+        opening = Task { [weak self, handler] in
+            let opened = await handler.open(item)
+            guard let self else { return }
+            self.opening = nil
+            guard !Task.isCancelled else { return }
+            if opened {
+                self.view.window?.orderOut(nil)
+            } else {
+                self.footer.stringValue = "无法打开「\(item.name)」。"
+            }
         }
     }
 }
@@ -253,6 +261,8 @@ private final class LauncherResultCell: NSTableCellView {
         title.font = .systemFont(ofSize: 13, weight: .semibold)
         alias.font = .systemFont(ofSize: 11)
         alias.textColor = .secondaryLabelColor
+        alias.lineBreakMode = .byTruncatingMiddle
+        alias.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let labels = NSStackView(views: [title, alias])
         labels.orientation = .vertical
         labels.alignment = .leading
@@ -275,11 +285,18 @@ private final class LauncherResultCell: NSTableCellView {
     func show(_ item: LauncherItem) {
         title.stringValue = item.name
         alias.stringValue = item.aliases.first ?? ""
-        let symbol = switch item.id {
-        case "com.apple.finder": "folder"
-        case "com.apple.systempreferences": "gearshape"
-        case "com.apple.calculator": "plusminus"
-        default: "app"
+        let symbol: String
+        switch item.target {
+        case .folder: symbol = "folder"
+        case .file: symbol = "doc"
+        case .website: symbol = "globe"
+        case .application:
+            symbol = switch item.id {
+            case "com.apple.finder": "folder"
+            case "com.apple.systempreferences": "gearshape"
+            case "com.apple.calculator": "plusminus"
+            default: "app"
+            }
         }
         icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
     }

@@ -4,6 +4,24 @@ import Foundation
 public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
     public enum Target: Codable, Equatable, Sendable {
         case application(bundleIdentifier: String, location: URL? = nil)
+        case file(LauncherFileReference)
+        case folder(LauncherFileReference)
+        case website(URL)
+
+        /// Normalizes a website entry and limits opening to standard web protocols.
+        public static func websiteAddress(_ input: String) -> URL? {
+            let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return nil }
+            let address = trimmed.contains("://") ? trimmed : "https://\(trimmed)"
+            guard let url = URL(string: address), isWebsite(url) else { return nil }
+            return url
+        }
+
+        static func isWebsite(_ url: URL) -> Bool {
+            guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+                  let host = url.host, !host.isEmpty else { return false }
+            return true
+        }
     }
 
     public let id: String
@@ -16,6 +34,17 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
         self.name = name
         self.aliases = aliases
         self.target = target
+    }
+}
+
+/// A user-selected local target and its persistent macOS bookmark, when available.
+public struct LauncherFileReference: Codable, Equatable, Sendable {
+    public let location: URL
+    public let bookmark: Data?
+
+    public init(location: URL, bookmark: Data?) {
+        self.location = location
+        self.bookmark = bookmark
     }
 }
 

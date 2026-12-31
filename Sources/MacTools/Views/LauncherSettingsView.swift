@@ -5,16 +5,18 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct LauncherSettingsView: View {
-    private enum NameEdit: Identifiable {
+    private enum Editor: Identifiable {
         case newGroup
         case group(String)
         case item(String)
+        case website(String)
 
         var id: String {
             switch self {
             case .newGroup: "new"
             case .group(let id): "group-\(id)"
             case .item(let id): "item-\(id)"
+            case .website(let group): "website-\(group)"
             }
         }
 
@@ -23,6 +25,7 @@ struct LauncherSettingsView: View {
             case .newGroup: "新建分组"
             case .group: "重命名分组"
             case .item: "重命名项目"
+            case .website: "添加网站"
             }
         }
     }
@@ -34,7 +37,7 @@ struct LauncherSettingsView: View {
 
     @ObservedObject var launcher: LauncherHandler
     @State private var selectedGroup: String?
-    @State private var nameEdit: NameEdit?
+    @State private var editor: Editor?
     @State private var draftName = ""
     @State private var removal: Removal?
 
@@ -51,7 +54,11 @@ struct LauncherSettingsView: View {
                         ForEach(Array(group.items.enumerated()), id: \.element.id) { index, item in
                             itemRow(item, at: index, in: group)
                         }
-                        Button("添加应用…") { chooseApplication(for: group.id) }
+                        Menu("添加项目…") {
+                            Button("应用…") { chooseLocalTarget(for: group.id, applicationsOnly: true) }
+                            Button("文件或文件夹…") { chooseLocalTarget(for: group.id, applicationsOnly: false) }
+                            Button("网站…") { beginEdit(.website(group.id), name: "") }
+                        }
                     }
                     .disabled(launcher.working)
                 }
@@ -72,14 +79,14 @@ struct LauncherSettingsView: View {
             reconcileGroup()
         }
         .onChange(of: groups.map(\.id)) { _, _ in reconcileGroup() }
-        .sheet(item: $nameEdit) { editor in
+        .sheet(item: $editor) { selection in
             VStack(alignment: .leading, spacing: 14) {
-                Text(editor.title).font(.headline)
-                TextField("名称", text: $draftName)
+                Text(selection.title).font(.headline)
+                TextField(fieldLabel(selection), text: $draftName)
                 HStack {
                     Spacer(minLength: 0)
-                    Button("取消") { nameEdit = nil }.keyboardShortcut(.cancelAction)
-                    Button("保存") { saveName(editor) }
+                    Button("取消") { editor = nil }.keyboardShortcut(.cancelAction)
+                    Button("保存") { save(selection) }
                         .keyboardShortcut(.defaultAction)
                         .disabled(draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
@@ -127,56 +134,70 @@ struct LauncherSettingsView: View {
 
     private func itemRow(_ item: LauncherItem, at index: Int, in group: LauncherGroup) -> some View {
         LabeledContent(item.name) {
-            Menu {
-                Button("重命名…") { beginEdit(.item(item.id), name: item.name) }
-                Button("上移") { launcher.edit(.reorderItem(id: item.id, by: -1)) }.disabled(index == 0)
-                Button("下移") { launcher.edit(.reorderItem(id: item.id, by: 1)) }.disabled(index == group.items.count - 1)
-                if groups.count > 1 {
-                    Menu("移动到") {
-                        ForEach(groups.filter { $0.id != group.id }) { target in
-                            Button(target.name) { launcher.edit(.moveItem(id: item.id, toGroup: target.id)) }
-                        }
+            HStack {
+                if launcher.unavailableItems.contains(item.id) {
+                    Text("不可用").foregroundStyle(.secondary)
+                }
+                itemMenu(item, at: index, in: group)
+            }
+        }
+    }
+
+    private func itemMenu(_ item: LauncherItem, at index: Int, in group: LauncherGroup) -> some View {
+        Menu {
+            Button("重命名…") { beginEdit(.item(item.id), name: item.name) }
+            Button("上移") { launcher.edit(.reorderItem(id: item.id, by: -1)) }.disabled(index == 0)
+            Button("下移") { launcher.edit(.reorderItem(id: item.id, by: 1)) }.disabled(index == group.items.count - 1)
+            if groups.count > 1 {
+                Menu("移动到") {
+                    ForEach(groups.filter { $0.id != group.id }) { target in
+                        Button(target.name) { launcher.edit(.moveItem(id: item.id, toGroup: target.id)) }
                     }
                 }
-                Divider()
-                Button("移除项目…", role: .destructive) {
-                    removal = Removal(name: item.name, edit: .removeItem(item.id))
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .accessibilityLabel("管理 \(item.name)")
             }
-            .menuStyle(.borderlessButton)
+            Divider()
+            Button("移除项目…", role: .destructive) {
+                removal = Removal(name: item.name, edit: .removeItem(item.id))
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .accessibilityLabel("管理 \(item.name)")
         }
+        .menuStyle(.borderlessButton)
     }
 
     private func reconcileGroup() {
         if currentGroup == nil { selectedGroup = groups.first?.id }
     }
 
-    private func beginEdit(_ editor: NameEdit, name: String) {
+    private func beginEdit(_ selection: Editor, name: String) {
         draftName = name
-        nameEdit = editor
+        editor = selection
     }
 
-    private func saveName(_ editor: NameEdit) {
-        let edit: LauncherLibrary.Edit = switch editor {
-        case .newGroup: .addGroup(id: UUID().uuidString, name: draftName)
-        case .group(let id): .renameGroup(id: id, name: draftName)
-        case .item(let id): .renameItem(id: id, name: draftName)
+    private func fieldLabel(_ selection: Editor) -> LocalizedStringKey {
+        if case .website = selection { return "网站地址" }
+        return "名称"
+    }
+
+    private func save(_ selection: Editor) {
+        switch selection {
+        case .newGroup: launcher.edit(.addGroup(id: UUID().uuidString, name: draftName))
+        case .group(let id): launcher.edit(.renameGroup(id: id, name: draftName))
+        case .item(let id): launcher.edit(.renameItem(id: id, name: draftName))
+        case .website(let group): launcher.addWebsite(draftName, group: group)
         }
-        launcher.edit(edit)
-        nameEdit = nil
+        editor = nil
     }
 
-    private func chooseApplication(for group: String) {
+    private func chooseLocalTarget(for group: String, applicationsOnly: Bool) {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.applicationBundle]
-        panel.canChooseDirectories = false
+        if applicationsOnly { panel.allowedContentTypes = [.applicationBundle] }
+        panel.canChooseDirectories = !applicationsOnly
         panel.allowsMultipleSelection = false
         panel.prompt = "添加"
         if panel.runModal() == .OK, let url = panel.url {
-            launcher.addApplication(url, group: group)
+            launcher.addLocalTarget(url, group: group)
         }
     }
 }
