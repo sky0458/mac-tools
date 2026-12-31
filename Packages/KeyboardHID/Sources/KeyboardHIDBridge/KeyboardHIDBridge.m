@@ -147,6 +147,52 @@ static IOHIDServiceClientRef FindExternalKeyboard(CFArrayRef services, NSNumber 
     return NULL;
 }
 
+static IOHIDServiceClientRef FindExactExternalKeyboard(CFArrayRef services, NSNumber *identifier,
+                                                       NSDictionary **description) {
+    if (services == NULL) {
+        return NULL;
+    }
+    IOHIDServiceClientRef found = NULL;
+    for (CFIndex index = 0; index < CFArrayGetCount(services); index++) {
+        IOHIDServiceClientRef service = (IOHIDServiceClientRef)CFArrayGetValueAtIndex(services, index);
+        if (!IsKeyboard(service) || ![KeyboardRegistryID(service) isEqual:identifier]) {
+            continue;
+        }
+        if (found != NULL) {
+            return NULL;
+        }
+        found = service;
+    }
+    if (found == NULL) {
+        return NULL;
+    }
+    *description = ExternalDescription(found, identifier);
+    return *description == nil ? NULL : found;
+}
+
+typedef IOHIDServiceClientRef (*KeyboardFinder)(CFArrayRef, NSNumber *, NSDictionary **);
+
+static id ReadLiveMapping(IOHIDEventSystemClientRef client, IOHIDServiceClientRef service,
+                          NSDictionary *description, KeyboardFinder find) {
+    if (service == NULL || !MKInputMonitoringGranted()) {
+        return nil;
+    }
+    id mapping = ServiceProperty(service, MappingProperty);
+    if (mapping == nil && MKInputMonitoringGranted()) {
+        // A live service can omit an unset mapping. Recheck its identity and permission before treating it as empty.
+        CFArrayRef refreshedServices = IOHIDEventSystemClientCopyServices(client);
+        NSDictionary *refreshedDescription = nil;
+        IOHIDServiceClientRef refreshed = find(refreshedServices, description[@"id"], &refreshedDescription);
+        if (refreshed != NULL && [description isEqual:refreshedDescription] && MKInputMonitoringGranted()) {
+            mapping = ServiceProperty(refreshed, MappingProperty) ?: @[];
+        }
+        if (refreshedServices != NULL) {
+            CFRelease(refreshedServices);
+        }
+    }
+    return MKInputMonitoringGranted() ? mapping : nil;
+}
+
 static BOOL IsUnsignedInteger(id value) {
     if (![value isKindOfClass:[NSNumber class]]) {
         return NO;
@@ -205,24 +251,78 @@ NSData *MKReadMappingJSON(uint64_t serviceID) {
     CFArrayRef services = IOHIDEventSystemClientCopyServices(client);
     NSDictionary *description = nil;
     IOHIDServiceClientRef service = FindExternalKeyboard(services, @(serviceID), &description);
+    id mapping = ReadLiveMapping(client, service, description, FindExternalKeyboard);
+    NSData *result = IsMapping(mapping) ? [NSJSONSerialization dataWithJSONObject:mapping options:0 error:NULL] : nil;
+    if (services != NULL) {
+        CFRelease(services);
+    }
+    CFRelease(client);
+    return result;
+}
+
+NSData *MKExactExternalKeyboardJSON(uint64_t serviceID) {
+    IOHIDEventSystemClientRef client = CreateAuthorizedClient();
+    if (client == NULL) {
+        return nil;
+    }
+    CFArrayRef services = IOHIDEventSystemClientCopyServices(client);
+    NSDictionary *description = nil;
+    IOHIDServiceClientRef service = FindExactExternalKeyboard(services, @(serviceID), &description);
+    NSData *result = service != NULL && MKInputMonitoringGranted() ?
+        [NSJSONSerialization dataWithJSONObject:description options:0 error:NULL] : nil;
+    if (services != NULL) {
+        CFRelease(services);
+    }
+    CFRelease(client);
+    return result;
+}
+
+NSData *MKReadExactMappingJSON(uint64_t serviceID, NSString *name, NSString *transport) {
+    IOHIDEventSystemClientRef client = CreateAuthorizedClient();
+    if (client == NULL) {
+        return nil;
+    }
+    CFArrayRef services = IOHIDEventSystemClientCopyServices(client);
+    NSDictionary *description = nil;
+    IOHIDServiceClientRef service = FindExactExternalKeyboard(services, @(serviceID), &description);
     NSData *result = nil;
-    if (service != NULL && MKInputMonitoringGranted()) {
-        id mapping = ServiceProperty(service, MappingProperty);
-        if (mapping == nil && MKInputMonitoringGranted()) {
-            // An unset mapping can read as nil. Recheck that the same eligible service is still live.
-            CFArrayRef refreshedServices = IOHIDEventSystemClientCopyServices(client);
-            NSDictionary *refreshedDescription = nil;
-            IOHIDServiceClientRef refreshed = FindExternalKeyboard(
-                refreshedServices, @(serviceID), &refreshedDescription);
-            if (refreshed != NULL && [description isEqual:refreshedDescription] && MKInputMonitoringGranted()) {
-                mapping = ServiceProperty(refreshed, MappingProperty) ?: @[];
-            }
-            if (refreshedServices != NULL) {
-                CFRelease(refreshedServices);
-            }
-        }
-        if (IsMapping(mapping) && MKInputMonitoringGranted()) {
+    if (service != NULL && [description[@"name"] isEqual:name] && [description[@"transport"] isEqual:transport]) {
+        id mapping = ReadLiveMapping(client, service, description, FindExactExternalKeyboard);
+        if (IsMapping(mapping)) {
             result = [NSJSONSerialization dataWithJSONObject:mapping options:0 error:NULL];
+        }
+    }
+    if (services != NULL) {
+        CFRelease(services);
+    }
+    CFRelease(client);
+    return result;
+}
+
+BOOL MKReplaceExactMappingJSON(uint64_t serviceID, NSString *boot, NSString *name, NSString *transport,
+                               NSData *expected, NSData *replacement) {
+    if (![MKBootID() isEqual:boot]) {
+        return NO;
+    }
+    id before = [NSJSONSerialization JSONObjectWithData:expected options:0 error:NULL];
+    id after = [NSJSONSerialization JSONObjectWithData:replacement options:0 error:NULL];
+    if (!IsMapping(before) || !IsMapping(after)) {
+        return NO;
+    }
+    IOHIDEventSystemClientRef client = CreateAuthorizedClient();
+    if (client == NULL) {
+        return NO;
+    }
+    CFArrayRef services = IOHIDEventSystemClientCopyServices(client);
+    NSDictionary *description = nil;
+    IOHIDServiceClientRef service = FindExactExternalKeyboard(services, @(serviceID), &description);
+    BOOL result = NO;
+    if (service != NULL && [description[@"name"] isEqual:name] && [description[@"transport"] isEqual:transport]) {
+        id current = ReadLiveMapping(client, service, description, FindExactExternalKeyboard);
+        if (IsMapping(current) && [[NSSet setWithArray:current] isEqualToSet:[NSSet setWithArray:before]]
+            && MKInputMonitoringGranted()) {
+            result = IOHIDServiceClientSetProperty(
+                service, (__bridge CFStringRef)MappingProperty, (__bridge CFArrayRef)after);
         }
     }
     if (services != NULL) {

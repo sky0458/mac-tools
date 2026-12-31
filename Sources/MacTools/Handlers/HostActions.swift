@@ -21,10 +21,11 @@ final class HostActions {
         sections.onStateChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         shortcut.start { [weak self] in self?.openSettings() }
         Task { @MainActor [weak self] in self?.scroll.refresh() }
+        keyboard.restore()
     }
 
     func stop() {
-        pauseInput()
+        scroll.pause()
         shortcut.stop()
         restoreMenuBar()
     }
@@ -36,7 +37,7 @@ final class HostActions {
 
     func onActivate() {
         scroll.refresh()
-        keyboard.refresh()
+        keyboard.onActivate()
         shelving.recheckPermission()
         sections.recheckPermission()
     }
@@ -54,7 +55,30 @@ final class HostActions {
     func setStatusMenuOpen(_ open: Bool) { sections.setStatusMenuOpen(open) }
 
     func pauseInput() {
-        _ = InputPauseSequence.run([InputPauseParticipant(bypass: { self.scroll.pause() }, recover: {})])
+        _ = InputPauseSequence.run([InputPauseParticipant(
+            bypass: { self.scroll.pause() },
+            recover: { self.keyboard.restore() }
+        )])
+    }
+
+    func prepareToQuit(_ reply: @escaping @MainActor (Bool) -> Void) -> Bool {
+        guard keyboard.hasMappingWork else { return false }
+        let recovery = keyboard.beginRecovery()
+        Task { @MainActor [weak self] in
+            if await recovery.value {
+                reply(true)
+                return
+            }
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "外接键盘恢复尚未确认"
+            alert.informativeText = self?.keyboard.mappingMessage ?? "重新打开应用后可继续恢复。"
+            alert.addButton(withTitle: "返回处理")
+            alert.addButton(withTitle: "保留记录并退出")
+            NSApp.activate()
+            reply(alert.runModal() == .alertSecondButtonReturn)
+        }
+        return true
     }
 
     func toggleSection(alwaysHidden: Bool) {

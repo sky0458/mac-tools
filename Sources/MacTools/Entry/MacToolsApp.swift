@@ -72,6 +72,11 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         return true
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let recovering = actions.prepareToQuit { sender.reply(toApplicationShouldTerminate: $0) }
+        return recovering ? .terminateLater : .terminateNow
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         actions.stop()

@@ -20,13 +20,12 @@ struct LocalKeyboardSettingsView: View {
                                 Text("\(device.name) · \(device.transport.rawValue)").tag(device.id as UInt64?)
                             }
                         }
-                        .disabled(keyboard.refreshing)
+                        .disabled(keyboard.refreshing || keyboard.hasMappingWork)
                     } else if !keyboard.refreshing && keyboard.problem == nil {
                         Text("未找到可明确识别的 USB 或蓝牙外接键盘。").foregroundStyle(.secondary)
                     }
                     if let device = keyboard.selection.selected {
                         LabeledContent("连接方式", value: device.transport.rawValue)
-                        LabeledContent("映射状态", value: "本工具尚未应用")
                     }
                     if keyboard.refreshing {
                         ProgressView("正在读取键盘…").controlSize(.small)
@@ -41,10 +40,37 @@ struct LocalKeyboardSettingsView: View {
                     Text(problem).foregroundStyle(.secondary)
                 }
             }
+            Section("Win 与 Alt 交换") {
+                LabeledContent("映射状态", value: statusText)
+                Toggle("交换左侧 Win 与 Alt", isOn: $keyboard.swapLeft)
+                    .disabled(keyboard.hasMappingWork)
+                Toggle("交换右侧 Win 与 Alt", isOn: $keyboard.swapRight)
+                    .disabled(keyboard.hasMappingWork)
+                HStack {
+                    Button("应用映射") { keyboard.apply() }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!keyboard.canApply)
+                    Button("恢复原始映射") { keyboard.restore() }
+                        .disabled(!keyboard.canRestore)
+                }
+                if let message = keyboard.mappingMessage {
+                    Text(message).font(.callout).foregroundStyle(.secondary)
+                }
+            }
         }
         .formStyle(.grouped)
         .onAppear { keyboard.setVisible(true) }
         .onDisappear { keyboard.setVisible(false) }
+    }
+
+    private var statusText: String {
+        switch keyboard.mappingState {
+        case .ready: "未应用"
+        case .applying: "正在核验并应用…"
+        case .active(let device): "已在 \(device) 应用"
+        case .restoring: "正在恢复…"
+        case .needsRecovery(let device): device.map { "\($0) 待恢复" } ?? "待检查恢复记录"
+        }
     }
 }
 #endif

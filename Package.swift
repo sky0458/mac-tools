@@ -17,6 +17,7 @@ let package = Package(
             "MacToolsCore",
             .product(name: "HIDScrollDevices", package: "HIDScrollDevices", condition: .when(platforms: [.macOS])),
             .product(name: "KeyboardHIDBridge", package: "KeyboardHID", condition: .when(platforms: [.macOS])),
+            .product(name: "KeyboardMappingRules", package: "KeyboardHID"),
         ]),
         .testTarget(name: "MacToolsCoreTests", dependencies: [
             "MacToolsCore",
