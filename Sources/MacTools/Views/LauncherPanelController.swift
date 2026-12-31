@@ -231,8 +231,12 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
 
     private func open(row: Int?) {
         let selected = row ?? table.selectedRow
-        guard opening == nil, rows.indices.contains(selected) else { return }
-        let item = rows[selected]
+        guard rows.indices.contains(selected) else { return }
+        open(rows[selected])
+    }
+
+    func open(_ item: LauncherItem) {
+        guard opening == nil, !confirmingSystemAction else { return }
         let confirmed: Bool
         if case .system(let action, let reviewed) = item.target, reviewed && action.requiresConfirmation {
             confirmed = confirm(action)
@@ -248,20 +252,24 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
             self.opening = nil
             self.openingID = nil
             guard !Task.isCancelled else { return }
-            switch result {
-            case .opened:
-                self.view.window?.orderOut(nil)
-            case .unavailable:
-                self.footer.stringValue = "无法打开「\(item.name)」。"
-            case .scriptNeedsReview:
-                self.footer.stringValue = "请先在启动器设置中核验脚本。"
-            case .actionNeedsReview:
-                self.footer.stringValue = "请先在启动器设置中核验系统操作。"
-            case .confirmationRequired:
-                self.footer.stringValue = "需要确认才能执行此系统操作。"
-            case .automationUnavailable:
-                self.footer.stringValue = "系统操作未完成，请检查自动化权限。"
-            }
+            self.show(result, for: item)
+        }
+    }
+
+    func show(_ result: LauncherHandler.OpenResult, for item: LauncherItem) {
+        switch result {
+        case .opened:
+            view.window?.orderOut(nil)
+        case .unavailable:
+            footer.stringValue = "无法打开「\(item.name)」。"
+        case .scriptNeedsReview:
+            footer.stringValue = "请先在启动器设置中核验脚本。"
+        case .actionNeedsReview:
+            footer.stringValue = "请先在启动器设置中核验系统操作。"
+        case .confirmationRequired:
+            footer.stringValue = "需要确认才能执行此系统操作。"
+        case .automationUnavailable:
+            footer.stringValue = "系统操作未完成，请检查自动化权限。"
         }
     }
 

@@ -27,6 +27,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case rebindItem(id: String, target: LauncherItem.Target)
         case reviewScript(id: String, reference: LauncherFileReference, digest: String)
         case reviewSystemAction(id: String, action: LauncherSystemAction)
+        case setShortcut(item: String, shortcut: Shortcut?)
     }
 
     public enum Failure: Error, Equatable {
@@ -39,6 +40,8 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case incompatibleTarget
         case scriptChanged
         case systemActionChanged
+        case invalidShortcut
+        case shortcutTaken
     }
 
     public let schemaVersion: Int
@@ -63,6 +66,15 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
     public func search(_ query: String, group: String? = nil) -> [LauncherItem] {
         let items = group.map { wanted in groups.first { $0.id == wanted }?.items ?? [] } ?? groups.flatMap(\.items)
         return LauncherCatalog(items: items).search(query)
+    }
+
+    public var shortcutItems: [LauncherItem] {
+        groups.flatMap(\.items).filter { $0.shortcut != nil }
+    }
+
+    /// Looks up a launch target by its stable identity, independently of the current search.
+    public func item(id: String) -> LauncherItem? {
+        itemIndex(id).map { groups[$0.group].items[$0.item] }
     }
 
     public func validate() throws {
@@ -150,6 +162,14 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
                 throw Failure.systemActionChanged
             }
             groups[group].items[index].target = .system(action: action, reviewed: true)
+        case .setShortcut(let id, let shortcut):
+            guard let (group, index) = itemIndex(id) else { throw Failure.unknownItem }
+            if let shortcut {
+                guard shortcut.isValid else { throw Failure.invalidShortcut }
+                guard !shortcutItems.contains(where: { $0.id != id && $0.shortcut?.usesSameKeys(as: shortcut) == true })
+                else { throw Failure.shortcutTaken }
+            }
+            groups[group].items[index].shortcut = shortcut
         }
     }
 
@@ -215,6 +235,13 @@ public actor LauncherLibraryStore {
         try loaded.validate()
         current = loaded
         return loaded
+    }
+
+    public func libraryForStartupShortcuts() throws -> LauncherLibrary? {
+        guard let saved = try repository?.read(), !saved.shortcutItems.isEmpty else { return nil }
+        try saved.validate()
+        current = saved
+        return saved
     }
 
     public func edit(_ edit: LauncherLibrary.Edit) throws -> LauncherLibrary {

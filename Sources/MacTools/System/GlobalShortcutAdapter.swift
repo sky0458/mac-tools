@@ -1,4 +1,5 @@
 #if os(macOS)
+import AppKit
 import Carbon.HIToolbox
 import Dispatch
 import MacToolsCore
@@ -7,6 +8,11 @@ private let macToolsHotKeySignature: OSType = 0x4D41_4354
 
 @MainActor
 final class GlobalShortcutAdapter {
+    enum Action: Hashable {
+        case preference(ShortcutAction)
+        case launcherItem(String)
+    }
+
     struct Registration {
         let id: UInt32
         let ref: EventHotKeyRef
@@ -18,16 +24,18 @@ final class GlobalShortcutAdapter {
     }
 
     struct Conflict: Error {
-        let action: ShortcutAction
+        let title: String
     }
 
     private var eventHandler: EventHandlerRef?
-    private var active: [ShortcutAction: Registration] = [:]
+    private var active: [Action: Registration] = [:]
+    private var actionsByRegistrationID: [UInt32: Action] = [:]
     private var nextID: UInt32 = 1
-    private var actions: [ShortcutAction: () -> Void] = [:]
+    private var actions: [Action: (title: String, perform: () -> Void)] = [:]
+    private var recording: (owner: ObjectIdentifier, receive: (Shortcut) -> Void)?
 
-    func start(_ action: ShortcutAction, perform: @escaping () -> Void) throws {
-        actions[action] = perform
+    func start(_ action: Action, title: String, perform: @escaping () -> Void) throws {
+        actions[action] = (title, perform)
         guard eventHandler == nil else { return }
         var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let context = Unmanaged.passUnretained(self).toOpaque()
@@ -49,9 +57,11 @@ final class GlobalShortcutAdapter {
     }
 
     func register(_ shortcut: Shortcut) throws -> Registration {
-        guard eventHandler != nil else { throw RegistrationError(status: OSStatus(eventNotHandledErr)) }
+        guard eventHandler != nil, shortcut.isValid else {
+            throw RegistrationError(status: OSStatus(eventNotHandledErr))
+        }
         if let existing = active.first(where: { $0.value.shortcut.usesSameKeys(as: shortcut) }) {
-            throw Conflict(action: existing.key)
+            throw Conflict(title: actions[existing.key]?.title ?? "其他操作")
         }
         var ref: EventHotKeyRef?
         let id = nextID
@@ -65,20 +75,24 @@ final class GlobalShortcutAdapter {
         return Registration(id: id, ref: ref, shortcut: shortcut)
     }
 
-    func activate(_ registration: Registration, for action: ShortcutAction) {
+    func activate(_ registration: Registration, for action: Action) {
         clear(action)
         active[action] = registration
+        actionsByRegistrationID[registration.id] = action
     }
 
     func discard(_ registration: Registration) {
         UnregisterEventHotKey(registration.ref)
     }
 
-    func clear(_ action: ShortcutAction) {
-        if let registration = active.removeValue(forKey: action) { discard(registration) }
+    func clear(_ action: Action) {
+        if let registration = active.removeValue(forKey: action) {
+            actionsByRegistrationID[registration.id] = nil
+            discard(registration)
+        }
     }
 
-    func stop(_ action: ShortcutAction) {
+    func stop(_ action: Action) {
         clear(action)
         actions[action] = nil
         guard actions.isEmpty else { return }
@@ -86,9 +100,21 @@ final class GlobalShortcutAdapter {
         eventHandler = nil
     }
 
+    func captureRegisteredKeys(for owner: ObjectIdentifier, receive: @escaping (Shortcut) -> Void) {
+        recording = (owner, receive)
+    }
+
+    func stopCapturingRegisteredKeys(for owner: ObjectIdentifier) {
+        if recording?.owner == owner { recording = nil }
+    }
+
     private func invoke(id: UInt32) {
-        guard let action = active.first(where: { $0.value.id == id })?.key else { return }
-        actions[action]?()
+        guard let action = actionsByRegistrationID[id] else { return }
+        if let recording, NSApp?.isActive == true, let shortcut = active[action]?.shortcut {
+            recording.receive(shortcut)
+        } else {
+            actions[action]?.perform()
+        }
     }
 
     private func carbonModifiers(_ modifiers: Shortcut.Modifiers) -> UInt32 {

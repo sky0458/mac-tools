@@ -9,6 +9,7 @@ struct LauncherSettingsView: View {
         case newGroup
         case group(String)
         case item(String)
+        case shortcut(LauncherItem)
         case website(String)
 
         var id: String {
@@ -16,6 +17,7 @@ struct LauncherSettingsView: View {
             case .newGroup: "new"
             case .group(let id): "group-\(id)"
             case .item(let id): "item-\(id)"
+            case .shortcut(let item): "shortcut-\(item.id)"
             case .website(let group): "website-\(group)"
             }
         }
@@ -25,6 +27,7 @@ struct LauncherSettingsView: View {
             case .newGroup: "新建分组"
             case .group: "重命名分组"
             case .item: "重命名项目"
+            case .shortcut: "项目快捷键"
             case .website: "添加网站"
             }
         }
@@ -36,6 +39,7 @@ struct LauncherSettingsView: View {
     }
 
     @ObservedObject var launcher: LauncherHandler
+    let shortcutRecorder: ShortcutRecorder
     @State private var selectedGroup: String?
     @State private var editor: Editor?
     @State private var draftName = ""
@@ -89,19 +93,11 @@ struct LauncherSettingsView: View {
         }
         .onChange(of: groups.map(\.id)) { _, _ in reconcileGroup() }
         .sheet(item: $editor) { selection in
-            VStack(alignment: .leading, spacing: 14) {
-                Text(selection.title).font(.headline)
-                TextField(fieldLabel(selection), text: $draftName)
-                HStack {
-                    Spacer(minLength: 0)
-                    Button("取消") { editor = nil }.keyboardShortcut(.cancelAction)
-                    Button("保存") { save(selection) }
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
+            if case .shortcut(let item) = selection {
+                LauncherItemShortcutSheet(launcher: launcher, item: item, recorder: shortcutRecorder)
+            } else {
+                nameSheet(selection)
             }
-            .padding(20)
-            .frame(width: 315)
         }
         .confirmationDialog(
             "移除「\(removal?.name ?? "")」？",
@@ -112,6 +108,22 @@ struct LauncherSettingsView: View {
                 Button("移除", role: .destructive) { launcher.edit(removal.edit) }
             }
         }
+    }
+
+    private func nameSheet(_ selection: Editor) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(selection.title).font(.headline)
+            TextField(fieldLabel(selection), text: $draftName)
+            HStack {
+                Spacer(minLength: 0)
+                Button("取消") { editor = nil }.keyboardShortcut(.cancelAction)
+                Button("保存") { save(selection) }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 315)
     }
 
     private var groupControls: some View {
@@ -150,6 +162,8 @@ struct LauncherSettingsView: View {
                     Text("待核验").foregroundStyle(.secondary)
                 } else if launcher.unavailableItems.contains(item.id) {
                     Text("不可用").foregroundStyle(.secondary)
+                } else if let shortcut = launcher.activeShortcuts[item.id] {
+                    Text(shortcut.description).foregroundStyle(.secondary)
                 }
                 itemMenu(item, at: index, in: group)
             }
@@ -159,6 +173,7 @@ struct LauncherSettingsView: View {
     private func itemMenu(_ item: LauncherItem, at index: Int, in group: LauncherGroup) -> some View {
         Menu {
             Button("重命名…") { beginEdit(.item(item.id), name: item.name) }
+            Button("快捷键…") { editor = .shortcut(item) }
             if item.target.kind != .website, item.target.kind != .system {
                 Button("重新定位…") { chooseLocation(for: item) }
             }
@@ -209,6 +224,7 @@ struct LauncherSettingsView: View {
         case .group(let id): launcher.edit(.renameGroup(id: id, name: draftName))
         case .item(let id): launcher.edit(.renameItem(id: id, name: draftName))
         case .website(let group): launcher.addWebsite(draftName, group: group)
+        case .shortcut: break
         }
         editor = nil
     }

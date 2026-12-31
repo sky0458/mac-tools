@@ -27,12 +27,90 @@ final class LauncherHandler: ObservableObject {
     @Published private(set) var problem: String?
     @Published private(set) var notice: String?
     @Published private(set) var unavailableItems: Set<String> = []
+    @Published private(set) var activeShortcuts: [String: Shortcut] = [:]
+    @Published private(set) var shortcutProblems: [String: String] = [:]
     var onCatalogChange: (() -> Void)?
 
     private let store: LauncherLibraryStore
+    private let shortcuts: GlobalShortcutAdapter
     private let system = LauncherTargetSystem()
+    private var shortcutAction: ((LauncherItem) -> Void)?
+    private var shortcutItems: [String: LauncherItem] = [:]
+    private var knownShortcutIDs: Set<String> = []
+    private var shortcutStartup: Task<Void, Never>?
 
-    init(store: LauncherLibraryStore) { self.store = store }
+    init(store: LauncherLibraryStore, shortcuts: GlobalShortcutAdapter) {
+        self.store = store
+        self.shortcuts = shortcuts
+    }
+
+    func startShortcuts(perform: @escaping (LauncherItem) -> Void) {
+        shortcutAction = perform
+        shortcutStartup = Task { [weak self, store] in
+            let saved = try? await store.libraryForStartupShortcuts()
+            guard let self, !Task.isCancelled, !self.working else { return }
+            if let current = self.library ?? saved {
+                self.library = current
+                self.synchronizeShortcuts(in: current)
+                self.onCatalogChange?()
+            }
+        }
+    }
+
+    func stopShortcuts() {
+        shortcutStartup?.cancel()
+        shortcutStartup = nil
+        shortcutAction = nil
+        for id in knownShortcutIDs { shortcuts.stop(.launcherItem(id)) }
+        knownShortcutIDs.removeAll()
+        shortcutItems.removeAll()
+        activeShortcuts.removeAll()
+        shortcutProblems.removeAll()
+    }
+
+    func setShortcut(_ shortcut: Shortcut?, for item: LauncherItem) {
+        guard !working, shortcutAction != nil, let current = library?.item(id: item.id) else { return }
+        shortcutProblems[item.id] = nil
+        let candidate: GlobalShortcutAdapter.Registration?
+        do {
+            if let shortcut {
+                guard shortcut.isValid else {
+                    shortcutProblems[item.id] = "请使用带修饰键的组合。"
+                    return
+                }
+                if activeShortcuts[item.id]?.usesSameKeys(as: shortcut) == true {
+                    candidate = nil
+                } else {
+                    try prepareShortcut(for: current)
+                    candidate = try shortcuts.register(shortcut)
+                }
+            } else {
+                candidate = nil
+            }
+        } catch {
+            if activeShortcuts[item.id] == nil { stopShortcut(id: item.id) }
+            shortcutProblems[item.id] = shortcutMessage(error)
+            return
+        }
+
+        // Keep the old registration until the library has committed the new binding.
+        run(finish: { [weak self, shortcuts] saved in
+            guard let self, saved, self.shortcutAction != nil else {
+                if let candidate { shortcuts.discard(candidate) }
+                if let self {
+                    if self.activeShortcuts[item.id] == nil { self.stopShortcut(id: item.id) }
+                    if !saved { self.shortcutProblems[item.id] = self.problem ?? "无法保存快捷键。" }
+                }
+                return
+            }
+            if let candidate {
+                shortcuts.activate(candidate, for: .launcherItem(item.id))
+                self.activeShortcuts[item.id] = candidate.shortcut
+            }
+        }) { store in
+            Update(library: try await store.edit(.setShortcut(item: item.id, shortcut: shortcut)))
+        }
+    }
 
     func loadIfNeeded() {
         if library == nil { reload() }
@@ -149,17 +227,72 @@ final class LauncherHandler: ObservableObject {
         return item.target.kind == .script && resolved == nil ? .scriptNeedsReview : .unavailable
     }
 
-    private func run(_ operation: @escaping @Sendable (LauncherLibraryStore) async throws -> Update) {
+    private func synchronizeShortcuts(in library: LauncherLibrary) {
+        guard shortcutAction != nil else { return }
+        let desired = library.shortcutItems
+        let desiredIDs = Set(desired.map(\.id))
+        for id in knownShortcutIDs.subtracting(desiredIDs) { stopShortcut(id: id) }
+        shortcutItems = Dictionary(uniqueKeysWithValues: desired.map { ($0.id, $0) })
+        for item in desired {
+            guard let shortcut = item.shortcut else { continue }
+            do {
+                try prepareShortcut(for: item)
+                if activeShortcuts[item.id]?.usesSameKeys(as: shortcut) != true {
+                    let registration = try shortcuts.register(shortcut)
+                    shortcuts.activate(registration, for: .launcherItem(item.id))
+                }
+                activeShortcuts[item.id] = shortcut
+                shortcutProblems[item.id] = nil
+            } catch {
+                if activeShortcuts[item.id] == nil { stopShortcut(id: item.id) }
+                shortcutProblems[item.id] = shortcutMessage(error)
+            }
+        }
+    }
+
+    private func prepareShortcut(for item: LauncherItem) throws {
+        try shortcuts.start(.launcherItem(item.id), title: item.name) { [weak self, id = item.id] in
+            guard let self, let current = self.shortcutItems[id] else { return }
+            self.shortcutAction?(current)
+        }
+        knownShortcutIDs.insert(item.id)
+    }
+
+    private func stopShortcut(id: String) {
+        shortcuts.stop(.launcherItem(id))
+        knownShortcutIDs.remove(id)
+        activeShortcuts[id] = nil
+        shortcutProblems[id] = nil
+    }
+
+    private func shortcutMessage(_ error: any Error) -> String {
+        if let conflict = error as? GlobalShortcutAdapter.Conflict {
+            return "此快捷键已用于「\(conflict.title)」。"
+        }
+        if let registration = error as? GlobalShortcutAdapter.RegistrationError, registration.status == -9878 {
+            return "此快捷键已被系统或其他应用占用。"
+        }
+        return "无法注册此快捷键。"
+    }
+
+    private func run(
+        finish: ((Bool) -> Void)? = nil,
+        _ operation: @escaping @Sendable (LauncherLibraryStore) async throws -> Update
+    ) {
         guard !working else { return }
         working = true
         problem = nil
         notice = nil
         onCatalogChange?()
         Task { [weak self, store] in
+            var saved = false
             do {
                 let updated = try await operation(store)
                 self?.library = updated.library
                 self?.notice = updated.notice
+                finish?(true)
+                self?.synchronizeShortcuts(in: updated.library)
+                saved = true
                 if let self, !self.unavailableItems.isEmpty {
                     let identifiers = Set(updated.library.groups.flatMap { $0.items.map(\.id) })
                     self.unavailableItems.formIntersection(identifiers)
@@ -179,9 +312,12 @@ final class LauncherHandler: ObservableObject {
                 self?.problem = "无法识别所选目标。此入口支持应用、普通文件和文件夹。"
             } catch Failure.unreadableScript {
                 self?.problem = "无法读取所选脚本。请检查格式或重新定位。"
+            } catch LauncherLibrary.Failure.shortcutTaken {
+                self?.problem = "此快捷键已保存到其他启动器项目。"
             } catch {
                 self?.problem = "无法读取或保存项目库。"
             }
+            if !saved { finish?(false) }
             self?.working = false
             self?.onCatalogChange?()
         }

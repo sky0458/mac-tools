@@ -3,6 +3,40 @@ import MacToolsCore
 import Testing
 
 struct LauncherLibraryTests {
+    @Test func conflictingShortcutLeavesBothItemsUnchanged() throws {
+        var library = LauncherLibrary.initial
+        let first = "com.apple.finder"
+        let second = "com.apple.calculator"
+        let firstBinding = Shortcut(keyCode: 0, keyLabel: "A", modifiers: [.control, .option])
+        let secondBinding = Shortcut(keyCode: 1, keyLabel: "S", modifiers: [.control, .option])
+        try library.apply(.setShortcut(item: first, shortcut: firstBinding))
+        try library.apply(.setShortcut(item: second, shortcut: secondBinding))
+
+        let collision = Shortcut(keyCode: 0, keyLabel: "Q", modifiers: firstBinding.modifiers)
+        #expect(throws: LauncherLibrary.Failure.shortcutTaken) {
+            try library.apply(.setShortcut(item: second, shortcut: collision))
+        }
+        #expect(library.item(id: first)?.shortcut == firstBinding)
+        #expect(library.item(id: second)?.shortcut == secondBinding)
+    }
+
+    @Test func startupReadsOnlyLibrariesWithSavedShortcuts() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let repository = LauncherLibraryRepository(file: directory.appendingPathComponent("library.json"))
+        let store = LauncherLibraryStore(repository: repository)
+        let id = "com.apple.finder"
+        let key = Shortcut(keyCode: 0, keyLabel: "A", modifiers: .control)
+        #expect(try await store.libraryForStartupShortcuts() == nil)
+
+        _ = try await store.edit(.setShortcut(item: id, shortcut: key))
+        let reopened = LauncherLibraryStore(repository: repository)
+        #expect(try await reopened.libraryForStartupShortcuts()?.item(id: id)?.shortcut == key)
+
+        _ = try await reopened.edit(.setShortcut(item: id, shortcut: nil))
+        #expect(try await store.libraryForStartupShortcuts() == nil)
+    }
+
     @Test func movesRenamesAndSortsItemsWhilePreservingTheirTargets() throws {
         var library = LauncherLibrary.initial
         let original = try #require(library.search("Finder").first)

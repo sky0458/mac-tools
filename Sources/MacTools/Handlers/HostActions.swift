@@ -18,7 +18,10 @@ final class HostActions {
     private var loginItem: LoginItemHandler?
     private var inventoryWindow: NSWindowController?
     private var launcherPanel: NSPanel?
-    private lazy var launcher = LauncherHandler(store: LauncherLibraryStore(repository: SettingsFile.launcherRepository()))
+    private var launcherShortcutWork: Task<Void, Never>?
+    private lazy var launcher = LauncherHandler(
+        store: LauncherLibraryStore(repository: SettingsFile.launcherRepository()), shortcuts: globalShortcuts
+    )
     private let shelving = MenuBarShelvingHandler()
     private let sections = MenuBarSectionsHandler()
     private let input = SessionInputCoordinator()
@@ -41,6 +44,7 @@ final class HostActions {
         sections.onStateChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         shortcut.start { [weak self] in self?.openSettings() }
         launcherShortcut.start { [weak self] in self?.openLauncher(toggle: true) }
+        launcher.startShortcuts { [weak self] item in self?.openLauncherShortcut(item) }
         Task { @MainActor [weak self] in self?.scroll.refresh() }
         keyboard.restore()
     }
@@ -50,6 +54,8 @@ final class HostActions {
         scroll.pause()
         shortcut.stop()
         launcherShortcut.stop()
+        launcherShortcutWork?.cancel()
+        launcher.stopShortcuts()
         launcherPanel?.orderOut(nil)
         restoreMenuBar()
     }
@@ -145,6 +151,7 @@ final class HostActions {
             let root = HostSettingsView(version: version, menuBar: menuBar,
                                         shortcut: shortcut, launcherShortcut: launcherShortcut,
                                         loginItem: loginItem, scroll: scroll, launcher: launcher,
+                                        itemShortcutRecorder: ShortcutRecorder(shortcuts: globalShortcuts),
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
@@ -175,6 +182,29 @@ final class HostActions {
         }
         if let launcherPanel, let controller = launcherPanel.contentViewController as? LauncherPanelController {
             controller.focus(in: launcherPanel)
+        }
+    }
+
+    private func openLauncherShortcut(_ item: LauncherItem) {
+        guard launcherShortcutWork == nil else { return }
+        if let launcherPanel, launcherPanel.isVisible,
+           let controller = launcherPanel.contentViewController as? LauncherPanelController {
+            controller.open(item)
+            return
+        }
+        if case .system(let action, let reviewed) = item.target, reviewed && action.requiresConfirmation {
+            openLauncher()
+            (launcherPanel?.contentViewController as? LauncherPanelController)?.open(item)
+            return
+        }
+        launcherShortcutWork = Task { [weak self, launcher] in
+            let result = await launcher.open(item)
+            guard let self else { return }
+            self.launcherShortcutWork = nil
+            guard !Task.isCancelled else { return }
+            if case .opened = result { return }
+            self.openLauncher()
+            (self.launcherPanel?.contentViewController as? LauncherPanelController)?.show(result, for: item)
         }
     }
 

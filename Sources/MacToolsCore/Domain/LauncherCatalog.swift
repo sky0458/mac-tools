@@ -54,12 +54,14 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
     public internal(set) var name: String
     public internal(set) var aliases: [String]
     public internal(set) var target: Target
+    public internal(set) var shortcut: Shortcut?
 
-    public init(id: String, name: String, aliases: [String] = [], target: Target) {
+    public init(id: String, name: String, aliases: [String] = [], target: Target, shortcut: Shortcut? = nil) {
         self.id = id
         self.name = name
         self.aliases = aliases
         self.target = target
+        self.shortcut = shortcut
     }
 }
 

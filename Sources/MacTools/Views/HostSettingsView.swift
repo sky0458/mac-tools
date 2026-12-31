@@ -11,6 +11,7 @@ struct HostSettingsView: View {
     @ObservedObject var loginItem: LoginItemHandler
     @ObservedObject var scroll: VerticalScrollHandler
     @ObservedObject var launcher: LauncherHandler
+    let itemShortcutRecorder: ShortcutRecorder
     @ObservedObject var keyboard: LocalKeyboardHandler
     @ObservedObject var remoteKeyboard: RemoteKeyboardHandler
 
@@ -26,7 +27,7 @@ struct HostSettingsView: View {
                 .tabItem { Label("滚动", systemImage: "computermouse") }
             LocalKeyboardSettingsView(keyboard: keyboard, remote: remoteKeyboard)
                 .tabItem { Label("键盘", systemImage: "keyboard.badge.ellipsis") }
-            LauncherSettingsView(launcher: launcher)
+            LauncherSettingsView(launcher: launcher, shortcutRecorder: itemShortcutRecorder)
                 .tabItem { Label("启动器", systemImage: "square.grid.2x2") }
         }
         .frame(width: 496, height: 330)
