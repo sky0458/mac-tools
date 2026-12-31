@@ -55,14 +55,22 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
     public internal(set) var aliases: [String]
     public internal(set) var target: Target
     public internal(set) var shortcut: Shortcut?
+    private var pinned: Bool?
 
-    public init(id: String, name: String, aliases: [String] = [], target: Target, shortcut: Shortcut? = nil) {
+    public var isPinned: Bool { pinned == true }
+
+    public init(
+        id: String, name: String, aliases: [String] = [], target: Target, shortcut: Shortcut? = nil, pinned: Bool = false
+    ) {
         self.id = id
         self.name = name
         self.aliases = aliases
         self.target = target
         self.shortcut = shortcut
+        self.pinned = pinned ? true : nil
     }
+
+    mutating func setPinned(_ value: Bool) { pinned = value ? true : nil }
 }
 
 /// A user-selected local target and its persistent macOS bookmark, when available.

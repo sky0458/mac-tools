@@ -95,6 +95,13 @@ struct LauncherSettingsView: View {
                     Text("列表").tag(LauncherLibrary.Layout.list)
                 }
                 .disabled(launcher.working || launcher.library == nil)
+                Picker("结果排序", selection: Binding(
+                    get: { launcher.library?.sort ?? .libraryOrder },
+                    set: { launcher.edit(.setSort($0)) }
+                )) {
+                    ForEach(LauncherLibrary.Sort.allCases, id: \.self) { sort in Text(sort.title).tag(sort) }
+                }
+                .disabled(launcher.working || launcher.library == nil)
             }
             Section("备份") {
                 Button("管理启动器快照…") { showingSnapshots = true }
@@ -173,6 +180,9 @@ struct LauncherSettingsView: View {
     private func itemRow(_ item: LauncherItem, at index: Int, in group: LauncherGroup) -> some View {
         LabeledContent(item.name) {
             HStack {
+                if item.isPinned {
+                    Image(systemName: "pin.fill").foregroundStyle(.secondary).accessibilityLabel("已置顶")
+                }
                 if case .script(let script) = item.target, script.reviewedDigest == nil {
                     Text("待核验").foregroundStyle(.secondary)
                 } else if case .system(_, let reviewed) = item.target, !reviewed {
@@ -189,6 +199,9 @@ struct LauncherSettingsView: View {
 
     private func itemMenu(_ item: LauncherItem, at index: Int, in group: LauncherGroup) -> some View {
         Menu {
+            Button(item.isPinned ? "取消置顶" : "置顶") {
+                launcher.edit(.setPinned(item: item.id, pinned: !item.isPinned))
+            }
             Button("重命名…") { beginEdit(.item(item.id), name: item.name) }
             Button("快捷键…") { editor = .shortcut(item) }
             if item.target.kind != .website, item.target.kind != .system {
@@ -313,6 +326,15 @@ extension LauncherSystemAction {
         case .shutDown: "关闭 Mac"
         case .logOut: "退出登录"
         case .emptyTrash: "清空废纸篓"
+        }
+    }
+}
+
+extension LauncherLibrary.Sort {
+    var title: String {
+        switch self {
+        case .libraryOrder: "项目库顺序"
+        case .name: "名称"
         }
     }
 }

@@ -5,13 +5,13 @@ public struct LauncherSearchResult: Identifiable, Equatable, Sendable {
     public var id: String { item.id }
     public let item: LauncherItem
     public let groupName: String
+    let groupID: String
 }
 
 /// A cancellable snapshot. Name and alias tokens are shared across edits that leave the text intact.
 public struct LauncherSearchIndex: Sendable {
     private struct Entry: Sendable {
         let result: LauncherSearchResult
-        let groupID: String
         let name: Field
         let aliases: [Field]
     }
@@ -70,19 +70,18 @@ public struct LauncherSearchIndex: Sendable {
     private let offsets: [String: Int]
 
     public init(library: LauncherLibrary, reusing previous: LauncherSearchIndex? = nil) throws {
+        try Task.checkCancellation()
         var entries = [Entry]()
         var offsets = [String: Int]()
-        for group in library.groups {
-            for item in group.items {
-                try Task.checkCancellation()
-                let old = previous?.offsets[item.id].flatMap { previous?.entries[$0] }
-                let name = old.flatMap { $0.result.item.name == item.name ? $0.name : nil } ?? Field(item.name)
-                let aliases = old.flatMap { $0.result.item.aliases == item.aliases ? $0.aliases : nil }
-                    ?? item.aliases.map(Field.init)
-                offsets[item.id] = entries.count
-                entries.append(Entry(result: .init(item: item, groupName: group.name), groupID: group.id,
-                                     name: name, aliases: aliases))
-            }
+        for result in library.directSearchResults("") {
+            try Task.checkCancellation()
+            let item = result.item
+            let old = previous?.offsets[item.id].flatMap { previous?.entries[$0] }
+            let name = old.flatMap { $0.result.item.name == item.name ? $0.name : nil } ?? Field(item.name)
+            let aliases = old.flatMap { $0.result.item.aliases == item.aliases ? $0.aliases : nil }
+                ?? item.aliases.map(Field.init)
+            offsets[item.id] = entries.count
+            entries.append(Entry(result: result, name: name, aliases: aliases))
         }
         self.entries = entries
         self.offsets = offsets
@@ -93,10 +92,10 @@ public struct LauncherSearchIndex: Sendable {
         let terms = Self.normalize(query).split(whereSeparator: \.isWhitespace).map(String.init)
             .sorted { $0.utf8.count > $1.utf8.count }
         if terms.isEmpty {
-            return entries.compactMap { group == nil || $0.groupID == group ? $0.result : nil }
+            return entries.compactMap { group == nil || $0.result.groupID == group ? $0.result : nil }
         }
         var matches = [(offset: Int, score: Int)]()
-        for (offset, entry) in entries.enumerated() where group == nil || entry.groupID == group {
+        for (offset, entry) in entries.enumerated() where group == nil || entry.result.groupID == group {
             var score = 0
             for term in terms {
                 let name = entry.name.score(for: term)

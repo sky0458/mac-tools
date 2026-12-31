@@ -18,6 +18,10 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case grid, list
     }
 
+    public enum Sort: String, Codable, CaseIterable, Sendable {
+        case libraryOrder, name
+    }
+
     public enum Edit: Sendable {
         case addGroup(id: String, name: String)
         case renameGroup(id: String, name: String)
@@ -33,6 +37,8 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
         case reviewSystemAction(id: String, action: LauncherSystemAction)
         case setShortcut(item: String, shortcut: Shortcut?)
         case setLayout(Layout)
+        case setPinned(item: String, pinned: Bool)
+        case setSort(Sort)
     }
 
     public enum Failure: Error, Equatable {
@@ -55,8 +61,10 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
     public let schemaVersion: Int
     public private(set) var groups: [LauncherGroup]
     private var savedLayout: Layout?
+    private var savedSort: Sort?
 
     public var layout: Layout { savedLayout ?? .grid }
+    public var sort: Sort { savedSort ?? .libraryOrder }
 
     public init(groups: [LauncherGroup]) {
         schemaVersion = 1
@@ -80,11 +88,16 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
 
     /// Supplies literal matches while the panel's phonetic index is loading.
     public func directSearchResults(_ query: String, group: String? = nil) -> [LauncherSearchResult] {
-        groups.flatMap { entry -> [LauncherSearchResult] in
+        let results = groups.flatMap { entry -> [LauncherSearchResult] in
             guard group == nil || entry.id == group else { return [] }
             return LauncherCatalog(items: entry.items).search(query).map {
-                LauncherSearchResult(item: $0, groupName: entry.name)
+                LauncherSearchResult(item: $0, groupName: entry.name, groupID: entry.id)
             }
+        }
+        if sort == .libraryOrder, !results.contains(where: { $0.item.isPinned }) { return results }
+        return results.sorted { first, second in
+            if first.item.isPinned != second.item.isPinned { return first.item.isPinned }
+            return sort == .name && first.item.name.localizedStandardCompare(second.item.name) == .orderedAscending
         }
     }
 
@@ -192,6 +205,11 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
             groups[group].items[index].shortcut = shortcut
         case .setLayout(let layout):
             if layout != self.layout { savedLayout = layout }
+        case .setPinned(let id, let pinned):
+            guard let (group, item) = itemIndex(id) else { throw Failure.unknownItem }
+            groups[group].items[item].setPinned(pinned)
+        case .setSort(let sort):
+            if sort != self.sort { savedSort = sort }
         }
     }
 

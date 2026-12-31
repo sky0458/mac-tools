@@ -30,6 +30,8 @@ public struct LauncherRestorePreview: Sendable {
     public var hasChanges: Bool { currentLibrary != restoredLibrary }
     public var changesPanelLayout: Bool { currentLibrary?.layout != restoredLibrary.layout }
     public var restoredLayout: LauncherLibrary.Layout { restoredLibrary.layout }
+    public var changesSort: Bool { currentLibrary?.sort != restoredLibrary.sort }
+    public var restoredSort: LauncherLibrary.Sort { restoredLibrary.sort }
 
     let expectedFile: Data?
     let currentLibrary: LauncherLibrary?

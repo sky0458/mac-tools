@@ -112,6 +112,7 @@ private final class LauncherGridItem: NSCollectionViewItem {
     private let icon = NSImageView()
     private let title = NSTextField(labelWithString: "")
     private let details = NSTextField(labelWithString: "")
+    private let pin = NSImageView()
 
     override var isSelected: Bool { didSet { updateColors() } }
 
@@ -136,7 +137,11 @@ private final class LauncherGridItem: NSCollectionViewItem {
         labels.alignment = .centerX
         labels.spacing = 3
         labels.translatesAutoresizingMaskIntoConstraints = false
+        pin.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .medium)
+        pin.image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: nil)
+        pin.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(labels)
+        card.addSubview(pin)
         NSLayoutConstraint.activate([
             icon.heightAnchor.constraint(equalToConstant: 24),
             labels.centerYAnchor.constraint(equalTo: card.centerYAnchor),
@@ -144,6 +149,8 @@ private final class LauncherGridItem: NSCollectionViewItem {
             labels.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -6),
             title.widthAnchor.constraint(lessThanOrEqualTo: labels.widthAnchor),
             details.widthAnchor.constraint(lessThanOrEqualTo: labels.widthAnchor),
+            pin.topAnchor.constraint(equalTo: card.topAnchor, constant: 6),
+            pin.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -6),
         ])
         updateColors()
     }
@@ -155,7 +162,9 @@ private final class LauncherGridItem: NSCollectionViewItem {
         details.stringValue = appearance.compactDetails
         icon.image = NSImage(systemSymbolName: appearance.symbol, accessibilityDescription: nil)
         card.toolTip = appearance.details
-        card.setAccessibilityLabel("\(result.item.name)，\(appearance.details)")
+        pin.isHidden = !result.item.isPinned
+        let pinnedText = result.item.isPinned ? "，已置顶" : ""
+        card.setAccessibilityLabel("\(result.item.name)，\(appearance.details)\(pinnedText)")
     }
 
     private func updateColors() {
@@ -163,6 +172,7 @@ private final class LauncherGridItem: NSCollectionViewItem {
         title.textColor = isSelected ? .alternateSelectedControlTextColor : .labelColor
         details.textColor = isSelected ? .alternateSelectedControlTextColor : .secondaryLabelColor
         icon.contentTintColor = isSelected ? .alternateSelectedControlTextColor : .secondaryLabelColor
+        pin.contentTintColor = icon.contentTintColor
     }
 }
 #endif

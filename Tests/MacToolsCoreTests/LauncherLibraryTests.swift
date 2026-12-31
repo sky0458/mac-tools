@@ -20,6 +20,20 @@ struct LauncherLibraryTests {
         #expect(reopened.groups == legacy.groups)
     }
 
+    @Test func persistsThePinAndSortWithoutChangingItemOrder() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let repository = LauncherLibraryRepository(file: directory.appendingPathComponent("library.json"))
+        let store = LauncherLibraryStore(repository: repository)
+        let id = "com.apple.calculator"
+        _ = try await store.edit(.setPinned(item: id, pinned: true))
+        _ = try await store.edit(.setSort(.name))
+        let saved = try await LauncherLibraryStore(repository: repository).load()
+        #expect(saved.item(id: id)?.isPinned == true)
+        #expect(saved.sort == .name)
+        #expect(saved.groups.first?.items.map(\.id) == LauncherLibrary.initial.groups.first?.items.map(\.id))
+    }
+
     @Test func conflictingShortcutLeavesBothItemsUnchanged() throws {
         var library = LauncherLibrary.initial
         let first = "com.apple.finder"

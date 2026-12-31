@@ -61,6 +61,32 @@ struct LauncherSearchIndexTests {
         #expect(first.search("wx", group: "one").map(\.id) == ["a"])
     }
 
+    @Test func appliesBrowseOrderAndPinsAndStillRanksStrongerSearchMatchesFirst() throws {
+        var library = LauncherLibrary(groups: [
+            LauncherGroup(id: "one", name: "工作", items: [
+                item("b", "Beta", aliases: ["Archive"]),
+                item("a", "Archive"),
+            ]),
+            LauncherGroup(id: "two", name: "生活", items: [item("z", "Zulu", aliases: ["Archive"])]),
+        ])
+        try library.apply(.setPinned(item: "z", pinned: true))
+
+        let preferred = try LauncherSearchIndex(library: library)
+        #expect(preferred.search("").map(\.id) == ["z", "b", "a"])
+        #expect(preferred.search("archive").map(\.id) == ["a", "z", "b"])
+        #expect(preferred.search("", group: "one").map(\.id) == ["b", "a"])
+        #expect(library.directSearchResults("").map(\.id) == ["z", "b", "a"])
+
+        try library.apply(.setSort(.name))
+        let byName = try LauncherSearchIndex(library: library, reusing: preferred)
+        #expect(byName.search("").map(\.id) == ["z", "a", "b"])
+        #expect(library.directSearchResults("").map(\.id) == ["z", "a", "b"])
+        try library.apply(.setPinned(item: "z", pinned: false))
+        let unpinned = try LauncherSearchIndex(library: library, reusing: byName)
+        #expect(unpinned.search("").map(\.id) == ["a", "b", "z"])
+        #expect(library.groups.flatMap(\.items).map(\.id) == ["b", "a", "z"])
+    }
+
     @Test func findsTheExpectedItemInOneHundredQueriesAgainstOneThousandEntries() throws {
         let names = ["重庆", "微信", "Visual Studio Code", "QQ 音乐", "开发前端"]
         let terms = ["chongqing", "wx", "vsc", "qqyy", "前端"]

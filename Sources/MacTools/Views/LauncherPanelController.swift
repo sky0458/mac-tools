@@ -421,6 +421,7 @@ private final class LauncherResultCell: NSTableCellView {
     private let icon = NSImageView()
     private let title = NSTextField(labelWithString: "")
     private let alias = NSTextField(labelWithString: "")
+    private let pin = NSImageView()
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -434,7 +435,13 @@ private final class LauncherResultCell: NSTableCellView {
         alias.textColor = .secondaryLabelColor
         alias.lineBreakMode = .byTruncatingMiddle
         alias.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let labels = NSStackView(views: [title, alias])
+        pin.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10, weight: .medium)
+        pin.contentTintColor = .secondaryLabelColor
+        pin.image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: "已置顶")
+        let heading = NSStackView(views: [title, pin])
+        heading.alignment = .centerY
+        heading.spacing = 4
+        let labels = NSStackView(views: [heading, alias])
         labels.orientation = .vertical
         labels.alignment = .leading
         labels.spacing = 2
@@ -458,6 +465,7 @@ private final class LauncherResultCell: NSTableCellView {
         title.stringValue = result.item.name
         alias.stringValue = appearance.details
         icon.image = NSImage(systemSymbolName: appearance.symbol, accessibilityDescription: nil)
+        pin.isHidden = !result.item.isPinned
     }
 }
 
