@@ -34,7 +34,7 @@ final class KeySwitchMigrationHandler: ObservableObject {
         if !working { lastImport = try? await store.latestUndo() }
     }
 
-    func inspect(_ url: URL) {
+    func inspect(_ url: URL, remote: Bool = false) {
         guard !working else { return }
         working = true
         feedback = nil
@@ -42,6 +42,12 @@ final class KeySwitchMigrationHandler: ObservableObject {
         preview = nil
         proposal = nil
         let worker = Task.detached(priority: .userInitiated) {
+            if remote {
+                var bytes = try MigrationSourceAdapter.file(url, limit: KeySwitchMigrationPreview.maximumBytes)
+                let preview = try KeySwitchMigrationPreview.remotePreferences(bytes)
+                bytes.append(2)
+                return Source(preview: preview, id: MigrationSourceAdapter.fingerprint(bytes))
+            }
             let input = try MigrationSourceAdapter.keySwitch(url)
             let preview = if input.isJSON {
                 try KeySwitchMigrationPreview.physicalConfiguration(input.bytes, hasRecovery: input.hasRecovery)
@@ -85,18 +91,25 @@ final class KeySwitchMigrationHandler: ObservableObject {
             guard let self else { return }
             var reserved: [(SettingsShortcutHandler, SettingsShortcutHandler.Prepared)] = []
             var committed = false
+            var reselectDevice = false
             defer {
                 if !committed {
                     for (binding, preparation) in reserved { binding.discard(preparation) }
                 }
-                self.commands.finishMigration(reload: committed)
+                self.commands.finishMigration(reload: committed, reselectDevice: reselectDevice)
                 self.working = false
             }
             do {
                 let proposal: KeySwitchMigrationStore.Proposal
                 switch operation {
-                case .apply(let selected): proposal = selected
-                case .undo(let id): proposal = try await self.store.proposeUndo(id)
+                case .apply(let selected):
+                    proposal = selected
+                    reselectDevice = self.source?.preview.remote == nil
+                case .undo(let id):
+                    proposal = try await self.store.proposeUndo(id)
+                    let previous = proposal.before.keyboard ?? KeyboardPreferences()
+                    let restored = proposal.after.keyboard ?? KeyboardPreferences()
+                    reselectDevice = previous.swapLeft != restored.swapLeft || previous.swapRight != restored.swapRight
                 }
                 for binding in self.shortcuts {
                     let next = proposal.after.shortcut(for: binding.action)
@@ -115,7 +128,9 @@ final class KeySwitchMigrationHandler: ObservableObject {
                 self.feedback = if receipt.needsJournalVerification { "设置已更新，迁移记录等待校验。" }
                 else {
                     switch receipt.outcome {
-                    case .applied: "已导入 KeySwitch 设置。请在「键盘」重新选择外接设备。"
+                    case .applied:
+                        reselectDevice ? "已导入 KeySwitch 设置。请在「键盘」重新选择外接设备。"
+                            : "已导入会话设置。请在「键盘」核对配置后启用。"
                     case .alreadyApplied: "这份 KeySwitch 配置已导入。"
                     case .undone: "已恢复导入前的键盘设置。"
                     }
@@ -132,11 +147,16 @@ final class KeySwitchMigrationHandler: ObservableObject {
 
     private static func message(for error: any Error) -> String {
         switch error {
-        case KeySwitchMigrationPreview.Failure.invalidConfiguration: "配置损坏或包含无效的方案。"
-        case KeySwitchMigrationPreview.Failure.unsupportedConfiguration: "请选择 KeySwitch 的偏好、配置 JSON 或备份目录。"
-        case KeySwitchMigrationPreview.Failure.sizeLimit, BoundedFileReader.Failure.sizeLimit: "配置文件超过 2 MiB。"
-        case KeySwitchMigrationStore.Failure.stateChanged: "键盘设置已变化，请核对当前设置和导入预览。"
-        case KeySwitchMigrationStore.Failure.undoUnavailable: "当前迁移记录无法撤销。"
+        case KeySwitchMigrationPreview.Failure.invalidConfiguration:
+            return "配置损坏或包含无效的方案。"
+        case KeySwitchMigrationPreview.Failure.unsupportedConfiguration:
+            return "请选择与入口对应的 KeySwitch 偏好、配置 JSON 或备份目录。"
+        case KeySwitchMigrationPreview.Failure.sizeLimit, BoundedFileReader.Failure.sizeLimit:
+            return "配置文件超过 2 MiB。"
+        case KeySwitchMigrationStore.Failure.stateChanged:
+            return "键盘设置已变化，请核对当前设置和导入预览。"
+        case KeySwitchMigrationStore.Failure.undoUnavailable:
+            return "当前迁移记录无法撤销。"
         default:
             if let conflict = error as? GlobalShortcutAdapter.Conflict {
                 return "快捷键已用于「\(conflict.title)」。"

@@ -5,8 +5,17 @@ import KeyboardMappingRules
 /// A preview of compatible settings in a user-selected KeySwitch export.
 public struct KeySwitchMigrationPreview: Equatable, Sendable {
     public enum Failure: Error, Equatable { case invalidConfiguration, unsupportedConfiguration, sizeLimit }
-    public enum Version: String, Sendable { case physicalV1, physicalV2 }
-    public enum Issue: String, CaseIterable, Sendable { case unsupportedShortcut, duplicateShortcuts, advancedProfiles }
+    public enum Version: String, Sendable { case physicalV1, physicalV2, remoteV2 }
+    public enum Issue: String, CaseIterable, Sendable {
+        case unsupportedShortcut, duplicateShortcuts, advancedProfiles, remoteMapping, remotePosition, remoteReplay
+    }
+
+    public struct RemoteOptions: Equatable, Sendable {
+        public enum Position: String, Sendable { case annotatedTail, sessionTail, sessionHead }
+        public let supportsMapping: Bool
+        public let position: Position?
+        public let replay: Bool?
+    }
 
     public struct Profile: Codable, Equatable, Identifiable, Sendable {
         public let id: UUID
@@ -44,6 +53,21 @@ public struct KeySwitchMigrationPreview: Equatable, Sendable {
         let restoreShortcut: LegacyShortcut?
     }
 
+    private enum RemoteModifier: String, Decodable { case control, option, command }
+
+    private struct RemoteMapping: Decodable {
+        let control: RemoteModifier
+        let option: RemoteModifier
+        let command: RemoteModifier
+
+        var supported: Bool { control == .control && option == .command && command == .option }
+    }
+
+    private struct RemoteShortcut: Decodable {
+        let code: UInt32
+        let control: Bool
+    }
+
     public static let maximumBytes = 2 * 1024 * 1024
     private static let appleProfile = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
     public let version: Version
@@ -54,6 +78,7 @@ public struct KeySwitchMigrationPreview: Equatable, Sendable {
     public let legacyDeviceCount: Int
     public let hasLegacyRecovery: Bool
     public let issues: [Issue]
+    public let remote: RemoteOptions?
 
     public static func physicalPreferences(_ bytes: Data, hasRecovery: Bool = false) throws -> Self {
         guard bytes.count <= maximumBytes else { throw Failure.sizeLimit }
@@ -77,7 +102,7 @@ public struct KeySwitchMigrationPreview: Equatable, Sendable {
             toggle = nil
         }
         return Self(version: .physicalV1, sides: MappingSides(left: left, right: right), toggle: toggle, restore: nil,
-                    profiles: [], legacyDeviceCount: 0, hasLegacyRecovery: hasRecovery, issues: issues)
+                    profiles: [], legacyDeviceCount: 0, hasLegacyRecovery: hasRecovery, issues: issues, remote: nil)
     }
 
     public static func physicalConfiguration(_ bytes: Data, hasRecovery: Bool = false) throws -> Self {
@@ -107,7 +132,53 @@ public struct KeySwitchMigrationPreview: Equatable, Sendable {
         let sides = source.profiles.first(where: { $0.id == activeProfile })?.supportedSides
         return Self(version: .physicalV2, sides: sides, toggle: toggle, restore: restore, profiles: source.profiles,
                     legacyDeviceCount: source.devices.count, hasLegacyRecovery: hasRecovery,
-                    issues: Issue.allCases.filter(issues.contains))
+                    issues: Issue.allCases.filter(issues.contains), remote: nil)
+    }
+
+    public static func remotePreferences(_ bytes: Data) throws -> Self {
+        guard bytes.count <= maximumBytes else { throw Failure.sizeLimit }
+        guard let object = try? PropertyListSerialization.propertyList(from: bytes, options: [], format: nil),
+              let source = object as? [String: Any] else { throw Failure.invalidConfiguration }
+        guard ["remote.mapping.v1", "remote.tap.position.v3", "remote.replay.v3", "remote.shortcut.v1",
+               "remote.shortcut.disabled"].contains(where: { source[$0] != nil }) else {
+            throw Failure.unsupportedConfiguration
+        }
+
+        var issues = Set<Issue>()
+        let mapping = remoteValue(RemoteMapping.self, from: source["remote.mapping.v1"])
+        let supportsMapping = source["remote.mapping.v1"] == nil || mapping?.supported == true
+        if !supportsMapping { issues.insert(.remoteMapping) }
+
+        let position: RemoteOptions.Position?
+        if let value = source["remote.tap.position.v3"] {
+            position = (value as? String).flatMap(RemoteOptions.Position.init(rawValue:))
+            if position != .sessionTail { issues.insert(.remotePosition) }
+        } else {
+            position = .sessionTail
+        }
+        let replay = try? physicalFlag(source["remote.replay.v3"])
+        if source["remote.replay.v3"] != nil, replay != true { issues.insert(.remoteReplay) }
+
+        var toggle: ShortcutPreference?
+        if try physicalFlag(source["remote.shortcut.disabled"]) == true {
+            toggle = .disabled
+        } else if let value = source["remote.shortcut.v1"] {
+            let functionKeys: Set<UInt32> = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111]
+            if let old = remoteValue(RemoteShortcut.self, from: value), functionKeys.contains(old.code),
+               !old.control || supportsMapping || mapping?.control == .control {
+                toggle = .assigned(shortcut(code: old.code, modifiers: old.control ? [.control, .shift] : .shift))
+            } else {
+                issues.insert(.unsupportedShortcut)
+            }
+        }
+        let options = RemoteOptions(supportsMapping: supportsMapping, position: position, replay: replay)
+        return Self(version: .remoteV2, sides: nil, toggle: toggle, restore: nil, profiles: [], legacyDeviceCount: 0,
+                    hasLegacyRecovery: false, issues: Issue.allCases.filter(issues.contains), remote: options)
+    }
+
+    private static func remoteValue<Value: Decodable>(_ type: Value.Type, from value: Any?) -> Value? {
+        guard let data = value as? Data, data.count <= 8192 else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
     }
 
     private static func isValidProfile(_ profile: Profile) -> Bool {
@@ -185,6 +256,7 @@ extension SettingsMigrationStore where Scope == KeySwitchMigrationSettings {
                 keyboard.swapRight = sides.right
                 keyboard.shortcutTarget = .local
             }
+            if preview.remote?.supportsMapping == true { keyboard.shortcutTarget = .remote }
             if preview.hasLegacyRecovery { keyboard.requiresLegacyRecovery = true }
             if keyboard != KeyboardPreferences() || scope.keyboard != nil { scope.keyboard = keyboard }
             var bindings = scope.bindings ?? [:]

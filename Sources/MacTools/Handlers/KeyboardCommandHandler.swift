@@ -92,10 +92,10 @@ final class KeyboardCommandHandler: ObservableObject {
         return true
     }
 
-    func finishMigration(reload committed: Bool) {
+    func finishMigration(reload committed: Bool, reselectDevice: Bool) {
         if committed {
             reload()
-            local.clearSelectionAfterImport()
+            if reselectDevice { local.clearSelectionAfterImport() }
         }
         migrating = false
     }

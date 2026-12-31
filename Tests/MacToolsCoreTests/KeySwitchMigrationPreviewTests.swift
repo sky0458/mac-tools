@@ -83,6 +83,60 @@ struct KeySwitchMigrationPreviewTests {
         #expect(try repository.read() == SavedSettings(menuBarEnabled: false, keyboard: start))
     }
 
+    @Test func remoteSwitchesAreReadFromTheirNamespaceWithExplicitDisabledShortcut() throws {
+        let data = try plist([
+            "remote.mapping.v1": Data(#"{"control":"control","option":"command","command":"option"}"#.utf8),
+            "remote.tap.position.v3": "sessionHead", "remote.replay.v3": false,
+            "remote.shortcut.v1": Data(#"{"code":111,"control":true}"#.utf8), "remote.shortcut.disabled": true,
+            "left": false, "right": false, "hotkeyIndex": 1, "enabled": true,
+        ])
+        let preview = try KeySwitchMigrationPreview.remotePreferences(data)
+        #expect(preview.version == .remoteV2)
+        #expect(preview.remote?.supportsMapping == true)
+        #expect(preview.remote?.position == .sessionHead)
+        #expect(preview.remote?.replay == false)
+        #expect(preview.toggle == .disabled)
+        #expect(preview.sides == nil)
+        #expect(Set(preview.issues) == [.remotePosition, .remoteReplay])
+    }
+
+    @Test func unsupportedRemoteMappingsKeepTheirControlShortcutOutOfTheProposal() throws {
+        let data = try plist([
+            "remote.mapping.v1": Data(#"{"control":"command","option":"option","command":"control"}"#.utf8),
+            "remote.shortcut.v1": Data(#"{"code":111,"control":true}"#.utf8),
+        ])
+        let preview = try KeySwitchMigrationPreview.remotePreferences(data)
+        #expect(preview.remote?.supportsMapping == false)
+        #expect(preview.toggle == nil)
+        #expect(Set(preview.issues) == [.remoteMapping, .unsupportedShortcut])
+    }
+
+    @Test func compatibleRemoteImportUpdatesTheShortcutTargetAndRetainsLocalRulesUntilUndone() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = SettingsRepository(file: root.appendingPathComponent("settings.json"))
+        let original = KeyboardPreferences(swapLeft: false, swapRight: true, requiresLegacyRecovery: true)
+        let restore = Shortcut(keyCode: 103, keyLabel: "F11", modifiers: [.control, .shift])
+        let initial = SavedSettings(keyboard: original, keyboardShortcuts: [ShortcutAction.keyboardRestore.rawValue: .assigned(restore)])
+        try repository.save(initial)
+        let store = KeySwitchMigrationStore(settings: repository, journalDirectory: root.appendingPathComponent("Migrations"))
+        let data = try plist(["remote.shortcut.v1": Data(#"{"code":111,"control":true}"#.utf8)])
+        let preview = try KeySwitchMigrationPreview.remotePreferences(data)
+        let id = String(repeating: "e", count: 64)
+        let proposal = try await store.propose(preview, id: id)
+
+        #expect(try await store.apply(proposal).outcome == .applied)
+        let saved = try repository.read()
+        #expect(saved.keyboard == KeyboardPreferences(shortcutTarget: .remote, swapLeft: false, swapRight: true,
+                                                      requiresLegacyRecovery: true))
+        let shortcuts = ShortcutPreferences(repository: repository)
+        #expect(try shortcuts.chosen(for: .keyboardToggle) == Shortcut(keyCode: 111, keyLabel: "F12", modifiers: [.control, .shift]))
+        #expect(try shortcuts.chosen(for: .keyboardRestore) == restore)
+        let undo = try await store.proposeUndo(id)
+        #expect(try await store.undo(undo).outcome == .undone)
+        #expect(try repository.read() == initial)
+    }
+
     private func plist(_ source: [String: Any]) throws -> Data {
         try PropertyListSerialization.data(fromPropertyList: source, format: .xml, options: 0)
     }
