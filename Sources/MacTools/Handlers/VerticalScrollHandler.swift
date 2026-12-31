@@ -1,18 +1,27 @@
 #if os(macOS)
+import CoreGraphics
 import Combine
 import Foundation
 import MacToolsCore
 
 @MainActor
 final class VerticalScrollHandler: ObservableObject {
+    struct ApplicationSource: Equatable, Identifiable {
+        let id: String
+        let name: String
+        let active: Bool
+    }
+
     @Published private(set) var settings = VerticalScrollSettings()
     @Published private(set) var authorized = false
     @Published private(set) var runtime: ModuleRuntime = .idle
     @Published private(set) var problem: String?
+    @Published private(set) var applicationSources: [ApplicationSource] = []
     private let accessibility = AccessibilityAdapter()
     private lazy var repository = SettingsFile.repository()
     private var loaded = false
     private var paused = false
+    private var sleeping = false
     private var generation = 0
     private var tap: SessionInputTap?
     private var processor: VerticalScrollProcessor?
@@ -61,6 +70,22 @@ final class VerticalScrollHandler: ObservableObject {
         synchronize(retry: true)
     }
 
+    func setSleeping(_ sleeping: Bool) {
+        self.sleeping = sleeping
+        refresh()
+    }
+
+    func setApplicationRule(_ rule: ScrollApplicationRule, for identifier: String) {
+        var updated = settings
+        guard updated.setApplicationRule(rule, for: identifier) else {
+            problem = "无法保存此来源规则。最多可保留 16 条应用规则。"
+            return
+        }
+        update { $0.applications = updated.applications }
+    }
+
+    func sourceName(of event: CGEvent) -> String? { processor?.sourceName(of: event) }
+
     func openPrivacySettings() {
         if !accessibility.openPrivacySettings() {
             problem = "无法打开系统设置，请在「隐私与安全性」中检查辅助功能。"
@@ -82,7 +107,7 @@ final class VerticalScrollHandler: ObservableObject {
     }
 
     private func synchronize(retry: Bool) {
-        guard settings.enabled, authorized, !paused else {
+        guard settings.enabled, authorized, !paused, !sleeping else {
             stopTap()
             runtime = paused ? .paused : .idle
             return
@@ -91,22 +116,18 @@ final class VerticalScrollHandler: ObservableObject {
             processor.update(settings)
             return
         }
-        if settings.mouse == .system && settings.trackpad == .system
-            && (settings.mouseHorizontal ?? .system) == .system
-            && (settings.trackpadHorizontal ?? .system) == .system
-            && !settings.effectiveMouseStep.enabled && !settings.effectiveTrackpadStep.enabled {
-            runtime = .idle
-            return
-        }
         guard retry || runtime != .needsAttention else { return }
-        let processor = VerticalScrollProcessor(settings: settings)
+        generation += 1
+        let current = generation
+        let processor = VerticalScrollProcessor(settings: settings, applicationsChanged: { [weak self] observations in
+            guard let self, current == self.generation else { return }
+            updateSources(observations)
+        })
         guard processor.senderAvailable else {
             problem = "系统未提供可用的滚动来源识别。滚动保持原样。"
             runtime = .needsAttention
             return
         }
-        generation += 1
-        let current = generation
         let tap = SessionInputTap(events: [.scrollWheel], transform: { type, event in
             processor.transform(type, event)
         }, report: { [weak self] result in
@@ -137,6 +158,18 @@ final class VerticalScrollHandler: ObservableObject {
         tap?.stop()
         tap = nil
         processor = nil
+        updateSources([])
+    }
+
+    private func updateSources(_ observations: [ScrollApplicationSources.Observation]) {
+        var next = applicationSources.map { ApplicationSource(id: $0.id, name: $0.name, active: false) }
+        for observation in observations {
+            let row = ApplicationSource(id: observation.bundleIdentifier, name: observation.name, active: true)
+            next.removeAll { $0.id == row.id }
+            next.insert(row, at: 0)
+        }
+        let limited = Array(next.prefix(16))
+        if applicationSources != limited { applicationSources = limited }
     }
 }
 #endif

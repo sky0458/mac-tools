@@ -26,6 +26,7 @@ public struct VerticalScrollSettings: Codable, Equatable, Sendable {
     public var trackpadHorizontal: ScrollDirection?
     public var mouseStep: DiscreteScrollStep?
     public var trackpadStep: DiscreteScrollStep?
+    public var applications: [String: ScrollApplicationRule]?
 
     /// Uses the legacy three-line wheel step when the user has not chosen a value.
     public var effectiveMouseStep: DiscreteScrollStep {
@@ -44,7 +45,8 @@ public struct VerticalScrollSettings: Codable, Equatable, Sendable {
         mouseHorizontal: ScrollDirection? = nil,
         trackpadHorizontal: ScrollDirection? = nil,
         mouseStep: DiscreteScrollStep? = nil,
-        trackpadStep: DiscreteScrollStep? = nil
+        trackpadStep: DiscreteScrollStep? = nil,
+        applications: [String: ScrollApplicationRule]? = nil
     ) {
         self.enabled = enabled
         self.mouse = mouse
@@ -53,6 +55,7 @@ public struct VerticalScrollSettings: Codable, Equatable, Sendable {
         self.trackpadHorizontal = trackpadHorizontal
         self.mouseStep = mouseStep
         self.trackpadStep = trackpadStep
+        self.applications = applications
     }
 }
 

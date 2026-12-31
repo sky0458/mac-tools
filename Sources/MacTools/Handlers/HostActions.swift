@@ -39,6 +39,8 @@ final class HostActions {
         sections.recheckPermission()
     }
 
+    func onSleep(_ sleeping: Bool) { scroll.setSleeping(sleeping) }
+
     func restoreMenuBar() {
         shelving.restore()
         sections.restore()

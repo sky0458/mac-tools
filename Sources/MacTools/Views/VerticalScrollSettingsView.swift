@@ -25,6 +25,7 @@ struct VerticalScrollSettingsView: View {
                 horizontalPicker(keyPath: \.trackpadHorizontal)
                 stepControls(keyPath: \.trackpadStep, current: scroll.settings.effectiveTrackpadStep)
             }
+            ScrollApplicationSettingsView(scroll: scroll)
             Section("测试滚动") {
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
@@ -32,11 +33,12 @@ struct VerticalScrollSettingsView: View {
                     Label("在此处滚动", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
                         .font(.callout.weight(.medium))
                         .foregroundStyle(.secondary)
-                    ScrollTrialSurface { reading = $0 }
+                    ScrollTrialSurface(sourceName: scroll.sourceName(of:)) { reading = $0 }
                         .accessibilityHidden(true)
                 }
                 .frame(height: 62)
                 if let reading {
+                    LabeledContent("来源", value: reading.source ?? "未识别")
                     LabeledContent("最后收到的事件", value: reading.precise ? "平滑滚动" : "离散滚动")
                     LabeledContent("横向", value: reading.horizontal.formatted(.number.precision(.fractionLength(0...2))))
                     LabeledContent("纵向", value: reading.vertical.formatted(.number.precision(.fractionLength(0...2))))
@@ -123,26 +125,31 @@ private struct ScrollTrialReading {
     let horizontal: Double
     let vertical: Double
     let precise: Bool
+    let source: String?
 }
 
 /// The surface reads the event delivered to this view and leaves the rest of the settings form scrollable.
 private struct ScrollTrialSurface: NSViewRepresentable {
+    let sourceName: (CGEvent) -> String?
     let report: (ScrollTrialReading) -> Void
 
     func makeNSView(context: Context) -> Surface { Surface(frame: .zero) }
 
     func updateNSView(_ view: Surface, context: Context) {
         view.report = report
+        view.sourceName = sourceName
     }
 
     final class Surface: NSView {
         var report: ((ScrollTrialReading) -> Void)?
+        var sourceName: ((CGEvent) -> String?)?
 
         override func scrollWheel(with event: NSEvent) {
             report?(ScrollTrialReading(
                 horizontal: event.scrollingDeltaX,
                 vertical: event.scrollingDeltaY,
-                precise: event.hasPreciseScrollingDeltas
+                precise: event.hasPreciseScrollingDeltas,
+                source: event.cgEvent.flatMap { sourceName?($0) }
             ))
         }
     }

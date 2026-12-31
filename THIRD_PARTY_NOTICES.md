@@ -12,6 +12,6 @@ The menu bar membership reader and addressed menu bar reordering in MacTools are
 
 Copyright belongs to the Scroll Reverser contributors. The original code is under the Apache License 2.0.
 
-MacTools adapts the local device identification, direction rules and event fields from Scroll Reverser. The Swift adaptation adds bounded background resolution, preserves unidentified events and binds a decision to a continuous gesture. The original license and notice are in `LICENSES`.
+MacTools adapts the local device identification, application source classification, direction rules and event fields from Scroll Reverser. The Swift adaptation adds bounded background resolution, preserves unidentified events and binds a decision to a continuous gesture. The original license and notice are in `LICENSES`.
 
 [Source at the reviewed revision](https://github.com/pilotmoon/Scroll-Reverser/tree/1ddb2f52e85ded8f994bca7cd95979c86586a55b)

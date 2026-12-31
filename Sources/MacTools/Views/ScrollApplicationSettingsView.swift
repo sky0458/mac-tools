@@ -1,0 +1,98 @@
+#if os(macOS)
+import MacToolsCore
+import SwiftUI
+
+struct ScrollApplicationSettingsView: View {
+    @ObservedObject var scroll: VerticalScrollHandler
+
+    var body: some View {
+        Section("应用滚动来源") {
+            if sources.isEmpty {
+                Text("启用滚动修改后，发出滚动事件的应用会出现在这里。")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(sources) { source in
+                ScrollApplicationRuleRow(
+                    source: source, saved: scroll.settings.applications?[source.id] ?? ScrollApplicationRule()
+                ) { rule in
+                    scroll.setApplicationRule(rule, for: source.id)
+                }
+            }
+            LabeledContent("未识别来源", value: "保持系统")
+        }
+    }
+
+    private var sources: [VerticalScrollHandler.ApplicationSource] {
+        var sources = scroll.applicationSources
+        let observed = Set(sources.map(\.id))
+        for id in (scroll.settings.applications ?? [:]).keys.sorted() where !observed.contains(id) {
+            sources.append(.init(id: id, name: id, active: false))
+        }
+        return sources
+    }
+}
+
+private struct ScrollApplicationRuleRow: View {
+    let source: VerticalScrollHandler.ApplicationSource
+    let saved: ScrollApplicationRule
+    let save: (ScrollApplicationRule) -> Void
+    @State private var draft: ScrollApplicationRule
+
+    init(
+        source: VerticalScrollHandler.ApplicationSource,
+        saved: ScrollApplicationRule,
+        save: @escaping (ScrollApplicationRule) -> Void
+    ) {
+        self.source = source
+        self.saved = saved
+        self.save = save
+        _draft = State(initialValue: saved)
+    }
+
+    var body: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 10) {
+                TextField("显示名称", text: Binding(
+                    get: { draft.alias ?? "" },
+                    set: { draft.alias = $0.isEmpty ? nil : $0 }
+                ), prompt: Text(source.name))
+                Picker("纵向", selection: $draft.vertical) {
+                    Text("保持系统").tag(ScrollApplicationDirection.system)
+                    Text("反转").tag(ScrollApplicationDirection.reversed)
+                }
+                Picker("横向", selection: $draft.horizontal) {
+                    Text("跟随纵向").tag(nil as ScrollApplicationDirection?)
+                    Text("保持系统").tag(ScrollApplicationDirection.system as ScrollApplicationDirection?)
+                    Text("反转").tag(ScrollApplicationDirection.reversed as ScrollApplicationDirection?)
+                }
+                Toggle("调整离散步长", isOn: Binding(
+                    get: { draft.step?.enabled == true },
+                    set: { draft.step = DiscreteScrollStep(enabled: $0, lines: draft.step?.lines ?? 3) }
+                ))
+                if let step = draft.step, step.enabled {
+                    Stepper(value: Binding(
+                        get: { min(30, max(1, step.lines)) },
+                        set: { draft.step = DiscreteScrollStep(enabled: true, lines: $0) }
+                    ), in: 1...30) {
+                        LabeledContent("每格滚动", value: "\(step.lines) 行")
+                    }
+                }
+                HStack {
+                    Button("保存规则") { save(draft) }
+                        .disabled(draft == saved)
+                    Button("重置规则") {
+                        draft = ScrollApplicationRule()
+                        save(draft)
+                    }
+                    .disabled(draft == ScrollApplicationRule() && saved == ScrollApplicationRule())
+                }
+            }
+            .padding(.vertical, 8)
+        } label: {
+            LabeledContent(saved.alias ?? source.name, value: source.active ? "已识别" : "离线")
+                .help(source.name)
+        }
+        .onChange(of: saved) { _, latest in draft = latest }
+    }
+}
+#endif

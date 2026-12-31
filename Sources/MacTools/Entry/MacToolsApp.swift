@@ -54,6 +54,9 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         statusItem = item
         actions.setEntrance(item)
         actions.start()
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -70,6 +73,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
         actions.stop()
         if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
@@ -84,6 +88,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     @objc private func restoreMenuBar() { actions.restoreMenuBar() }
     @objc private func suspendInput() { actions.pauseInput() }
     @objc private func quitApplication() { actions.quit() }
+    @objc private func willSleep(_ notification: Notification) { actions.onSleep(true) }
+    @objc private func didWake(_ notification: Notification) { actions.onSleep(false) }
 }
 #else
 @main
