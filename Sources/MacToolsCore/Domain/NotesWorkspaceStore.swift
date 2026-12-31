@@ -1,0 +1,104 @@
+import Foundation
+
+/// Serializes editor commits and creates a recovery draft when the original cannot be replaced.
+public actor NotesWorkspaceStore {
+    public struct Creation: Sendable {
+        public let workspace: NotesWorkspace
+        public let document: NoteDocument
+    }
+
+    public enum SaveResult: Sendable {
+        public enum Issue: Sendable, Equatable {
+            case externalChange, unavailable, tooLarge
+        }
+
+        case saved(NoteDocument)
+        case needsAttention(Issue, recovery: URL?)
+    }
+
+    private let repository: NotesWorkspaceRepository?
+
+    public init(repository: NotesWorkspaceRepository?) { self.repository = repository }
+
+    /// Opens the default workspace, initializing an empty index on demand.
+    public func load() throws -> NotesWorkspace {
+        guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        if let loaded = try repository.readIndex() {
+            try loaded.workspace.validate()
+            return loaded.workspace
+        }
+        let workspace = NotesWorkspace()
+        try repository.prepareWorkspace()
+        try repository.saveIndex(workspace, replacing: nil)
+        return workspace
+    }
+
+    public func create(in workspaceID: UUID) throws -> Creation {
+        guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        guard let loaded = try repository.readIndex(), loaded.workspace.id == workspaceID else {
+            throw NotesWorkspace.Failure.workspaceChanged
+        }
+        var next = loaded.workspace
+        try next.validate()
+        let id = UUID()
+        let metadata = NotesWorkspace.Metadata(title: "便签 \(next.notes.count + 1)")
+        try next.add(metadata, for: id)
+        try repository.createNote(id)
+        try repository.saveIndex(next, replacing: loaded.bytes)
+        return Creation(workspace: next, document: try NoteDocument(
+            workspaceID: workspaceID, id: id, metadata: metadata, contents: Data(), recovery: nil
+        ))
+    }
+
+    public func open(_ id: UUID, in workspaceID: UUID) throws -> NoteDocument {
+        guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
+        guard let loaded = try repository.readIndex(), loaded.workspace.id == workspaceID else {
+            throw NotesWorkspace.Failure.workspaceChanged
+        }
+        try loaded.workspace.validate()
+        guard let metadata = loaded.workspace.metadata(for: id), !metadata.trashed,
+              let contents = try repository.readNote(id) else { throw NotesWorkspace.Failure.unknownNote }
+        let recovery = try? repository.latestDraft(workspace: workspaceID, note: id)
+        return try NoteDocument(workspaceID: workspaceID, id: id, metadata: metadata, contents: contents, recovery: recovery)
+    }
+
+    public func save(_ document: NoteDocument, text: String) -> SaveResult {
+        guard text.utf8.count <= NotesWorkspace.maximumTextBytes else {
+            return .needsAttention(.tooLarge, recovery: nil)
+        }
+        let bytes = Data(text.utf8)
+        guard let repository else { return .needsAttention(.unavailable, recovery: nil) }
+        let workspaceID = document.workspaceID
+        let id = document.id
+        do {
+            let lease = try repository.lease()
+            defer { withExtendedLifetime(lease) {} }
+            guard let loaded = try repository.readIndex(), loaded.workspace.id == workspaceID,
+                  let metadata = loaded.workspace.metadata(for: id), !metadata.trashed,
+                  let current = try repository.readNote(id) else {
+                return .needsAttention(.externalChange, recovery: try? repository.retainDraft(bytes, workspace: workspaceID, note: id))
+            }
+            try loaded.workspace.validate()
+            if current != bytes {
+                guard current == document.contents, try repository.readIndexBytes() == loaded.bytes,
+                      try repository.saveNote(bytes, id: id, replacing: current) else {
+                    return .needsAttention(.externalChange, recovery: try? repository.retainDraft(bytes, workspace: workspaceID, note: id))
+                }
+            }
+            let latest = try NoteDocument(workspaceID: workspaceID, id: id, metadata: metadata, contents: bytes,
+                                          recovery: document.recovery)
+            return .saved(latest)
+        } catch {
+            return .needsAttention(.unavailable, recovery: try? repository.retainDraft(bytes, workspace: workspaceID, note: id))
+        }
+    }
+
+    /// Writes an explicitly chosen copy of the editor's text, including oversized drafts.
+    public func export(_ text: String, to destination: URL) throws {
+        try NotesWorkspaceRepository.export(Data(text.utf8), to: destination)
+    }
+}

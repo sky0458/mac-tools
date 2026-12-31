@@ -19,6 +19,8 @@ final class HostActions {
     private var inventoryWindow: NSWindowController?
     private var launcherPanel: NSPanel?
     private var launcherShortcutWork: Task<Void, Never>?
+    private var notesPanel: NSPanel?
+    private lazy var notes = NotesHandler(store: NotesWorkspaceStore(repository: SettingsFile.notesRepository()))
     private lazy var launcher = LauncherHandler(
         store: LauncherLibraryStore(repository: SettingsFile.launcherRepository()), shortcuts: globalShortcuts
     )
@@ -110,10 +112,15 @@ final class HostActions {
     func prepareToQuit(_ reply: @escaping @MainActor (Bool) -> Void) -> Bool {
         remoteKeyboard.stop()
         let usage = launcher.finishUsageForQuit()
+        let noteSaves = (notesPanel?.contentViewController as? NotesWorkspaceController)?.finishEditorsForQuit()
         let recovery = keyboard.hasMappingWork ? keyboard.beginRecovery() : nil
-        guard usage != nil || recovery != nil else { return false }
+        guard usage != nil || noteSaves != nil || recovery != nil else { return false }
         Task { @MainActor [weak self] in
             await usage?.value
+            guard await noteSaves?.value ?? true else {
+                reply(false)
+                return
+            }
             if await recovery?.value ?? true {
                 reply(true)
                 return
@@ -171,6 +178,13 @@ final class HostActions {
 
     func quit() {
         NSApp.terminate(nil)
+    }
+
+    func openNotes() {
+        if notesPanel == nil { notesPanel = NotesWorkspaceController(notes: notes).makePanel() }
+        if let notesPanel, let controller = notesPanel.contentViewController as? NotesWorkspaceController {
+            controller.show(in: notesPanel)
+        }
     }
 
     func openLauncher(toggle: Bool = false) {

@@ -1,0 +1,147 @@
+import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
+
+/// Stores the portable workspace and keeps application recovery drafts outside it.
+public struct NotesWorkspaceRepository: Sendable {
+    public enum Failure: Error, Equatable {
+        case unavailable, unsafeFile, sizeLimit, verificationFailed
+    }
+
+    private let root: URL
+    private let recoveryRoot: URL
+
+    public init(root: URL, recoveryRoot: URL) {
+        self.root = root
+        self.recoveryRoot = recoveryRoot
+    }
+
+    private var index: URL { root.appendingPathComponent("workspace.json", isDirectory: false) }
+    private var bodies: URL { root.appendingPathComponent("notes", isDirectory: true) }
+    private var history: URL { root.appendingPathComponent(".recovery", isDirectory: true) }
+
+    func lease() throws -> ExclusiveFileLease { try ExclusiveFileLease(directory: root, scope: .notes) }
+
+    func prepareWorkspace() throws {
+        for directory in [bodies, history, root.appendingPathComponent("assets", isDirectory: true)] {
+            try prepare(directory)
+        }
+    }
+
+    func readIndex() throws -> (workspace: NotesWorkspace, bytes: Data)? {
+        guard let bytes = try readIndexBytes() else { return nil }
+        return (try JSONDecoder().decode(NotesWorkspace.self, from: bytes), bytes)
+    }
+
+    func readIndexBytes() throws -> Data? {
+        try verifyDirectory(root)
+        return try read(index, limit: NotesWorkspace.maximumIndexBytes)
+    }
+
+    func saveIndex(_ workspace: NotesWorkspace, replacing expected: Data?) throws {
+        let limit = NotesWorkspace.maximumIndexBytes
+        guard try read(index, limit: limit) == expected else { throw NotesWorkspace.Failure.workspaceChanged }
+        let bytes = try JSONEncoder().encode(workspace)
+        if let expected {
+            try verifyDirectory(history)
+            try write(expected, to: history.appendingPathComponent("workspace.json"), limit: limit)
+        }
+        guard try read(index, limit: limit) == expected else { throw NotesWorkspace.Failure.workspaceChanged }
+        try write(bytes, to: index, limit: limit)
+    }
+
+    func readNote(_ id: UUID) throws -> Data? {
+        try verifyDirectory(bodies)
+        return try read(bodyURL(id), limit: NotesWorkspace.maximumTextBytes)
+    }
+
+    func createNote(_ id: UUID) throws {
+        try verifyDirectory(bodies)
+        try Data().write(to: bodyURL(id), options: .withoutOverwriting)
+    }
+
+    func saveNote(_ bytes: Data, id: UUID, replacing expected: Data) throws -> Bool {
+        guard try readNote(id) == expected else { return false }
+        try verifyDirectory(history)
+        let previous = history.appendingPathComponent("\(NotesWorkspace.key(id)).previous.md")
+        try write(expected, to: previous, limit: NotesWorkspace.maximumTextBytes)
+        guard try readNote(id) == expected else { return false }
+        try write(bytes, to: bodyURL(id), limit: NotesWorkspace.maximumTextBytes)
+        return true
+    }
+
+    func retainDraft(_ bytes: Data, workspace: UUID, note: UUID) throws -> URL {
+        try prepare(recoveryRoot)
+        let destination = recoveryRoot.appendingPathComponent("\(draftPrefix(workspace, note))\(UUID().uuidString).md")
+        try write(bytes, to: destination, limit: NotesWorkspace.maximumTextBytes)
+        return destination
+    }
+
+    func latestDraft(workspace: UUID, note: UUID) throws -> URL? {
+        try verifyDirectory(recoveryRoot)
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey]
+        let prefix = draftPrefix(workspace, note)
+        let files = try FileManager.default.contentsOfDirectory(at: recoveryRoot, includingPropertiesForKeys: Array(keys))
+        return files.compactMap { candidate -> (url: URL, modified: Date)? in
+            guard candidate.pathExtension == "md", candidate.lastPathComponent.hasPrefix(prefix),
+                  let values = try? candidate.resourceValues(forKeys: keys), values.isRegularFile == true,
+                  values.isSymbolicLink != true, let modified = values.contentModificationDate else { return nil }
+            return (candidate, modified)
+        }.max { $0.modified < $1.modified }?.url
+    }
+
+    static func export(_ bytes: Data, to destination: URL) throws {
+        try bytes.write(to: destination, options: .atomic)
+    }
+
+    private func bodyURL(_ id: UUID) -> URL { bodies.appendingPathComponent("\(NotesWorkspace.key(id)).md") }
+
+    private func draftPrefix(_ workspace: UUID, _ note: UUID) -> String {
+        "\(NotesWorkspace.key(workspace))-\(NotesWorkspace.key(note))-"
+    }
+
+    private func prepare(_ directory: URL) throws {
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
+        )
+        try verifyDirectory(directory)
+    }
+
+    private func verifyDirectory(_ directory: URL) throws {
+        let values = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard values.isDirectory == true, values.isSymbolicLink != true else { throw Failure.unsafeFile }
+    }
+
+    private func read(_ file: URL, limit: Int) throws -> Data? {
+        let descriptor = open(file.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard descriptor >= 0 else {
+            if errno == ENOENT { return nil }
+            throw Failure.unsafeFile
+        }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        defer { try? handle.close() }
+        var metadata = stat()
+        guard fstat(descriptor, &metadata) == 0, metadata.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG) else {
+            throw Failure.unsafeFile
+        }
+        guard metadata.st_size >= 0, metadata.st_size <= Int64(limit) else { throw Failure.sizeLimit }
+        let bytes = try handle.read(upToCount: limit + 1) ?? Data()
+        guard bytes.count <= limit else { throw Failure.sizeLimit }
+        return bytes
+    }
+
+    private func write(_ bytes: Data, to destination: URL, limit: Int) throws {
+        guard bytes.count <= limit else { throw Failure.sizeLimit }
+        do {
+            let values = try destination.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard values.isRegularFile == true, values.isSymbolicLink != true else { throw Failure.unsafeFile }
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            // Atomic writes create a new ordinary file here.
+        }
+        try bytes.write(to: destination, options: .atomic)
+        guard try read(destination, limit: limit) == bytes else { throw Failure.verificationFailed }
+    }
+}

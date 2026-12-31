@@ -17,6 +17,7 @@ public final class ExclusiveFileLease: Sendable {
     public enum Scope: String {
         case keyboard = "mapping.lock"
         case launcher = "library.lock"
+        case notes = "workspace.lock"
     }
 
     public init(directory: URL, scope: Scope) throws {

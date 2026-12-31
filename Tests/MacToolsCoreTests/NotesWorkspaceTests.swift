@@ -1,0 +1,143 @@
+import Foundation
+import MacToolsCore
+import Testing
+
+struct NotesWorkspaceTests {
+    @Test func createsAndReopensNotesWithExactUnicodeAndLineEndingBytes() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let store = NotesWorkspaceStore(repository: location.repository)
+        let workspace = try await store.load()
+        let created = try await store.create(in: workspace.id)
+        let id = created.document.id
+        let original = "# 记录\r\n日本語 e\u{0301} 👩🏻‍💻\r\n- [ ] 检查\r\n"
+        guard case .saved(let first) = await store.save(created.document, text: original) else {
+            Issue.record("Expected the initial Markdown commit to succeed")
+            return
+        }
+        let modified = original + "\r\n新行"
+        guard case .saved = await store.save(first, text: modified) else {
+            Issue.record("Expected the edited Markdown commit to succeed")
+            return
+        }
+
+        let reopened = NotesWorkspaceStore(repository: location.repository)
+        #expect(try await reopened.load().entries.map(\.id) == [id])
+        #expect(try await reopened.open(id, in: workspace.id).contents == Data(modified.utf8))
+        #expect(try Data(contentsOf: body(location.root, id: id)) == Data(modified.utf8))
+        let previous = location.root.appendingPathComponent(".recovery/\(id.uuidString.lowercased()).previous.md")
+        #expect(try Data(contentsOf: previous) == Data(original.utf8))
+    }
+
+    @Test func keepsAnExternalEditAndPersistsACopyOfTheLocalDraft() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let store = NotesWorkspaceStore(repository: location.repository)
+        let workspace = try await store.load()
+        let note = try await store.create(in: workspace.id).document
+        let destination = body(location.root, id: note.id)
+        let external = Data("外部修改\r\n".utf8)
+        try external.write(to: destination, options: .atomic)
+
+        let text = "未提交的本地稿 🙂"
+        guard case .needsAttention(.externalChange, recovery: let draft?) = await store.save(note, text: text) else {
+            Issue.record("Expected a persisted recovery draft")
+            return
+        }
+        #expect(try Data(contentsOf: draft) == Data(text.utf8))
+        #expect(try Data(contentsOf: destination) == external)
+
+        let restarted = NotesWorkspaceStore(repository: location.repository)
+        let reopened = try await restarted.open(note.id, in: workspace.id)
+        #expect(reopened.contents == external)
+        #expect(reopened.recovery?.standardizedFileURL == draft.standardizedFileURL)
+    }
+
+    @Test func canExportUnsavedTextWhenTheWorkspaceAndRecoveryCannotAcceptIt() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let store = NotesWorkspaceStore(repository: location.repository)
+        let workspace = try await store.load()
+        let note = try await store.create(in: workspace.id).document
+        let destination = body(location.root, id: note.id)
+        let disk = Data("保留".utf8)
+        try disk.write(to: destination, options: .atomic)
+        try Data("occupied".utf8).write(to: location.base.appendingPathComponent("Recovery"))
+        let local = "可另存的稿件"
+
+        guard case .needsAttention(.externalChange, recovery: nil) = await store.save(note, text: local) else {
+            Issue.record("Expected no recovery URL when its directory could not be created")
+            return
+        }
+        let exported = location.base.appendingPathComponent("Copied Markdown.md")
+        try await store.export(local, to: exported)
+        #expect(try Data(contentsOf: exported) == Data(local.utf8))
+        #expect(try Data(contentsOf: destination) == disk)
+    }
+
+    @Test func rejectsOversizedTextAndRefusesToFollowASymlinkedNote() async throws {
+        let location = makeLocation()
+        defer { try? FileManager.default.removeItem(at: location.base) }
+        let store = NotesWorkspaceStore(repository: location.repository)
+        let workspace = try await store.load()
+        let note = try await store.create(in: workspace.id).document
+        let path = body(location.root, id: note.id)
+        let large = String(repeating: "A", count: NotesWorkspace.maximumTextBytes + 1)
+        guard case .needsAttention(.tooLarge, recovery: nil) = await store.save(note, text: large) else {
+            Issue.record("Expected the editor to retain an oversized draft in memory")
+            return
+        }
+        #expect(try Data(contentsOf: path).isEmpty)
+        let outside = location.base.appendingPathComponent("outside.md")
+        let external = Data("外部文件".utf8)
+        try external.write(to: outside)
+        try FileManager.default.removeItem(at: path)
+        try FileManager.default.createSymbolicLink(at: path, withDestinationURL: outside)
+
+        await #expect(throws: NotesWorkspaceRepository.Failure.unsafeFile) { try await store.open(note.id, in: workspace.id) }
+        guard case .needsAttention(.unavailable, recovery: let draft?) = await store.save(note, text: "本地稿") else {
+            Issue.record("Expected the symlink to block writes and leave a recovery draft")
+            return
+        }
+        #expect(try Data(contentsOf: outside) == external)
+        #expect(try Data(contentsOf: draft) == Data("本地稿".utf8))
+    }
+
+    @Test func decodesPortableWorkspaceDefaultsAndKeepsTheNoteMetadata() throws {
+        let bytes = Data(#"""
+        {
+          "version":1,
+          "id":"7b4d5536-3768-4c35-986b-1ecc13e96b24",
+          "name":"导入样例",
+          "groups":{"bea57c22-29b1-4627-97d0-477ef7065649":"工作"},
+          "notes":{
+            "4d08e46f-69ed-4e9e-b28f-e2fa4554dae0":{
+              "summary":"旧稿",
+              "group":"bea57c22-29b1-4627-97d0-477ef7065649",
+              "pinned":true,
+              "image_sizes":{"../assets/test.png#1":"compact"}
+            }
+          }
+        }
+        """#.utf8)
+        let workspace = try JSONDecoder().decode(NotesWorkspace.self, from: bytes)
+        try workspace.validate()
+        let note = try #require(workspace.entries.first)
+        #expect(note.metadata.name == "旧稿")
+        #expect(note.metadata.pinned)
+        #expect(note.metadata.paper == .yellow)
+        #expect(note.metadata.imageSizes["../assets/test.png#1"] == .compact)
+        let reencoded = try JSONEncoder().encode(workspace)
+        #expect(try JSONDecoder().decode(NotesWorkspace.self, from: reencoded) == workspace)
+    }
+
+    private func makeLocation() -> (base: URL, root: URL, repository: NotesWorkspaceRepository) {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let root = base.appendingPathComponent("Workspace")
+        return (base, root, NotesWorkspaceRepository(root: root, recoveryRoot: base.appendingPathComponent("Recovery")))
+    }
+
+    private func body(_ root: URL, id: UUID) -> URL {
+        root.appendingPathComponent("notes/\(id.uuidString.lowercased()).md")
+    }
+}

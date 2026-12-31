@@ -36,6 +36,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         let menu = NSMenu()
         let launcher = menu.addItem(withTitle: "启动器…", action: #selector(showLauncher), keyEquivalent: "")
         launcher.target = self
+        let notes = menu.addItem(withTitle: "便签…", action: #selector(showNotes), keyEquivalent: "")
+        notes.target = self
         menu.addItem(.separator())
         let inventory = menu.addItem(withTitle: "菜单栏项目…", action: #selector(showMenuBarInventory), keyEquivalent: "")
         inventory.target = self
@@ -97,6 +99,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
 
     @objc private func showSettings() { actions.openSettings() }
     @objc private func showLauncher() { actions.openLauncher() }
+    @objc private func showNotes() { actions.openNotes() }
     @objc private func showMenuBarInventory() { actions.openMenuBarInventory() }
     @objc private func toggleHidden() { actions.toggleSection(alwaysHidden: false) }
     @objc private func toggleAlwaysHidden() { actions.toggleSection(alwaysHidden: true) }
