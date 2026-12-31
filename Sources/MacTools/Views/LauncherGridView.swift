@@ -110,7 +110,7 @@ private final class LauncherCollectionView: NSCollectionView {
 private final class LauncherGridItem: NSCollectionViewItem {
     private let card = NSBox()
     private let icon = NSImageView()
-    private let title = NSTextField(labelWithString: "")
+    private let nameLabel = NSTextField(labelWithString: "")
     private let details = NSTextField(labelWithString: "")
     private let pin = NSImageView()
 
@@ -124,15 +124,15 @@ private final class LauncherGridItem: NSCollectionViewItem {
         view = card
 
         icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 19, weight: .medium)
-        title.font = .systemFont(ofSize: 12, weight: .semibold)
+        nameLabel.font = .systemFont(ofSize: 12, weight: .semibold)
         details.font = .systemFont(ofSize: 10)
-        for label in [title, details] {
+        for label in [nameLabel, details] {
             label.alignment = .center
             label.lineBreakMode = .byTruncatingMiddle
             label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         }
 
-        let labels = NSStackView(views: [icon, title, details])
+        let labels = NSStackView(views: [icon, nameLabel, details])
         labels.orientation = .vertical
         labels.alignment = .centerX
         labels.spacing = 3
@@ -147,7 +147,7 @@ private final class LauncherGridItem: NSCollectionViewItem {
             labels.centerYAnchor.constraint(equalTo: card.centerYAnchor),
             labels.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 6),
             labels.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -6),
-            title.widthAnchor.constraint(lessThanOrEqualTo: labels.widthAnchor),
+            nameLabel.widthAnchor.constraint(lessThanOrEqualTo: labels.widthAnchor),
             details.widthAnchor.constraint(lessThanOrEqualTo: labels.widthAnchor),
             pin.topAnchor.constraint(equalTo: card.topAnchor, constant: 6),
             pin.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -6),
@@ -158,7 +158,7 @@ private final class LauncherGridItem: NSCollectionViewItem {
     func show(_ result: LauncherSearchResult) {
         _ = view
         let appearance = LauncherResultAppearance(result)
-        title.stringValue = result.item.name
+        nameLabel.stringValue = result.item.name
         details.stringValue = appearance.compactDetails
         icon.image = NSImage(systemSymbolName: appearance.symbol, accessibilityDescription: nil)
         card.toolTip = appearance.details
@@ -169,7 +169,7 @@ private final class LauncherGridItem: NSCollectionViewItem {
 
     private func updateColors() {
         card.fillColor = isSelected ? .selectedContentBackgroundColor : .controlBackgroundColor.withAlphaComponent(0.55)
-        title.textColor = isSelected ? .alternateSelectedControlTextColor : .labelColor
+        nameLabel.textColor = isSelected ? .alternateSelectedControlTextColor : .labelColor
         details.textColor = isSelected ? .alternateSelectedControlTextColor : .secondaryLabelColor
         icon.contentTintColor = isSelected ? .alternateSelectedControlTextColor : .secondaryLabelColor
         pin.contentTintColor = icon.contentTintColor
