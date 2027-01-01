@@ -1,0 +1,119 @@
+import Foundation
+import MacToolsCore
+import Testing
+
+struct NotesWorkspaceImportTests {
+    private let workspaceID = "df95d8a4-d8f7-4a6a-ad2a-2d859d9f6236"
+    private let groupID = "e7153fb7-bfb7-4002-bb51-edb43371c00c"
+    private let firstID = "5f838a57-2069-4919-b202-bef8a03966d7"
+    private let trashID = "e8c6c118-6f08-40ee-ad69-76765d357aaf"
+    private let linkedID = "341af990-38d9-4bb3-8021-df9d685973c2"
+
+    @Test func copiesValidContentAndKeepsUnsafeAndMissingReferencesOutOfTheNewWorkspace() async throws {
+        let fixture = try makeSource()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let base = fixture.root.appendingPathComponent("MacTools Notes")
+        let store = NotesWorkspaceImportStore(base: base) { $0.starts(with: [0x89, 0x50]) }
+        let preview = try await store.inspect(fixture.source)
+        #expect(preview.noteCount == 2)
+        #expect(preview.trashCount == 1)
+        #expect(preview.openCount == 1)
+        #expect(preview.skippedNotes == 1)
+        #expect(preview.assetCount == 1)
+        #expect(preview.missingImages == 1)
+        #expect(preview.skippedFiles == 2)
+        #expect(preview.recoveryCount == 2)
+        #expect(!preview.hasDuplicate)
+
+        let result = try await store.apply(preview.token, destination: .importWorkspace)
+        let docs = NotesWorkspaceStore(repository: NotesWorkspaceRepository(root: result.directory, recoveryRoot: base))
+        let imported = try await docs.load(createIfMissing: false)
+        let id = try #require(UUID(uuidString: firstID))
+        let document = try await docs.open(id, in: imported.id)
+        #expect(imported.id == UUID(uuidString: workspaceID))
+        #expect(imported.groups[groupID] == "交接")
+        #expect(document.contents == fixture.body)
+        #expect(document.metadata.pinned)
+        #expect(document.metadata.paper == .rose)
+        #expect(document.metadata.imageSizes["attached"] == .compact)
+        let localAsset = result.directory.appendingPathComponent("assets/ok.png")
+        #expect(try Data(contentsOf: localAsset) == fixture.image)
+        let stash = result.directory.appendingPathComponent(".recovery/\(firstID).previous.md")
+        #expect(try Data(contentsOf: stash) == Data("旧正文".utf8))
+        #expect(!FileManager.default.fileExists(atPath: result.directory.appendingPathComponent("notes/\(linkedID).md").path))
+        #expect(try Data(contentsOf: fixture.source.appendingPathComponent("workspace.json")) == fixture.index)
+    }
+
+    @Test func duplicateWorkspaceCanBeReusedOrCommittedWithANewIdentityAfterRestart() async throws {
+        let fixture = try makeSource()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let base = fixture.root.appendingPathComponent("MacTools Notes")
+        let original = NotesWorkspaceImportStore(base: base) { !$0.isEmpty }
+        let first = try await original.inspect(fixture.source)
+        let imported = try await original.apply(first.token, destination: .importWorkspace)
+
+        let resumed = NotesWorkspaceImportStore(base: base) { !$0.isEmpty }
+        let duplicate = try await resumed.inspect(fixture.source)
+        #expect(duplicate.hasDuplicate)
+        await #expect(throws: NotesWorkspaceImportStore.Failure.duplicateWorkspace) {
+            try await resumed.apply(duplicate.token, destination: .importWorkspace)
+        }
+        let existing = try await resumed.apply(duplicate.token, destination: .keepExisting)
+        #expect(existing.directory == imported.directory)
+        #expect(existing.reusedExisting)
+        let another = try await resumed.inspect(fixture.source)
+        let copy = try await resumed.apply(another.token, destination: .copy)
+        #expect(copy.directory != imported.directory)
+        let notes = NotesWorkspaceStore(repository: NotesWorkspaceRepository(root: copy.directory, recoveryRoot: base))
+        let reopened = try await notes.load(createIfMissing: false)
+        #expect(reopened.id != UUID(uuidString: workspaceID))
+        #expect(reopened.notes[firstID]?.title == "交接笔记")
+    }
+
+    @Test func rejectsUnsupportedIndicesAndDiscardsUnconfirmedStages() async throws {
+        let fixture = try makeSource()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let base = fixture.root.appendingPathComponent("MacTools Notes")
+        let store = NotesWorkspaceImportStore(base: base) { _ in true }
+        let selected = try await store.inspect(fixture.source)
+        await store.discard()
+        await #expect(throws: NotesWorkspaceImportStore.Failure.invalidPreview) {
+            try await store.apply(selected.token, destination: .importWorkspace)
+        }
+        let destination = base.appendingPathComponent("Imported Workspaces/\(workspaceID)")
+        #expect(!FileManager.default.fileExists(atPath: destination.path))
+        try Data(#"{"version":2}"#.utf8).write(to: fixture.source.appendingPathComponent("workspace.json"))
+        await #expect(throws: NotesWorkspaceImportStore.Failure.incompatibleVersion(2)) { try await store.inspect(fixture.source) }
+    }
+
+    private func makeSource() throws -> (root: URL, source: URL, index: Data, body: Data, image: Data) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let source = root.appendingPathComponent("PA-Notes-Fixture")
+        for child in ["notes", "assets", ".recovery"] {
+            try FileManager.default.createDirectory(at: source.appendingPathComponent(child), withIntermediateDirectories: true)
+        }
+        let index = try JSONSerialization.data(withJSONObject: [
+            "version": 1, "id": workspaceID, "name": "迁移示例", "groups": [groupID: "交接"],
+            "notes": [
+                firstID: ["title": "交接笔记", "group": groupID, "open": true, "pinned": true,
+                          "paper": "rose", "image_sizes": ["attached": "compact"]],
+                trashID: ["title": "待恢复", "trashed": true],
+                linkedID: ["title": "拒绝外部链接"],
+            ],
+        ])
+        let body = Data("# 交接\r\n![有效](../assets/ok.png)\r\n![缺图](../assets/missing.png)\r\n![不安全](../../private.png)\r\n".utf8)
+        let image = try #require(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII="))
+        try index.write(to: source.appendingPathComponent("workspace.json"))
+        try body.write(to: source.appendingPathComponent("notes/\(firstID).md"))
+        try Data("已回收".utf8).write(to: source.appendingPathComponent("notes/\(trashID).md"))
+        try image.write(to: source.appendingPathComponent("assets/ok.png"))
+        try index.write(to: source.appendingPathComponent(".recovery/workspace.json"))
+        try Data("旧正文".utf8).write(to: source.appendingPathComponent(".recovery/\(firstID).previous.md"))
+        let outside = root.appendingPathComponent("outside.md")
+        try Data("outside".utf8).write(to: outside)
+        let files = FileManager.default
+        try files.createSymbolicLink(at: source.appendingPathComponent("notes/\(linkedID).md"), withDestinationURL: outside)
+        try files.createSymbolicLink(at: source.appendingPathComponent("assets/link.png"), withDestinationURL: outside)
+        return (root, source, index, body, image)
+    }
+}

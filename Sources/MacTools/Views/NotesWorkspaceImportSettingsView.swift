@@ -1,0 +1,58 @@
+#if os(macOS)
+import AppKit
+import MacToolsCore
+import SwiftUI
+
+struct NotesWorkspaceImportSettingsView: View {
+    @ObservedObject var migration: NotesWorkspaceImportHandler
+
+    var body: some View {
+        Form {
+            Section("PA 便签") {
+                Button("选择工作区或备份目录…") {
+                    if let directory = MigrationSourcePicker.directory(prompt: "预览便签") { migration.inspect(directory) }
+                }.disabled(migration.working)
+                if migration.working { ProgressView().controlSize(.small) }
+                if let feedback = migration.feedback { Text(feedback).foregroundStyle(.secondary) }
+            }
+            if let preview = migration.preview {
+                Section("导入预览") {
+                    LabeledContent("工作区", value: preview.name)
+                    LabeledContent("分组与便签", value: "\(preview.groupCount) 组 · \(preview.noteCount) 张")
+                    if preview.openCount > 0 { LabeledContent("可继续显示", value: "\(preview.openCount) 张") }
+                    if preview.trashCount > 0 { LabeledContent("回收区", value: "\(preview.trashCount) 张") }
+                    if preview.assetCount > 0 { LabeledContent("本地图像", value: "\(preview.assetCount) 张") }
+                    if preview.missingImages > 0 { LabeledContent("待定位的图片", value: "\(preview.missingImages) 张") }
+                    if preview.skippedNotes > 0 { LabeledContent("无法读取的便签", value: "\(preview.skippedNotes) 张") }
+                    if preview.skippedFiles > 0 { LabeledContent("跳过的文件或引用", value: "\(preview.skippedFiles) 项") }
+                    if preview.recoveryCount > 0 { LabeledContent("恢复文件", value: "\(preview.recoveryCount) 项") }
+                    if preview.hasDuplicate {
+                        Text("本机已有同一工作区。")
+                        Button("使用现有工作区") { migration.apply(.keepExisting) }.disabled(migration.working)
+                        Button("导入为副本…") { confirm(.copy) }.disabled(migration.working)
+                    } else {
+                        Button("导入工作区…") { confirm(.importWorkspace) }.disabled(migration.working)
+                    }
+                    Button("取消预览", action: migration.cancelPreview).disabled(migration.working)
+                }
+            }
+            if let result = migration.receipt {
+                Section(result.reusedExisting ? "现有工作区" : "已导入") {
+                    Text(result.name)
+                    Button("在便签中打开", action: migration.openWorkspace)
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func confirm(_ destination: NotesWorkspaceImportStore.Destination) {
+        let alert = NSAlert()
+        alert.messageText = "导入这个便签工作区？"
+        alert.informativeText = "工作区将复制到本机。完成后可在便签中打开。"
+        alert.addButton(withTitle: "导入")
+        alert.addButton(withTitle: "取消")
+        if alert.runModal() == .alertFirstButtonReturn { migration.apply(destination) }
+    }
+}
+#endif

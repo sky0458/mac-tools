@@ -132,6 +132,11 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         reveal(in: panel, restoreFocus: false)
     }
 
+    func showImported(_ directory: URL, in panel: NSPanel) {
+        reveal(in: panel, restoreFocus: false, loadWorkspace: false)
+        switchWorkspace(.open(directory))
+    }
+
     func toggle(in panel: NSPanel) {
         if panel.isVisible || editors.values.contains(where: \.isVisible) {
             lastFocusedEditor = editors.first { $0.value === NSApp.keyWindow }?.key
@@ -152,7 +157,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         }
     }
 
-    private func reveal(in panel: NSPanel, restoreFocus: Bool) {
+    private func reveal(in panel: NSPanel, restoreFocus: Bool, loadWorkspace: Bool = true) {
         _ = view
         NSApp.activate()
         if !session.isPresented {
@@ -172,7 +177,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             panel.makeKeyAndOrderFront(nil)
             panel.makeFirstResponder(table)
         }
-        if notes.workspace == nil { refresh() }
+        if loadWorkspace, notes.workspace == nil { refresh() }
     }
 
     func finishEditorsForQuit() -> Task<Bool, Never>? {

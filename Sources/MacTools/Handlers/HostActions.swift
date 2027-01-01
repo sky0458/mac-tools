@@ -25,6 +25,10 @@ final class HostActions {
         launcher: launcher, shortcut: launcherShortcut,
         shortcutStore: RolanShortcutMigrationStore(settings: SettingsFile.repository(), journalDirectory: SettingsFile.migrationDirectory())
     )
+    private lazy var notesMigration = NotesWorkspaceImportHandler(
+        store: NotesWorkspaceImportStore(base: SettingsFile.notesDirectory(), validateImage: { NoteImageAdapter.validatesWorkspaceImage($0) }),
+        open: { [weak self] directory in self?.openImportedNotes(directory) }
+    )
     private let globalShortcuts = GlobalShortcutAdapter()
     private lazy var shortcutPreferences = ShortcutPreferences(repository: SettingsFile.repository())
     private lazy var shortcut = SettingsShortcutHandler(
@@ -229,7 +233,7 @@ final class HostActions {
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard, keyboardCommands: keyboardCommands,
                                         migration: migration, scrollMigration: scrollMigration,
                                         keySwitchMigration: keySwitchMigration, rolanMigration: rolanMigration,
-                                        rolanPreferencesMigration: rolanPreferencesMigration)
+                                        rolanPreferencesMigration: rolanPreferencesMigration, notesMigration: notesMigration)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
             window.styleMask = [.titled, .closable, .miniaturizable]
@@ -256,6 +260,13 @@ final class HostActions {
             } else {
                 controller.show(in: notesPanel)
             }
+        }
+    }
+
+    private func openImportedNotes(_ directory: URL) {
+        if notesPanel == nil { notesPanel = NotesWorkspaceController(notes: notes).makePanel() }
+        if let notesPanel, let controller = notesPanel.contentViewController as? NotesWorkspaceController {
+            controller.showImported(directory, in: notesPanel)
         }
     }
 

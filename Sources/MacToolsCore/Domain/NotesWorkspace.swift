@@ -183,6 +183,14 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
 
     func metadata(for id: UUID) -> Metadata? { notes[Self.key(id)] }
 
+    func importedCopy(id: UUID? = nil, keeping included: Set<UUID>) throws -> Self {
+        var copy = Self(id: id ?? self.id, name: name)
+        copy.groups = groups
+        copy.notes = notes.filter { entry in UUID(uuidString: entry.key).map(included.contains) == true }
+        try copy.validate()
+        return copy
+    }
+
     mutating func add(_ metadata: Metadata, for id: UUID) throws {
         guard notes.count < Self.maximumNotes else { throw Failure.tooManyNotes }
         guard notes[Self.key(id)] == nil else { throw Failure.invalidWorkspace }

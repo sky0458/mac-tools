@@ -15,6 +15,20 @@ actor NoteImageAdapter {
     private var thumbnailTail: Task<Void, Never>?
     private var thumbnailSequence: UInt64 = 0
 
+    static func validatesWorkspaceImage(_ bytes: Data) -> Bool {
+        let options = [kCGImageSourceShouldCache as String: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(bytes as CFData, options), let type = CGImageSourceGetType(source),
+              [UTType.png.identifier, UTType.jpeg.identifier].contains(type as String),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [String: Any],
+              let width = (properties[kCGImagePropertyPixelWidth as String] as? NSNumber)?.intValue,
+              let height = (properties[kCGImagePropertyPixelHeight as String] as? NSNumber)?.intValue,
+              (try? NoteImage.validateDimensions(width: width, height: height)) != nil else { return false }
+        let thumbnail: [String: Any] = [kCGImageSourceCreateThumbnailFromImageAlways as String: true,
+                                       kCGImageSourceThumbnailMaxPixelSize as String: 32]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnail as CFDictionary) != nil
+            && CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete
+    }
+
     func prepare(_ input: Input) throws -> NoteImage {
         let bytes: Data
         let mayConvert: Bool
