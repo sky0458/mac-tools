@@ -108,6 +108,12 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
         notes = [:]
     }
 
+    init(importedMarkdown notes: [String: Metadata], id: UUID, name: String) throws {
+        self.init(id: id, name: name)
+        self.notes = notes
+        try validate()
+    }
+
     public var entries: [Entry] {
         notes.compactMap { key, metadata in
             UUID(uuidString: key).map { Entry(id: $0, metadata: metadata) }

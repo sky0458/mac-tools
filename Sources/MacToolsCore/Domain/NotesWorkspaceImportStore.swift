@@ -103,6 +103,59 @@ public actor NotesWorkspaceImportStore {
         return preview
     }
 
+    public func inspectMarkdownDirectory(_ source: URL, fingerprint: @Sendable (Data) -> String) throws -> Preview {
+        guard let repository, source.isFileURL else { throw BoundedFileReader.Failure.unavailable }
+        return try inspectMarkdown(repository.markdownFiles(in: source), fingerprint: fingerprint)
+    }
+
+    /// Prepares individually selected Markdown files without changing their bytes or following image references.
+    public func inspectMarkdown(_ files: [URL], fingerprint: @Sendable (Data) -> String) throws -> Preview {
+        guard let repository else { throw BoundedFileReader.Failure.unavailable }
+        discard()
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        let stage = try repository.stage()
+        var completed = false
+        defer { if !completed { repository.discard(stage) } }
+
+        var metadata: [String: NotesWorkspace.Metadata] = [:]
+        var contentIdentities: [String] = []
+        var skipped = max(0, files.count - NotesWorkspace.maximumNotes)
+        var images: Set<String> = []
+        var unsafeImages = 0
+        for file in files.prefix(NotesWorkspace.maximumNotes) {
+            try Task.checkCancellation()
+            guard file.isFileURL, file.pathExtension.lowercased() == "md",
+                  let bytes = try? BoundedFileReader.read(file, limit: NotesWorkspace.maximumTextBytes),
+                  let text = try? NotesWorkspace.text(from: bytes) else { skipped += 1; continue }
+            let name = file.deletingPathExtension().lastPathComponent.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            let title = String(String.UnicodeScalarView(name.unicodeScalars.prefix(80)))
+            var identity = Data("\(name.utf8.count):\(name)".utf8)
+            identity.append(bytes)
+            let digest = fingerprint(identity)
+            let id = try Self.markdownIdentifier(digest)
+            let key = NotesWorkspace.key(id)
+            guard metadata[key] == nil else { skipped += 1; continue }
+            try repository.write(bytes, named: "\(key).md", in: .bodies, to: stage)
+            metadata[key] = NotesWorkspace.Metadata(title: title)
+            contentIdentities.append(digest)
+            let references = try Self.scanImages(in: text)
+            images.formUnion(references.names)
+            unsafeImages += references.unsafe
+        }
+        guard !metadata.isEmpty else { throw Failure.noUsableNotes }
+        let fingerprintInput = Data(("mac-tools-markdown-v1:" + contentIdentities.sorted().joined()).utf8)
+        let id = try Self.markdownIdentifier(fingerprint(fingerprintInput))
+        let workspace = try NotesWorkspace(importedMarkdown: metadata, id: id, name: "Markdown 导入")
+        try repository.writeIndex(JSONEncoder().encode(workspace), to: stage)
+        let preview = Preview(token: UUID(), name: workspace.name, groupCount: 0, noteCount: workspace.notes.count,
+                              trashCount: 0, openCount: 0, skippedNotes: skipped, assetCount: 0, missingImages: images.count,
+                              skippedFiles: unsafeImages, recoveryCount: 0, hasDuplicate: repository.duplicate(for: id) != nil)
+        pending = Staged(preview: preview, directory: stage, workspace: workspace)
+        completed = true
+        return preview
+    }
+
     public func apply(_ token: UUID, destination: Destination) throws -> Receipt {
         guard let repository, let pending, pending.preview.token == token else { throw Failure.invalidPreview }
         let lease = try repository.lease()
@@ -199,6 +252,31 @@ public actor NotesWorkspaceImportStore {
         return index
     }
 
+    private static func markdownIdentifier(_ digest: String) throws -> UUID {
+        guard digest.utf8.count == 64, digest.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else {
+            throw Failure.invalidPreview
+        }
+        let characters = Array(digest.prefix(32))
+        let text = "\(String(characters[0..<8]))-\(String(characters[8..<12]))-5\(String(characters[13..<16]))-8\(String(characters[17..<20]))-\(String(characters[20..<32]))"
+        guard let id = UUID(uuidString: text) else { throw Failure.invalidPreview }
+        return id
+    }
+
+    private static func scanImages(in text: String) throws -> (names: Set<String>, unsafe: Int) {
+        guard text.contains("![") else { return ([], 0) }
+        var names: Set<String> = []
+        var unsafe = 0
+        for block in try NoteMarkdown.project(text) {
+            for span in block.spans {
+                if case .image(let image) = span.style {
+                    if let image { names.insert(image.fileName) }
+                    else { unsafe += 1 }
+                }
+            }
+        }
+        return (names, unsafe)
+    }
+
     private func stageBodies(_ workspace: NotesWorkspace, from source: URL, to stage: URL, in repository: NotesImportRepository)
         throws -> (included: Set<UUID>, images: Set<String>, unsafeImageReferences: Int) {
         let filenames = try groupedFiles(.bodies, at: source, in: repository)
@@ -213,14 +291,9 @@ public actor NotesWorkspaceImportStore {
                   let text = try? NotesWorkspace.text(from: bytes) else { continue }
             try repository.write(bytes, named: canonical, in: .bodies, to: stage)
             included.insert(entry.id)
-            for block in try NoteMarkdown.project(text) {
-                for span in block.spans {
-                    if case .image(let image) = span.style {
-                        if let image { images.insert(image.fileName) }
-                        else { unsafeReferences += 1 }
-                    }
-                }
-            }
+            let references = try Self.scanImages(in: text)
+            images.formUnion(references.names)
+            unsafeReferences += references.unsafe
         }
         return (included, images, unsafeReferences)
     }

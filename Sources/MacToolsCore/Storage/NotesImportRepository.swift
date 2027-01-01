@@ -55,6 +55,13 @@ struct NotesImportRepository: Sendable {
         }
     }
 
+    func markdownFiles(in root: URL) throws -> [URL] {
+        try verifyDirectory(root)
+        let entries = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil,
+                                                                   options: [.skipsHiddenFiles])
+        return entries.filter { $0.pathExtension.lowercased() == "md" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
     func read(_ name: String, in section: Folder, at root: URL, limit: Int) throws -> Data? {
         let location = folder(section, in: root)
         try verifyDirectory(location)

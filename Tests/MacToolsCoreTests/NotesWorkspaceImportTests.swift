@@ -137,6 +137,38 @@ struct NotesWorkspaceImportTests {
         #expect(try Data(contentsOf: saved.directory.appendingPathComponent("assets/ok.png")) == fixture.image)
     }
 
+    @Test func looseMarkdownPreservesBytesAndRecognizesTheSameSelectionAfterReordering() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        let first = root.appendingPathComponent("草稿.md")
+        let second = root.appendingPathComponent("作业.md")
+        let linked = root.appendingPathComponent("链接.md")
+        let bytes = Data("# Markdown\r\n![缺图](../assets/missing.png)\r\n".utf8)
+        try bytes.write(to: first)
+        try Data("次要".utf8).write(to: second)
+        try FileManager.default.createSymbolicLink(at: linked, withDestinationURL: first)
+        let store = NotesWorkspaceImportStore(base: root.appendingPathComponent("App")) { _ in false }
+
+        let preview = try await store.inspectMarkdownDirectory(root, fingerprint: Self.fixtureFingerprint)
+        #expect(preview.noteCount == 2)
+        #expect(preview.skippedNotes == 1)
+        #expect(preview.missingImages == 1)
+        let saved = try await store.apply(preview.token, destination: .importWorkspace)
+        let notes = NotesWorkspaceStore(repository: NotesWorkspaceRepository(root: saved.directory, recoveryRoot: root))
+        let workspace = try await notes.load(createIfMissing: false)
+        let entry = try #require(workspace.entries.first { $0.metadata.title == "草稿" })
+        #expect(try await notes.open(entry.id, in: workspace.id).contents == bytes)
+        let repeated = try await store.inspectMarkdown([second, first], fingerprint: Self.fixtureFingerprint)
+        #expect(repeated.hasDuplicate)
+    }
+
+    private static func fixtureFingerprint(_ bytes: Data) -> String {
+        let value = String(decoding: bytes, as: UTF8.self)
+        if value.hasPrefix("mac-tools-markdown-v1:") { return String(repeating: "1", count: 64) }
+        return String(repeating: value.contains("草稿") ? "2" : "3", count: 64)
+    }
+
     private func makeSource() throws -> (root: URL, source: URL, index: Data, body: Data, image: Data) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let source = root.appendingPathComponent("PA-Notes-Fixture")

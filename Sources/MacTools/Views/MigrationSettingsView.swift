@@ -195,5 +195,15 @@ enum MigrationSourcePicker {
         panel.prompt = prompt
         return panel.runModal() == .OK ? panel.url : nil
     }
+
+    static func markdownFiles() -> [URL] {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+        panel.prompt = "预览 Markdown"
+        return panel.runModal() == .OK ? panel.urls : []
+    }
 }
 #endif

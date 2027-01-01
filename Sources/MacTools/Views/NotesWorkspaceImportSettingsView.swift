@@ -12,6 +12,12 @@ struct NotesWorkspaceImportSettingsView: View {
                 Button("选择工作区或备份目录…") {
                     if let directory = MigrationSourcePicker.directory(prompt: "预览便签") { migration.inspect(directory) }
                 }.disabled(migration.working)
+                Button("选择 Markdown 文件…") { migration.inspectMarkdown(MigrationSourcePicker.markdownFiles()) }
+                    .disabled(migration.working)
+                if migration.canPreviewAlternateMarkdown {
+                    Button("预览此工作区的 Markdown 副本", action: migration.inspectAlternateMarkdown)
+                        .disabled(migration.working)
+                }
                 if migration.working { ProgressView().controlSize(.small) }
                 if let feedback = migration.feedback { Text(feedback).foregroundStyle(.secondary) }
             }

@@ -5,31 +5,63 @@ import MacToolsCore
 
 @MainActor
 final class NotesWorkspaceImportHandler: ObservableObject {
+    private enum Source { case workspace(URL), markdown([URL]), markdownDirectory(URL) }
+
     @Published private(set) var preview: NotesWorkspaceImportStore.Preview?
     @Published private(set) var merge: NotesWorkspaceImportStore.MergePreview?
     @Published private(set) var receipt: NotesWorkspaceImportStore.Receipt?
     @Published private(set) var feedback: String?
     @Published private(set) var working = false
+    @Published private(set) var canPreviewAlternateMarkdown = false
     private let store: NotesWorkspaceImportStore
     private let open: (URL) -> Void
+    private var alternateMarkdownFolder: URL?
 
     init(store: NotesWorkspaceImportStore, open: @escaping (URL) -> Void) {
         self.store = store
         self.open = open
     }
 
-    func inspect(_ directory: URL) {
+    func inspect(_ directory: URL) { inspect(.workspace(directory)) }
+
+    func inspectMarkdown(_ files: [URL]) { if !files.isEmpty { inspect(.markdown(files)) } }
+
+    func inspectAlternateMarkdown() {
+        if let alternateMarkdownFolder { inspect(.markdownDirectory(alternateMarkdownFolder)) }
+    }
+
+    private func inspect(_ source: Source) {
         guard !working else { return }
         working = true
         preview = nil
         merge = nil
         receipt = nil
         feedback = nil
+        alternateMarkdownFolder = nil
+        canPreviewAlternateMarkdown = false
         Task { [weak self] in
             guard let self else { return }
             defer { self.working = false }
-            do { self.preview = try await self.store.inspect(directory) }
-            catch { self.feedback = Self.message(for: error) }
+            do {
+                switch source {
+                case .workspace(let directory):
+                    do {
+                        self.preview = try await self.store.inspect(directory)
+                    } catch NotesWorkspaceImportStore.Failure.missingIndex {
+                        self.preview = try await self.store.inspectMarkdownDirectory(directory, fingerprint: MigrationSourceAdapter.fingerprint)
+                    } catch NotesWorkspaceImportStore.Failure.incompatibleVersion(let version) {
+                        self.alternateMarkdownFolder = directory.appendingPathComponent("notes", isDirectory: true)
+                        self.canPreviewAlternateMarkdown = true
+                        self.feedback = Self.message(for: NotesWorkspaceImportStore.Failure.incompatibleVersion(version))
+                    }
+                case .markdown(let files):
+                    self.preview = try await self.store.inspectMarkdown(files, fingerprint: MigrationSourceAdapter.fingerprint)
+                case .markdownDirectory(let directory):
+                    self.preview = try await self.store.inspectMarkdownDirectory(directory, fingerprint: MigrationSourceAdapter.fingerprint)
+                }
+            } catch {
+                self.feedback = Self.message(for: error)
+            }
         }
     }
 
