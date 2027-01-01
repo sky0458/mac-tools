@@ -20,6 +20,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     private weak var activeMenu: NSMenu?
     private var observingDisplays = false
     private var loading = false
+    private var preparingToDisable = false
 
     init(notes: NotesHandler) {
         self.notes = notes
@@ -195,6 +196,35 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         }
     }
 
+    func prepareToDisable() async -> Bool {
+        let papers = editors.values.compactMap { $0.contentViewController as? NoteEditorController }
+        guard papers.allSatisfy(\.canSuspendForDisable), start("正在保存便签…") else { return false }
+        preparingToDisable = true
+        activeMenu?.cancelTracking()
+        groups.menu?.cancelTracking()
+        for paper in papers { paper.pauseEditing() }
+        for paper in papers {
+            guard await paper.pauseEditingAndSave() else { return false }
+        }
+        return await notes.flushPlacements()
+    }
+
+    func finishDisabling(close: Bool) {
+        guard preparingToDisable else { return }
+        preparingToDisable = false
+        if close {
+            session.setPresented(false)
+            updateDisplayObservation()
+            for paper in Array(editors.values) { paper.close() }
+        } else {
+            for paper in editors.values {
+                (paper.contentViewController as? NoteEditorController)?.resumeEditing()
+            }
+            status.stringValue = "便签仍可编辑。"
+            finish()
+        }
+    }
+
     func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
@@ -321,7 +351,8 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             self?.updateDisplayObservation()
         }
         controller.onPlacement = { [weak self] placement in
-            self?.notes.remember(placement, for: id, in: workspaceID)
+            guard let self, !preparingToDisable else { return }
+            notes.remember(placement, for: id, in: workspaceID)
         }
         let panel = controller.makePanel()
         editors[id] = panel

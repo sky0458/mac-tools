@@ -24,6 +24,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     private let actions = HostActions()
     private var statusItem: NSStatusItem?
     private weak var launcherMenuItem: NSMenuItem?
+    private weak var notesMenuItem: NSMenuItem?
+    private weak var notesVisibilityItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -40,8 +42,10 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         launcherMenuItem = launcher
         let notes = menu.addItem(withTitle: "便签…", action: #selector(showNotes), keyEquivalent: "")
         notes.target = self
+        notesMenuItem = notes
         let toggleNotes = menu.addItem(withTitle: "显示或隐藏所有便签", action: #selector(toggleNoteWindows), keyEquivalent: "")
         toggleNotes.target = self
+        notesVisibilityItem = toggleNotes
         menu.addItem(.separator())
         let inventory = menu.addItem(withTitle: "菜单栏项目…", action: #selector(showMenuBarInventory), keyEquivalent: "")
         inventory.target = self
@@ -82,6 +86,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
 
     func menuWillOpen(_ menu: NSMenu) {
         launcherMenuItem?.title = actions.launcherEnabled ? "启动器…" : "启用并打开启动器…"
+        notesMenuItem?.title = actions.notesEnabled ? "便签…" : "启用并打开便签…"
+        notesVisibilityItem?.isHidden = !actions.notesEnabled
         actions.setStatusMenuOpen(true)
     }
     func menuDidClose(_ menu: NSMenu) { actions.setStatusMenuOpen(false) }
@@ -108,8 +114,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
 
     @objc private func showSettings() { actions.openSettings() }
     @objc private func showLauncher() { actions.showLauncher() }
-    @objc private func showNotes() { actions.openNotes() }
-    @objc private func toggleNoteWindows() { actions.openNotes(toggle: true) }
+    @objc private func showNotes() { actions.showNotes() }
+    @objc private func toggleNoteWindows() { actions.toggleNotes() }
     @objc private func showMenuBarInventory() { actions.openMenuBarInventory() }
     @objc private func toggleHidden() { actions.toggleSection(alwaysHidden: false) }
     @objc private func toggleAlwaysHidden() { actions.toggleSection(alwaysHidden: true) }

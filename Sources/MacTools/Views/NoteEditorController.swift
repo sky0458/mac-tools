@@ -30,6 +30,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     var onPlacement: ((NoteWindowPlacement) -> Void)?
 
     var needsFlush: Bool { editor.needsFlush || text.hasMarkedText() }
+    var canSuspendForDisable: Bool { !closing && attachmentWork == nil && pendingAttachment == nil }
 
     init(editor: NoteEditorHandler, placement: NoteWindowPlacement? = nil) {
         self.editor = editor
@@ -193,7 +194,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        guard !closing else { return false }
+        guard !closing, text.isEditable else { return false }
         commitComposition()
         guard needsFlush else { return true }
         closing = true
@@ -242,11 +243,15 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     }
 
     func pauseEditingAndSave() async -> Bool {
-        commitComposition()
-        text.isEditable = false
+        if text.isEditable { pauseEditing() }
         let safe = await editor.flush()
         if !safe { view.window?.makeKeyAndOrderFront(nil) }
         return safe
+    }
+
+    func pauseEditing() {
+        commitComposition()
+        text.isEditable = false
     }
 
     func resumeEditing() { text.isEditable = true }
@@ -279,7 +284,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     }
 
     private func toggleTask(at offset: Int) {
-        guard previewRevision == sourceRevision, !text.hasMarkedText(),
+        guard text.isEditable, previewRevision == sourceRevision, !text.hasMarkedText(),
               let edit = NoteMarkdown.toggleTask(in: text.string, at: offset) else { return }
         view.window?.makeFirstResponder(text)
         apply(edit, preservingSelection: true)
@@ -303,6 +308,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     }
 
     @objc private func chooseImage() {
+        guard text.isEditable else { return }
         if let pendingAttachment {
             commitComposition()
             self.pendingAttachment = nil

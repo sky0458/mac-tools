@@ -16,6 +16,9 @@ struct HostSettingsView: View {
     @ObservedObject var launcher: LauncherHandler
     let changeLauncherAvailability: (Bool) -> Void
     let itemShortcutRecorder: ShortcutRecorder
+    @ObservedObject var notes: NotesHandler
+    let changeNotesAvailability: (Bool) -> Void
+    let showNotes: () -> Void
     @ObservedObject var keyboard: LocalKeyboardHandler
     @ObservedObject var remoteKeyboard: RemoteKeyboardHandler
     @ObservedObject var keyboardCommands: KeyboardCommandHandler
@@ -45,6 +48,8 @@ struct HostSettingsView: View {
             LauncherSettingsView(launcher: launcher, changeAvailability: changeLauncherAvailability,
                                  shortcutRecorder: itemShortcutRecorder)
                 .tabItem { Label("启动器", systemImage: "square.grid.2x2") }
+            notesSettings
+                .tabItem { Label("便签", systemImage: "note.text") }
             MigrationSettingsView(migration: migration, scroll: scrollMigration, keySwitch: keySwitchMigration,
                                   rolan: rolanMigration, notes: notesMigration)
                 .tabItem { Label("数据与迁移", systemImage: "arrow.left.arrow.right") }
@@ -113,6 +118,22 @@ struct HostSettingsView: View {
         .onDisappear {
             for binding in bindings { binding.cancelRecording() }
         }
+    }
+
+    private var notesSettings: some View {
+        Form {
+            Section("便签") {
+                Toggle("启用便签", isOn: Binding(get: { notes.enabled }, set: changeNotesAvailability))
+                    .disabled(notes.changingAvailability)
+                if notes.changingAvailability { ProgressView("正在保存…").controlSize(.small) }
+                if let problem = notes.availabilityProblem { Text(problem).foregroundStyle(.secondary) }
+                if notes.enabled { Button("打开便签管理…", action: showNotes).disabled(notes.changingAvailability) }
+            }
+            Section("快捷键") {
+                LabeledContent("当前生效", value: notesShortcut.active?.description ?? "未设置")
+            }
+        }
+        .formStyle(.grouped)
     }
 
     private var menuBarSettings: some View {

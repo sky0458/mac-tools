@@ -13,5 +13,14 @@ public struct ModulePreferences {
         try repository.update { $0.launcherEnabled = enabled }
     }
 
+    public func notesEnabled(previouslyUsed: @autoclosure () -> Bool) throws -> Bool {
+        try repository?.read().notesEnabled ?? previouslyUsed()
+    }
+
+    public func setNotesEnabled(_ enabled: Bool) throws {
+        guard let repository else { throw Failure.unavailable }
+        try repository.update { $0.notesEnabled = enabled }
+    }
+
     public enum Failure: Error { case unavailable }
 }

@@ -17,6 +17,8 @@ public struct NotesWorkspaceRepository: Sendable {
     private var assets: URL { root.appendingPathComponent("assets", isDirectory: true) }
     private var history: URL { root.appendingPathComponent(".recovery", isDirectory: true) }
 
+    var hasIndex: Bool { FileManager.default.fileExists(atPath: index.path) }
+
     func lease(createRoot: Bool = false) throws -> ExclusiveFileLease {
         try ExclusiveFileLease(directory: root, scope: .notes, createDirectoryIfMissing: createRoot)
     }

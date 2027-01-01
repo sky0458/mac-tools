@@ -26,6 +26,12 @@ public actor NotesWorkspaces {
 
     public init(base: URL?) { self.base = base }
 
+    /// Detects a workspace already used by an older MacTools build without opening its index.
+    public nonisolated var hasPreviousWorkspace: Bool {
+        guard let base else { return false }
+        return preferences(at: base).exists || builtInRepository(at: base).hasIndex
+    }
+
     public func preferred() throws -> Reference? {
         guard let base else { throw NotesWorkspaceRepository.Failure.unavailable }
         return try preferences(at: base).read()
@@ -55,7 +61,7 @@ public actor NotesWorkspaces {
         let expected: UUID?
         switch destination {
         case .builtIn:
-            directory = base.appendingPathComponent("Workspace", isDirectory: true)
+            directory = builtInDirectory(at: base)
             bookmark = nil
             name = nil
             expected = nil
@@ -67,7 +73,7 @@ public actor NotesWorkspaces {
             (directory, bookmark, name, expected) = (selected, data, nil, id)
         }
         guard directory.isFileURL else { throw NotesWorkspaceRepository.Failure.unsafeFile }
-        let builtIn = directory.standardizedFileURL.path == base.appendingPathComponent("Workspace").standardizedFileURL.path
+        let builtIn = directory.standardizedFileURL.path == builtInDirectory(at: base).standardizedFileURL.path
         let repository = NotesWorkspaceRepository(root: directory, recoveryRoot: base.appendingPathComponent("Recovery"))
         let store = NotesWorkspaceStore(repository: repository)
         let workspace: NotesWorkspace
@@ -82,7 +88,15 @@ public actor NotesWorkspaces {
         return Opened(workspace: workspace, store: store, reference: reference)
     }
 
-    private func preferences(at base: URL) -> NotesWorkspacePreferenceRepository {
+    private nonisolated func builtInDirectory(at base: URL) -> URL {
+        base.appendingPathComponent("Workspace", isDirectory: true)
+    }
+
+    private nonisolated func builtInRepository(at base: URL) -> NotesWorkspaceRepository {
+        NotesWorkspaceRepository(root: builtInDirectory(at: base), recoveryRoot: base.appendingPathComponent("Recovery"))
+    }
+
+    private nonisolated func preferences(at base: URL) -> NotesWorkspacePreferenceRepository {
         NotesWorkspacePreferenceRepository(file: base.appendingPathComponent("notes-prefs.json"))
     }
 }

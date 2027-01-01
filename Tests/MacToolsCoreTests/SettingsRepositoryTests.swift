@@ -3,6 +3,26 @@ import MacToolsCore
 import Testing
 
 struct SettingsRepositoryTests {
+    @Test func notesAreOptInAndKeepAnExistingWorkspaceAvailableUntilExplicitlyDisabled() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = SettingsRepository(file: root.appendingPathComponent("settings.json"))
+        let modules = ModulePreferences(repository: repository)
+        let workspaces = NotesWorkspaces(base: root.appendingPathComponent("Notes"))
+        #expect(try !modules.notesEnabled(previouslyUsed: workspaces.hasPreviousWorkspace))
+
+        let opened = try await workspaces.choose(.builtIn)
+        #expect(try modules.notesEnabled(previouslyUsed: workspaces.hasPreviousWorkspace))
+        try modules.setNotesEnabled(false)
+        #expect(try !modules.notesEnabled(previouslyUsed: workspaces.hasPreviousWorkspace))
+        let reopened = try await workspaces.choose(.builtIn)
+        #expect(reopened.workspace.id == opened.workspace.id)
+        #expect(try modules.launcherEnabled())
+
+        try modules.setNotesEnabled(true)
+        #expect(try modules.notesEnabled(previouslyUsed: false))
+    }
+
     @Test func launcherDefaultsToEnabledAndKeepsItsChosenShortcutWhileDisabled() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

@@ -8,6 +8,7 @@ struct NotesWorkspacePreferenceRepository: Sendable {
     }
 
     let file: URL
+    var exists: Bool { FileManager.default.fileExists(atPath: file.path) }
 
     func lease() throws -> ExclusiveFileLease { try ExclusiveFileLease(directory: file.deletingLastPathComponent(), scope: .notes) }
 

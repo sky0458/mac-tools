@@ -1,9 +1,10 @@
 #if os(macOS)
+import Combine
 import Foundation
 import MacToolsCore
 
 @MainActor
-final class NotesHandler {
+final class NotesHandler: ObservableObject {
     enum WorkspaceChoice: Sendable {
         case builtIn
         case open(URL)
@@ -12,6 +13,7 @@ final class NotesHandler {
     }
 
     private let workspaces: NotesWorkspaces
+    private let preferences: ModulePreferences
     private var store: NotesWorkspaceStore?
     private var notePlacements: [UUID: NoteWindowPlacement] = [:]
     private var pendingPlacements: [UUID: [UUID: NoteWindowPlacement]] = [:]
@@ -19,8 +21,54 @@ final class NotesHandler {
     private var placementWrite: Task<Void, Never>?
     private(set) var workspace: NotesWorkspace?
     private(set) var reference: NotesWorkspaces.Reference?
+    @Published private(set) var enabled = false
+    @Published private(set) var changingAvailability = false
+    @Published private(set) var availabilityProblem: String?
 
-    init(workspaces: NotesWorkspaces) { self.workspaces = workspaces }
+    init(workspaces: NotesWorkspaces, preferences: ModulePreferences) {
+        self.workspaces = workspaces
+        self.preferences = preferences
+    }
+
+    func loadAvailability() {
+        do {
+            enabled = try preferences.notesEnabled(previouslyUsed: workspaces.hasPreviousWorkspace)
+        } catch {
+            availabilityProblem = "无法读取便签设置。"
+        }
+    }
+
+    func changeAvailability(to enabled: Bool, prepareToDisable: () async -> Bool) async -> Bool {
+        guard !changingAvailability else { return false }
+        guard enabled != self.enabled else { return true }
+        changingAvailability = true
+        availabilityProblem = nil
+        defer { changingAvailability = false }
+        if !enabled, !(await prepareToDisable()) {
+            availabilityProblem = "便签仍在处理或有未保存内容，请回到便签窗口处理后重试。"
+            return false
+        }
+        do {
+            try preferences.setNotesEnabled(enabled)
+            self.enabled = enabled
+            return true
+        } catch {
+            availabilityProblem = "无法保存便签开关。"
+            return false
+        }
+    }
+
+    func flushPlacements() async -> Bool {
+        await finishPlacementWrites()?.value
+        return pendingPlacements.isEmpty
+    }
+
+    func releaseWorkspace() {
+        workspace = nil
+        reference = nil
+        store = nil
+        notePlacements.removeAll()
+    }
 
     func load() async throws -> NotesWorkspace {
         if let store {

@@ -54,10 +54,13 @@ final class HostActions {
     private var launcherPanel: NSPanel?
     private var launcherShortcutWork: Task<Void, Never>?
     private var notesPanel: NSPanel?
-    private lazy var notes = NotesHandler(workspaces: NotesWorkspaces(base: SettingsFile.notesDirectory()))
+    private lazy var modulePreferences = ModulePreferences(repository: SettingsFile.repository())
+    private lazy var notes = NotesHandler(
+        workspaces: NotesWorkspaces(base: SettingsFile.notesDirectory()), preferences: modulePreferences
+    )
     private lazy var launcher = LauncherHandler(
         store: LauncherLibraryStore(repository: SettingsFile.launcherRepository()),
-        preferences: ModulePreferences(repository: SettingsFile.repository()), shortcuts: globalShortcuts
+        preferences: modulePreferences, shortcuts: globalShortcuts
     )
     private let shelving = MenuBarShelvingHandler()
     private let sections = MenuBarSectionsHandler()
@@ -88,7 +91,8 @@ final class HostActions {
         shortcut.start { [weak self] in self?.openSettings() }
         launcher.loadAvailability()
         if launcher.enabled { startLauncher() } else { launcherShortcut.loadSavedWhileStopped() }
-        notesShortcut.start { [weak self] in self?.openNotes(toggle: true) }
+        notes.loadAvailability()
+        if notes.enabled { startNotesShortcut() } else { notesShortcut.loadSavedWhileStopped() }
         for binding in menuBarShortcuts {
             let action = binding.action
             binding.start { [weak self] in self?.performMenuBarShortcut(action) }
@@ -230,6 +234,8 @@ final class HostActions {
                                         loginItem: loginItem, scroll: scroll, launcher: launcher,
                                         changeLauncherAvailability: { [weak self] in self?.changeLauncherAvailability($0) },
                                         itemShortcutRecorder: ShortcutRecorder(shortcuts: globalShortcuts),
+                                        notes: notes, changeNotesAvailability: { [weak self] in self?.changeNotesAvailability($0) },
+                                        showNotes: { [weak self] in self?.showNotes() },
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard, keyboardCommands: keyboardCommands,
                                         migration: migration, scrollMigration: scrollMigration,
                                         keySwitchMigration: keySwitchMigration, rolanMigration: rolanMigration,
@@ -252,7 +258,46 @@ final class HostActions {
         NSApp.terminate(nil)
     }
 
-    func openNotes(toggle: Bool = false) {
+    var notesEnabled: Bool { notes.enabled }
+
+    func showNotes() {
+        if notes.enabled { openNotes() }
+        else { changeNotesAvailability(true) { [weak self] in self?.openNotes() } }
+    }
+
+    func toggleNotes() { openNotes(toggle: true) }
+
+    private func startNotesShortcut() {
+        notesShortcut.start { [weak self] in self?.toggleNotes() }
+    }
+
+    private func changeNotesAvailability(_ enabled: Bool, showAfterEnabling: (() -> Void)? = nil) {
+        Task { [weak self] in
+            guard let self, !notes.changingAvailability else { return }
+            let controller = notesPanel?.contentViewController as? NotesWorkspaceController
+            let changed = await notes.changeAvailability(to: enabled) {
+                await controller?.prepareToDisable() ?? true
+            }
+            guard changed else {
+                controller?.finishDisabling(close: false)
+                if showAfterEnabling != nil { openSettings() }
+                return
+            }
+            if enabled {
+                startNotesShortcut()
+                showAfterEnabling?()
+            } else {
+                notesShortcut.stop()
+                controller?.finishDisabling(close: true)
+                notesPanel?.close()
+                notesPanel = nil
+                notes.releaseWorkspace()
+            }
+        }
+    }
+
+    private func openNotes(toggle: Bool = false) {
+        guard notes.enabled, !notes.changingAvailability else { return }
         if notesPanel == nil { notesPanel = NotesWorkspaceController(notes: notes).makePanel() }
         if let notesPanel, let controller = notesPanel.contentViewController as? NotesWorkspaceController {
             if toggle {
@@ -264,6 +309,11 @@ final class HostActions {
     }
 
     private func openImportedNotes(_ directory: URL) {
+        guard !notes.changingAvailability else { return }
+        guard notes.enabled else {
+            changeNotesAvailability(true) { [weak self] in self?.openImportedNotes(directory) }
+            return
+        }
         if notesPanel == nil { notesPanel = NotesWorkspaceController(notes: notes).makePanel() }
         if let notesPanel, let controller = notesPanel.contentViewController as? NotesWorkspaceController {
             controller.showImported(directory, in: notesPanel)

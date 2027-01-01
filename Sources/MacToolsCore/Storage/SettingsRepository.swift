@@ -13,6 +13,7 @@ public struct SavedSettings: Codable, Equatable, Sendable {
     public var keyboardShortcuts: [String: ShortcutPreference]?
     public var legacyKeyboardProfiles: [KeySwitchMigrationPreview.Profile]?
     public var launcherEnabled: Bool?
+    public var notesEnabled: Bool?
 
     public init(
         menuBarEnabled: Bool = false, settingsShortcut: Shortcut? = nil,
@@ -21,7 +22,7 @@ public struct SavedSettings: Codable, Equatable, Sendable {
         menuBarAutoCollapse: Bool? = nil, menuBarShortcuts: [String: Shortcut]? = nil,
         keyboard: KeyboardPreferences? = nil, keyboardShortcuts: [String: ShortcutPreference]? = nil,
         legacyKeyboardProfiles: [KeySwitchMigrationPreview.Profile]? = nil,
-        launcherEnabled: Bool? = nil
+        launcherEnabled: Bool? = nil, notesEnabled: Bool? = nil
     ) {
         self.menuBarEnabled = menuBarEnabled
         self.settingsShortcut = settingsShortcut
@@ -35,6 +36,7 @@ public struct SavedSettings: Codable, Equatable, Sendable {
         self.keyboardShortcuts = keyboardShortcuts
         self.legacyKeyboardProfiles = legacyKeyboardProfiles
         self.launcherEnabled = launcherEnabled
+        self.notesEnabled = notesEnabled
     }
 }
 
