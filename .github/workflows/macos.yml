@@ -27,15 +27,6 @@ jobs:
         id: toolchain
       - name: Test MacTools
         run: bash Scripts/ci-swift-test.sh .
-      - name: Verify process measurements
-        shell: bash
-        run: |
-          set -euo pipefail
-          report="$(mktemp)"
-          trap 'rm -f -- "$report"' EXIT
-          bash Scripts/sample-macos-process.sh "$$" 1 > "$report"
-          plutil -lint "$report"
-          test "$(plutil -extract endFootprintBytes raw -o - "$report")" -gt 0
       - name: Build, sign and verify MacTools
         run: bash Scripts/package-mac-tools.sh
       - name: Smoke-test the packaged MacTools executable
@@ -56,6 +47,21 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      - name: Verify process measurements
+        shell: bash
+        run: |
+          set -euo pipefail
+          sample="$(mktemp -d)"
+          trap 'rm -rf -- "$sample"' EXIT
+          if bash Scripts/sample-macos-process.sh "$$" 1 > "$sample/report.json" 2> "$sample/errors" &&
+              jq -e '.endFootprintBytes > 0 and .wallSeconds >= 1' "$sample/report.json" >> "$sample/errors" 2>&1; then
+            cat "$sample/report.json"
+          else
+            while IFS= read -r line; do
+              printf '::error::%s\n' "${line//%/%25}"
+            done < "$sample/errors"
+            exit 1
+          fi
       - name: Test ScrollCapability
         if: ${{ !cancelled() && steps.toolchain.conclusion == 'success' }}
         run: bash Scripts/ci-swift-test.sh Probes/ScrollCapability

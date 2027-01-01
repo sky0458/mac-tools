@@ -1,3 +1,4 @@
+#define _DARWIN_C_SOURCE
 #include <errno.h>
 #include <inttypes.h>
 #include <libproc.h>
