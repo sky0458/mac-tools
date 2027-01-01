@@ -24,7 +24,7 @@ bash Scripts/ci-swift-test.sh .
 bash Scripts/package-mac-tools.sh
 ```
 
-将同一批次的应用包和校验值放在一起，并运行 `shasum -a 256 -c MacTools-macOS-arm64.sha256`。安装时解压并将 `MacTools.app` 放到 `/Applications`。升级前可在启动器中创建快照，在便签中备份工作区。覆盖安装前先从菜单栏退出旧版本。
+将同一批次的应用包和校验值放在一起，并运行 `shasum -a 256 -c MacTools-macOS-arm64.sha256`。安装时解压并将 `MacTools.app` 放到 `/Applications`。在「关于」可手动检查项目已发布的版本。升级前可在启动器中创建快照，在便签中备份工作区。覆盖安装前先从菜单栏退出旧版本。
 
 ## 贡献与许可
 

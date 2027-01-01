@@ -4897,6 +4897,23 @@
         }
       }
     },
+    "当前已是最新正式版本。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacTools is up to date."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前已是最新正式版本。"
+          }
+        }
+      }
+    },
     "当前支持 Rolan 的 v1 数据。": {
       "extractionState": "manual",
       "localizations": {
@@ -7209,6 +7226,23 @@
         }
       }
     },
+    "无法检查更新，请稍后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not check for updates. Try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法检查更新，请稍后重试。"
+          }
+        }
+      }
+    },
     "无法注册此快捷键。": {
       "extractionState": "manual",
       "localizations": {
@@ -8110,6 +8144,23 @@
         }
       }
     },
+    "暂无可下载的正式版本。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no published release yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无可下载的正式版本。"
+          }
+        }
+      }
+    },
     "暂无快照": {
       "extractionState": "manual",
       "localizations": {
@@ -8157,6 +8208,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "暖黄"
+          }
+        }
+      }
+    },
+    "更新": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
           }
         }
       }
@@ -8909,6 +8977,23 @@
         }
       }
     },
+    "查看 MacTools %@ 下载": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View MacTools %@ Download"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 MacTools %@ 下载"
+          }
+        }
+      }
+    },
     "查看启动器快照…": {
       "extractionState": "manual",
       "localizations": {
@@ -9126,6 +9211,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "桌面工具箱设置"
+          }
+        }
+      }
+    },
+    "检查更新…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新…"
           }
         }
       }
@@ -9500,6 +9602,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在核验并应用…"
+          }
+        }
+      }
+    },
+    "正在检查版本…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for updates…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查版本…"
           }
         }
       }

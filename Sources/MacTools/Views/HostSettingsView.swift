@@ -191,6 +191,7 @@ struct HostSettingsView: View {
                     Link(localized("查看项目与源码"), destination: project)
                 }
             }
+            UpdateCheckSection(version: version)
             Section(localized("诊断")) {
                 Button(localized("生成诊断报告")) { diagnosticReport = makeDiagnosticReport() }
                 if let diagnosticReport {
