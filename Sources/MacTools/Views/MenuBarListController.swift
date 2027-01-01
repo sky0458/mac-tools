@@ -15,6 +15,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     private let sections: MenuBarSectionsHandler
     private var rows: [MenuBarTextItem] = []
     private var loading = false
+    private var opening = false
 
     init(shelving: MenuBarShelvingHandler, sections: MenuBarSectionsHandler) {
         self.shelving = shelving
@@ -32,11 +33,14 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         feedback.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
 
         let refresh = NSButton(title: "刷新", target: self, action: #selector(reload))
+        let open = NSButton(title: "打开", target: self, action: #selector(openSelectedItem))
+        open.keyEquivalent = "\r"
+        open.setAccessibilityLabel("打开选中的菜单栏项目")
         let earlier = NSButton(title: "前移", target: self, action: #selector(moveEarlier))
         let later = NSButton(title: "后移", target: self, action: #selector(moveLater))
         earlier.setAccessibilityLabel("在当前区前移选中项目")
         later.setAccessibilityLabel("在当前区后移选中项目")
-        let tools = NSStackView(views: [search, refresh, earlier, later])
+        let tools = NSStackView(views: [search, refresh, open, earlier, later])
         tools.spacing = 10
         tools.orientation = .horizontal
 
@@ -48,6 +52,8 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         table.rowHeight = 46
         table.dataSource = self
         table.delegate = self
+        table.target = self
+        table.doubleAction = #selector(openSelectedItem)
         table.setAccessibilityLabel("菜单栏候选列表")
         table.setDraggingSourceOperationMask(.move, forLocal: true)
         table.registerForDraggedTypes([Self.rowDragType])
@@ -145,6 +151,21 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
 
     func controlTextDidChange(_ notification: Notification) {
         updateResults()
+    }
+
+    @objc private func openSelectedItem() {
+        guard !opening else { return }
+        guard rows.indices.contains(table.selectedRow) else {
+            showFeedback("先选择要打开的菜单栏项目。")
+            return
+        }
+        let selected = rows[table.selectedRow]
+        opening = true
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.opening = false }
+            showFeedback(await handler.open(selected))
+        }
     }
 
     @objc private func prepareShelving() {

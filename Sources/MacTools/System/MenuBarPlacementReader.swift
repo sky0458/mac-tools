@@ -34,10 +34,22 @@ struct MenuBarPlacementReader {
     }
 
     func bounds(of position: MenuBarPosition) -> CGRect? {
-        guard let windows = CGWindowListCopyWindowInfo(.optionIncludingWindow, position.id) as? [[String: Any]],
+        bounds(ofWindow: position.id, owner: position.pid, requireVisible: false)
+    }
+
+    func activationPoint(for item: MenuBarTextItem) -> CGPoint? {
+        guard menuBarMembership()?.contains(item.id) == true,
+              let frame = bounds(ofWindow: item.id, owner: item.pid, requireVisible: true) else { return nil }
+        let point = CGPoint(x: frame.midX, y: frame.midY)
+        return CGDisplayBounds(item.displayID).contains(point) ? point : nil
+    }
+
+    private func bounds(ofWindow id: UInt32, owner pid: Int32, requireVisible: Bool) -> CGRect? {
+        guard let windows = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]],
               let window = windows.first(where: {
-                  ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value == position.id
-                      && ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == position.pid
+                  ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value == id
+                      && ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid
+                      && (!requireVisible || ($0[kCGWindowIsOnscreen as String] as? NSNumber)?.boolValue == true)
               }),
               let info = window[kCGWindowBounds as String] as? [String: Any],
               let frame = CGRect(dictionaryRepresentation: info as CFDictionary),

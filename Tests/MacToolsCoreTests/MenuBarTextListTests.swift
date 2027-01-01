@@ -1,5 +1,25 @@
+import Foundation
 import MacToolsCore
 import Testing
+
+@Test func activatingAResultRequiresTheSameRunningOwnerAndDisplay() {
+    let launched = Date(timeIntervalSince1970: 1_750_000_000)
+    let selected = MenuBarTextItem(id: 9, pid: 40, appName: "Example", title: "Status", bundleID: "org.example.fixture",
+                                   displayID: 3, minX: 50, ownerStartedAt: launched)
+    let moved = MenuBarTextItem(id: 9, pid: 40, appName: "Example", title: "Updated", bundleID: "org.example.fixture",
+                                displayID: 3, minX: 90, ownerStartedAt: launched)
+    let restarted = MenuBarTextItem(id: 9, pid: 40, appName: "Example", title: "Status", bundleID: "org.example.fixture",
+                                    displayID: 3, minX: 50, ownerStartedAt: launched.addingTimeInterval(1))
+    let differentDisplay = MenuBarTextItem(id: 9, pid: 40, appName: "Example", title: "Status", bundleID: "org.example.fixture",
+                                           displayID: 5, minX: 50, ownerStartedAt: launched)
+    let uncertain = MenuBarTextItem(id: 9, pid: 40, appName: "Example", title: "Status", bundleID: "org.example.fixture",
+                                    displayID: 3, minX: 50)
+
+    #expect(selected.matchesVisibleActivation(moved))
+    #expect(!selected.matchesVisibleActivation(restarted))
+    #expect(!selected.matchesVisibleActivation(differentDisplay))
+    #expect(!uncertain.matchesVisibleActivation(selected))
+}
 
 struct MenuBarTextListTests {
     @Test func redactedAndBlankTitlesUseAnApplicationName() {

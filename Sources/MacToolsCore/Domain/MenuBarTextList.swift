@@ -7,13 +7,14 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
     public let bundleID: String?
     public let displayID: UInt32
     public let minX: Double
+    public let ownerStartedAt: Date?
 
     private let appName: String?
     private let title: String?
 
     public init(
         id: UInt32, pid: Int32, appName: String?, title: String?, bundleID: String?,
-        displayID: UInt32, minX: Double
+        displayID: UInt32, minX: Double, ownerStartedAt: Date? = nil
     ) {
         self.id = id
         self.pid = pid
@@ -22,6 +23,7 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
         self.bundleID = bundleID
         self.displayID = displayID
         self.minX = minX
+        self.ownerStartedAt = ownerStartedAt
     }
 
     public var name: String {
@@ -30,6 +32,13 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
 
     public var applicationName: String {
         appName ?? "未知应用"
+    }
+
+    /// Checks a search result against a fresh observation before activating it.
+    public func matchesVisibleActivation(_ current: Self) -> Bool {
+        id == current.id && pid == current.pid && displayID == current.displayID
+            && bundleID != nil && bundleID == current.bundleID
+            && ownerStartedAt != nil && ownerStartedAt == current.ownerStartedAt
     }
 
     /// A false value leaves movement unverified.

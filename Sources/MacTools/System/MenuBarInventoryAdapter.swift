@@ -33,15 +33,16 @@ struct MenuBarInventoryAdapter {
         let metadata = await Task.detached(priority: .userInitiated) { Self.capture(displays: displays) }.value
         guard let metadata else { return nil }
 
-        var applications: [Int32: (String?, String?)] = [:]
+        var applications: [Int32: (String?, String?, Date?)] = [:]
         return metadata.map { row in
             if applications[row.pid] == nil {
                 let application = NSRunningApplication(processIdentifier: row.pid)
-                applications[row.pid] = (application?.localizedName, application?.bundleIdentifier)
+                applications[row.pid] = (application?.localizedName, application?.bundleIdentifier, application?.launchDate)
             }
-            let (appName, bundle) = applications[row.pid] ?? (nil, nil)
+            let (appName, bundle, launched) = applications[row.pid] ?? (nil, nil, nil)
             return MenuBarTextItem(id: row.window, pid: row.pid, appName: appName ?? row.owner,
-                                   title: row.name, bundleID: bundle, displayID: row.display, minX: row.x)
+                                   title: row.name, bundleID: bundle, displayID: row.display, minX: row.x,
+                                   ownerStartedAt: launched)
         }
     }
 
