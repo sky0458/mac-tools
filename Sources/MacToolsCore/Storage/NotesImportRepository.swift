@@ -40,6 +40,28 @@ struct NotesImportRepository: Sendable {
         }
     }
 
+    func recentlyCreated() throws -> [(id: UUID, date: Date)] {
+        do { try verifyDirectory(imports) }
+        catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile { return [] }
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .creationDateKey, .contentModificationDateKey]
+        let entries = try FileManager.default.contentsOfDirectory(at: imports, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles])
+        return entries.compactMap { entry -> (id: UUID, date: Date)? in
+            guard let id = UUID(uuidString: entry.lastPathComponent), entry.lastPathComponent == NotesWorkspace.key(id),
+                  let properties = try? entry.resourceValues(forKeys: keys), properties.isDirectory == true,
+                  properties.isSymbolicLink != true, let date = properties.creationDate ?? properties.contentModificationDate else { return nil }
+            return (id, date)
+        }.sorted { $0.date > $1.date }
+    }
+
+    func archive(_ workspace: UUID) throws -> URL {
+        let recovery = imports.appendingPathComponent(".reverted", isDirectory: true)
+        try FileManager.default.createDirectory(at: recovery, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try verifyDirectory(recovery)
+        let destination = recovery.appendingPathComponent("\(NotesWorkspace.key(workspace))-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.moveItem(at: directory(for: workspace), to: destination)
+        return destination
+    }
+
     func readIndex(at root: URL) throws -> Data? {
         try verifyDirectory(root)
         return try BoundedFileReader.read(root.appendingPathComponent("workspace.json"), limit: NotesWorkspace.maximumIndexBytes)

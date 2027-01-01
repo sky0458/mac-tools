@@ -14,6 +14,8 @@ final class NotesWorkspaceImportHandler: ObservableObject {
     @Published private(set) var feedback: String?
     @Published private(set) var working = false
     @Published private(set) var canPreviewAlternateMarkdown = false
+    @Published private(set) var recentCopy: NotesWorkspaceImportStore.RecentCopy?
+    @Published private(set) var revertedCopy: URL?
     private let store: NotesWorkspaceImportStore
     private let open: (URL) -> Void
     private var alternateMarkdownFolder: URL?
@@ -24,6 +26,8 @@ final class NotesWorkspaceImportHandler: ObservableObject {
     }
 
     func inspect(_ directory: URL) { inspect(.workspace(directory)) }
+
+    func refreshRecentCopy() async { recentCopy = try? await store.recentCopy() }
 
     func inspectMarkdown(_ files: [URL]) { if !files.isEmpty { inspect(.markdown(files)) } }
 
@@ -79,6 +83,7 @@ final class NotesWorkspaceImportHandler: ObservableObject {
                 self.preview = nil
                 self.merge = nil
                 self.recovery = nil
+                await self.refreshRecentCopy()
             } catch {
                 self.feedback = Self.message(for: error)
             }
@@ -126,8 +131,27 @@ final class NotesWorkspaceImportHandler: ObservableObject {
                 self.preview = nil
                 self.merge = nil
                 self.recovery = nil
+                await self.refreshRecentCopy()
             } catch {
                 self.merge = nil
+                self.feedback = Self.message(for: error)
+            }
+        }
+    }
+
+    func undo(_ id: UUID) {
+        guard !working else { return }
+        working = true
+        feedback = nil
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.working = false }
+            do {
+                self.revertedCopy = try await self.store.undoCopy(id)
+                if self.receipt?.id == id { self.receipt = nil }
+                self.feedback = "已撤销导入，工作区复制件已移到恢复区。"
+                await self.refreshRecentCopy()
+            } catch {
                 self.feedback = Self.message(for: error)
             }
         }
@@ -160,6 +184,7 @@ final class NotesWorkspaceImportHandler: ObservableObject {
         case NotesWorkspaceImportStore.Failure.duplicateWorkspace: "这个工作区已存在。请重新预览并选择处理方式。"
         case NotesWorkspaceImportStore.Failure.conflictingAssets: "同名图片的内容不同，可分别保留为工作区副本。"
         case NotesWorkspaceImportStore.Failure.mergeLimit: "合并后超过工作区容量，可另建副本。"
+        case NotesWorkspaceImportStore.Failure.activeWorkspace: "先切换到其他工作区，再撤销当前工作区的导入。"
         default: "无法核对或复制工作区，请检查目录访问和存储空间。"
         }
     }

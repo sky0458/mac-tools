@@ -213,6 +213,33 @@ struct NotesWorkspaceImportTests {
         #expect(repeated.deferredCount == 0)
     }
 
+    @Test func undoArchivesManagedCopiesAcrossRestartsAndProtectsTheSelectedWorkspace() async throws {
+        let fixture = try makeSource()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let base = fixture.root.appendingPathComponent("MacTools Notes")
+        let migration = NotesWorkspaceImportStore(base: base) { !$0.isEmpty }
+        let proposal = try await migration.inspect(fixture.source)
+        let receipt = try await migration.apply(proposal.token, destination: .importWorkspace)
+        let resumed = NotesWorkspaceImportStore(base: base) { !$0.isEmpty }
+        let last = try #require(try await resumed.recentCopy())
+        #expect(last.id == receipt.id)
+        let workspaces = NotesWorkspaces(base: base)
+        _ = try await workspaces.choose(.existing(receipt.directory, bookmark: nil))
+        await #expect(throws: NotesWorkspaceImportStore.Failure.activeWorkspace) { try await resumed.undoCopy(last.id) }
+
+        _ = try await workspaces.choose(.builtIn)
+        let archived = try await resumed.undoCopy(last.id)
+        #expect(try await resumed.recentCopy() == nil)
+        #expect(!FileManager.default.fileExists(atPath: receipt.directory.path))
+        #expect(try Data(contentsOf: archived.appendingPathComponent("notes/\(firstID).md")) == fixture.body)
+        let again = try await resumed.inspect(fixture.source)
+        #expect(!again.hasDuplicate)
+        let reimported = try await resumed.apply(again.token, destination: .importWorkspace)
+        let secondArchive = try await resumed.undoCopy(reimported.id)
+        #expect(secondArchive != archived)
+        #expect(try Data(contentsOf: fixture.source.appendingPathComponent("workspace.json")) == fixture.index)
+    }
+
     private static func fixtureFingerprint(_ bytes: Data) -> String {
         let value = String(decoding: bytes, as: UTF8.self)
         if value.hasPrefix("mac-tools-markdown-v1:") { return String(repeating: "1", count: 64) }

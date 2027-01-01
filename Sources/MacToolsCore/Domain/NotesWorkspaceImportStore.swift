@@ -4,7 +4,7 @@ import Foundation
 public actor NotesWorkspaceImportStore {
     public enum Failure: Error, Equatable {
         case missingIndex, incompatibleVersion(Int), invalidIndex, noUsableNotes, sourceChanged, invalidPreview, duplicateWorkspace
-        case conflictingAssets, mergeLimit
+        case conflictingAssets, mergeLimit, activeWorkspace
     }
 
     public enum Destination: Sendable { case importWorkspace, keepExisting, copy }
@@ -26,9 +26,40 @@ public actor NotesWorkspaceImportStore {
     }
 
     public struct Receipt: Sendable {
+        public let id: UUID
         public let directory: URL
         public let name: String
         public let reusedExisting: Bool
+    }
+
+    public struct RecentCopy: Sendable {
+        public let id: UUID
+        public let name: String
+        public let date: Date
+    }
+
+    public func recentCopy() throws -> RecentCopy? {
+        guard let repository else { throw BoundedFileReader.Failure.unavailable }
+        for copy in try repository.recentlyCreated() {
+            guard let bytes = try? repository.readIndex(at: repository.directory(for: copy.id)),
+                  let workspace = try? Self.workspace(from: bytes), workspace.id == copy.id else { continue }
+            return RecentCopy(id: workspace.id, name: workspace.name, date: copy.date)
+        }
+        return nil
+    }
+
+    /// Rolls back an import by placing the complete managed copy in the local recovery area.
+    public func undoCopy(_ id: UUID) throws -> URL {
+        guard let repository else { throw BoundedFileReader.Failure.unavailable }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        let preferences = NotesWorkspacePreferenceRepository(file: repository.base.appendingPathComponent("notes-prefs.json"))
+        let selectionLease = try preferences.lease()
+        defer { withExtendedLifetime(selectionLease) {} }
+        guard try preferences.read()?.id != id else { throw Failure.activeWorkspace }
+        guard let bytes = try repository.readIndex(at: repository.directory(for: id)),
+              try Self.workspace(from: bytes).id == id else { throw Failure.invalidPreview }
+        return try repository.archive(id)
     }
 
     public struct MergePreview: Sendable {
@@ -185,7 +216,7 @@ public actor NotesWorkspaceImportStore {
         case .keepExisting:
             guard let existing = repository.duplicate(for: pending.workspace.id) else { throw Failure.invalidPreview }
             discard()
-            return Receipt(directory: existing, name: pending.workspace.name, reusedExisting: true)
+            return Receipt(id: pending.workspace.id, directory: existing, name: pending.workspace.name, reusedExisting: true)
         }
         try installRecovery(keeping: Set(workspace.entries.map(\.id)), to: pending.directory, in: repository)
         try repository.writeIndex(JSONEncoder().encode(workspace), to: pending.directory)
@@ -196,7 +227,7 @@ public actor NotesWorkspaceImportStore {
         self.pending = nil
         discardMerge()
         discardRecovery()
-        return Receipt(directory: directory, name: workspace.name, reusedExisting: false)
+        return Receipt(id: workspace.id, directory: directory, name: workspace.name, reusedExisting: false)
     }
 
     /// Previews recovery files from the old app's explicitly selected Recovery directory.
@@ -283,7 +314,7 @@ public actor NotesWorkspaceImportStore {
         let directory = try repository.commit(pendingMerge.stage, workspace: pendingMerge.workspace.id)
         self.pendingMerge = nil
         discard()
-        return Receipt(directory: directory, name: pendingMerge.workspace.name, reusedExisting: false)
+        return Receipt(id: pendingMerge.workspace.id, directory: directory, name: pendingMerge.workspace.name, reusedExisting: false)
     }
 
     public func discard() {

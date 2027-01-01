@@ -9,6 +9,8 @@ struct NotesWorkspacePreferenceRepository: Sendable {
 
     let file: URL
 
+    func lease() throws -> ExclusiveFileLease { try ExclusiveFileLease(directory: file.deletingLastPathComponent(), scope: .notes) }
+
     func read() throws -> NotesWorkspaces.Reference? {
         try readDocument().workspace
     }
@@ -29,6 +31,8 @@ struct NotesWorkspacePreferenceRepository: Sendable {
     }
 
     func savePlacements(_ changes: [UUID: [UUID: NoteWindowPlacement]]) throws {
+        let lease = try lease()
+        defer { withExtendedLifetime(lease) {} }
         var document = try readDocument()
         var placements = document.placements ?? [:]
         for (workspaceID, notes) in changes {

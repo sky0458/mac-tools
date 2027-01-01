@@ -75,8 +75,20 @@ struct NotesWorkspaceImportSettingsView: View {
                     Button("在便签中打开", action: migration.openWorkspace)
                 }
             }
+            if let recent = migration.recentCopy {
+                Section("最近导入的工作区") {
+                    LabeledContent(recent.name) { Text(recent.date, format: .dateTime.year().month().day()) }
+                    Button("撤销这次导入…") { confirmUndo(recent) }.disabled(migration.working)
+                }
+            }
+            if let reverted = migration.revertedCopy {
+                Section("撤销的工作区") {
+                    Button("在访达中查看") { NSWorkspace.shared.activateFileViewerSelecting([reverted]) }
+                }
+            }
         }
         .formStyle(.grouped)
+        .task { await migration.refreshRecentCopy() }
     }
 
     private func confirm(_ destination: NotesWorkspaceImportStore.Destination) {
@@ -95,6 +107,15 @@ struct NotesWorkspaceImportSettingsView: View {
         alert.addButton(withTitle: "创建合并副本")
         alert.addButton(withTitle: "取消")
         if alert.runModal() == .alertFirstButtonReturn { migration.applyMerge() }
+    }
+
+    private func confirmUndo(_ copy: NotesWorkspaceImportStore.RecentCopy) {
+        let alert = NSAlert()
+        alert.messageText = "撤销「\(copy.name)」的导入？"
+        alert.informativeText = "应用会把这个工作区及其内容移到本机恢复区。"
+        alert.addButton(withTitle: "撤销导入")
+        alert.addButton(withTitle: "取消")
+        if alert.runModal() == .alertFirstButtonReturn { migration.undo(copy.id) }
     }
 }
 #endif

@@ -46,6 +46,9 @@ public actor NotesWorkspaces {
         guard !choosing else { throw NotesWorkspace.Failure.workspaceChanged }
         choosing = true
         defer { choosing = false }
+        let selection = preferences(at: base)
+        let lease = try selection.lease()
+        defer { withExtendedLifetime(lease) {} }
         let directory: URL
         let bookmark: Data?
         let name: String?
@@ -75,7 +78,6 @@ public actor NotesWorkspaces {
         }
         if let expected, workspace.id != expected { throw NotesWorkspace.Failure.wrongWorkspace }
         let reference = builtIn ? nil : Reference(id: workspace.id, directory: directory, bookmark: bookmark)
-        let selection = preferences(at: base)
         if try selection.read() != reference { try selection.save(reference) }
         return Opened(workspace: workspace, store: store, reference: reference)
     }
