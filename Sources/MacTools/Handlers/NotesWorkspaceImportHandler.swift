@@ -9,6 +9,7 @@ final class NotesWorkspaceImportHandler: ObservableObject {
 
     @Published private(set) var preview: NotesWorkspaceImportStore.Preview?
     @Published private(set) var merge: NotesWorkspaceImportStore.MergePreview?
+    @Published private(set) var recovery: NotesWorkspaceImportStore.RecoveryPreview?
     @Published private(set) var receipt: NotesWorkspaceImportStore.Receipt?
     @Published private(set) var feedback: String?
     @Published private(set) var working = false
@@ -35,6 +36,7 @@ final class NotesWorkspaceImportHandler: ObservableObject {
         working = true
         preview = nil
         merge = nil
+        recovery = nil
         receipt = nil
         feedback = nil
         alternateMarkdownFolder = nil
@@ -76,8 +78,25 @@ final class NotesWorkspaceImportHandler: ObservableObject {
                 self.receipt = try await self.store.apply(preview.token, destination: destination)
                 self.preview = nil
                 self.merge = nil
+                self.recovery = nil
             } catch {
                 self.feedback = Self.message(for: error)
+            }
+        }
+    }
+
+    func inspectRecovery(_ directory: URL) {
+        guard !working, let preview else { return }
+        working = true
+        feedback = nil
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.working = false }
+            do {
+                self.recovery = try await self.store.inspectRecovery(preview.token, from: directory)
+                self.merge = nil
+            } catch {
+                self.feedback = "无法读取所选恢复目录。"
             }
         }
     }
@@ -106,6 +125,7 @@ final class NotesWorkspaceImportHandler: ObservableObject {
                 self.receipt = try await self.store.applyMerge(merge.token)
                 self.preview = nil
                 self.merge = nil
+                self.recovery = nil
             } catch {
                 self.merge = nil
                 self.feedback = Self.message(for: error)
@@ -118,6 +138,7 @@ final class NotesWorkspaceImportHandler: ObservableObject {
         working = true
         preview = nil
         merge = nil
+        recovery = nil
         Task { [weak self] in
             guard let self else { return }
             await self.store.discard()

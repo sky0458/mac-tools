@@ -240,6 +240,10 @@ final class NoteEditorHandler {
         try? await Self.images.thumbnail(reference, workspace: document.workspaceID, note: document.id, store: store)
     }
 
+    func recoveryComparison() async throws -> (stored: String, draft: String, location: URL)? {
+        try await store.recoveryComparison(for: document)
+    }
+
     func attachmentMessage(_ error: any Error) -> String {
         switch error {
         case NoteImage.Failure.limits, NotesWorkspaceRepository.Failure.sizeLimit:

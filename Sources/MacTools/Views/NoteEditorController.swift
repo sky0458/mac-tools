@@ -448,7 +448,61 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     }
 
     @objc private func revealRecovery() {
-        if let recovery = editor.recovery { NSWorkspace.shared.activateFileViewerSelecting([recovery]) }
+        guard let window = view.window, window.attachedSheet == nil else { return }
+        Task { [weak self, weak window] in
+            guard let self, let window else { return }
+            guard let comparison = try? await self.editor.recoveryComparison() else {
+                self.status.stringValue = "无法读取配对的恢复稿。"
+                return
+            }
+            guard window.isVisible, window.attachedSheet == nil else { return }
+            let alert = NSAlert()
+            alert.messageText = "比较便签恢复稿"
+            alert.accessoryView = self.recoveryColumns(stored: comparison.stored, draft: comparison.draft)
+            alert.addButton(withTitle: "关闭")
+            alert.addButton(withTitle: "在访达显示")
+            let location = comparison.location
+            alert.beginSheetModal(for: window) { response in
+                MainActor.assumeIsolated {
+                    if response == .alertSecondButtonReturn {
+                        NSWorkspace.shared.activateFileViewerSelecting([location])
+                    }
+                }
+            }
+        }
+    }
+
+    private func recoveryColumns(stored: String, draft: String) -> NSView {
+        let size = NSSize(width: 280, height: 240)
+        let columns = [("磁盘正文", stored), ("恢复稿", draft)].map { title, contents -> NSStackView in
+            let label = NSTextField(labelWithString: title)
+            label.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
+            let text = NSTextView(frame: NSRect(origin: .zero, size: size))
+            text.isEditable = false
+            text.isRichText = false
+            text.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+            text.textContainerInset = NSSize(width: 8, height: 8)
+            text.isVerticallyResizable = true
+            text.autoresizingMask = [.width]
+            text.textContainer?.widthTracksTextView = true
+            text.string = contents
+            text.setAccessibilityLabel(title)
+            let scroll = NSScrollView(frame: NSRect(origin: .zero, size: size))
+            scroll.hasVerticalScroller = true
+            scroll.borderType = .bezelBorder
+            scroll.documentView = text
+            scroll.widthAnchor.constraint(equalToConstant: size.width).isActive = true
+            scroll.heightAnchor.constraint(equalToConstant: size.height).isActive = true
+            let column = NSStackView(views: [label, scroll])
+            column.orientation = .vertical
+            column.alignment = .leading
+            return column
+        }
+        let view = NSStackView(views: columns)
+        view.orientation = .horizontal
+        view.spacing = 14
+        view.frame = NSRect(x: 0, y: 0, width: size.width * 2 + view.spacing, height: size.height + 26)
+        return view
     }
 
     @objc private func exportCopy() {

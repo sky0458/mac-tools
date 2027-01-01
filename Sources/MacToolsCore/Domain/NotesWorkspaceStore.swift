@@ -118,6 +118,14 @@ public actor NotesWorkspaceStore {
         return try NoteDocument(workspaceID: workspaceID, id: id, metadata: metadata, contents: contents, recovery: recovery)
     }
 
+    /// Reads the current disk body and its matching recovery draft side by side.
+    public func recoveryComparison(for document: NoteDocument) throws -> (stored: String, draft: String, location: URL)? {
+        guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
+        let current = try open(document.id, in: document.workspaceID)
+        guard let location = current.recovery, let bytes = try repository.readDraft(at: location) else { return nil }
+        return (current.text, try NotesWorkspace.text(from: bytes), location)
+    }
+
     public func save(_ document: NoteDocument, text: String) -> SaveResult {
         guard text.utf8.count <= NotesWorkspace.maximumTextBytes else {
             return .needsAttention(.tooLarge, recovery: nil)

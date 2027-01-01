@@ -32,6 +32,22 @@ struct NotesWorkspaceImportSettingsView: View {
                     if preview.skippedNotes > 0 { LabeledContent("无法读取的便签", value: "\(preview.skippedNotes) 张") }
                     if preview.skippedFiles > 0 { LabeledContent("跳过的文件或引用", value: "\(preview.skippedFiles) 项") }
                     if preview.recoveryCount > 0 { LabeledContent("恢复文件", value: "\(preview.recoveryCount) 项") }
+                    if preview.hasLegacyWorkspaceIdentity {
+                        Button("选择旧版恢复目录…") {
+                            if let directory = MigrationSourcePicker.directory(prompt: "核对旧恢复稿") {
+                                migration.inspectRecovery(directory)
+                            }
+                        }.disabled(migration.working)
+                    }
+                    if let recovery = migration.recovery {
+                        LabeledContent("匹配的旧恢复稿", value: "\(recovery.differentDrafts) 份")
+                        if recovery.identicalDrafts > 0 {
+                            LabeledContent("与正文相同", value: "\(recovery.identicalDrafts) 份")
+                        }
+                        if recovery.skippedFiles > 0 {
+                            LabeledContent("无法配对的恢复稿", value: "\(recovery.skippedFiles) 份")
+                        }
+                    }
                     if preview.hasDuplicate {
                         Text("本机已有同一工作区。")
                         Button("使用现有工作区") { migration.apply(.keepExisting) }.disabled(migration.working)

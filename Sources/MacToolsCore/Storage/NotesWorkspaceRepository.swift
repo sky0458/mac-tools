@@ -122,7 +122,24 @@ public struct NotesWorkspaceRepository: Sendable {
     }
 
     func latestDraft(workspace: UUID, note: UUID) throws -> URL? {
-        try verifyDirectory(recoveryRoot)
+        let local: URL?
+        do {
+            try verifyDirectory(recoveryRoot)
+            local = try latestLocalDraft(workspace: workspace, note: note)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+            local = nil
+        }
+        if let local { return local }
+        try verifyDirectory(history)
+        let imported = history.appendingPathComponent("\(NotesWorkspace.key(note)).imported.md")
+        return try readDraft(at: imported) == nil ? nil : imported
+    }
+
+    func readDraft(at location: URL) throws -> Data? {
+        try BoundedFileReader.read(location, limit: NotesWorkspace.maximumTextBytes)
+    }
+
+    private func latestLocalDraft(workspace: UUID, note: UUID) throws -> URL? {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey]
         let prefix = draftPrefix(workspace, note)
         let files = try FileManager.default.contentsOfDirectory(at: recoveryRoot, includingPropertiesForKeys: Array(keys))
@@ -176,8 +193,9 @@ public struct NotesWorkspaceRepository: Sendable {
             case .assets:
                 return ["png", "jpg", "jpeg"].contains(url.pathExtension.lowercased())
             case .history:
-                let suffix = ".previous.md"
-                return name == "workspace.json" || (name.hasSuffix(suffix) && UUID(uuidString: String(name.dropLast(suffix.count))) != nil)
+                return name == "workspace.json" || [".previous.md", ".imported.md"].contains { suffix in
+                    name.hasSuffix(suffix) && UUID(uuidString: String(name.dropLast(suffix.count))) != nil
+                }
             }
         }
 

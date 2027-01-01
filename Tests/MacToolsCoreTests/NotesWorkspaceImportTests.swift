@@ -163,6 +163,35 @@ struct NotesWorkspaceImportTests {
         #expect(repeated.hasDuplicate)
     }
 
+    @Test func chosenLegacyDraftsMatchBothIdentitiesAndStaySeparateFromTheCurrentBody() async throws {
+        let fixture = try makeSource()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let base = fixture.root.appendingPathComponent("MacTools Notes")
+        let recovery = fixture.root.appendingPathComponent("Legacy Recovery")
+        try FileManager.default.createDirectory(at: recovery, withIntermediateDirectories: false)
+        let draft = Data("恢复草稿\r\n".utf8)
+        try draft.write(to: recovery.appendingPathComponent("\(workspaceID)-\(firstID).md"))
+        try Data("已回收".utf8).write(to: recovery.appendingPathComponent("\(workspaceID)-\(trashID).md"))
+        try Data("无关".utf8).write(to: recovery.appendingPathComponent("\(UUID().uuidString)-\(firstID).md"))
+        let store = NotesWorkspaceImportStore(base: base) { !$0.isEmpty }
+        let workspace = try await store.inspect(fixture.source)
+        let report = try await store.inspectRecovery(workspace.token, from: recovery)
+        #expect(report.differentDrafts == 1)
+        #expect(report.identicalDrafts == 1)
+        #expect(report.skippedFiles == 1)
+
+        let copied = try await store.apply(workspace.token, destination: .copy)
+        let notes = NotesWorkspaceStore(repository: NotesWorkspaceRepository(root: copied.directory,
+                                                                               recoveryRoot: base.appendingPathComponent("Recovery")))
+        let catalog = try await notes.load(createIfMissing: false)
+        let noteID = try #require(UUID(uuidString: firstID))
+        let reopened = try await notes.open(noteID, in: catalog.id)
+        let comparison = try #require(try await notes.recoveryComparison(for: reopened))
+        #expect(comparison.stored == String(decoding: fixture.body, as: UTF8.self))
+        #expect(comparison.draft == String(decoding: draft, as: UTF8.self))
+        #expect(try Data(contentsOf: comparison.location) == draft)
+    }
+
     private static func fixtureFingerprint(_ bytes: Data) -> String {
         let value = String(decoding: bytes, as: UTF8.self)
         if value.hasPrefix("mac-tools-markdown-v1:") { return String(repeating: "1", count: 64) }
