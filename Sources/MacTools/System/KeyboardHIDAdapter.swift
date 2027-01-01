@@ -59,9 +59,7 @@ struct KeyboardHIDAdapter: LocalKeyboardMappingHardware, Sendable {
 
     @MainActor
     func openPrivacySettings() -> Bool {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
-        else { return false }
-        return NSWorkspace.shared.open(url)
+        PrivacySettingsPane.inputMonitoring.open()
     }
 }
 #endif

@@ -5,8 +5,10 @@ import SwiftUI
 
 /// Handles application commands. The settings window is only created when requested.
 @MainActor
-final class HostActions {
+final class HostActions: NSObject, NSWindowDelegate {
     private var settings: NSWindowController?
+    private var settingsNavigation: SettingsNavigation?
+    private var lastSettingsPage: SettingsPage = .general
     private lazy var migration = MigrationHandler(
         store: IceMigrationStore(settings: SettingsFile.repository(), journalDirectory: SettingsFile.migrationDirectory()),
         shortcuts: menuBarShortcuts,
@@ -222,12 +224,15 @@ final class HostActions {
         }
     }
 
-    func openSettings() {
+    func openSettings(selecting page: SettingsPage? = nil) {
         if settings == nil {
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             let loginItem = LoginItemHandler()
             self.loginItem = loginItem
-            let root = HostSettingsView(version: version, menuBar: menuBar,
+            let navigation = SettingsNavigation(page ?? lastSettingsPage)
+            settingsNavigation = navigation
+            let root = HostSettingsView(version: version, navigation: navigation, menuBar: menuBar,
+                                        showMenuBarInventory: { [weak self] in self?.openMenuBarInventory() },
                                         shortcut: shortcut, launcherShortcut: launcherShortcut, notesShortcut: notesShortcut,
                                         menuBarShortcuts: menuBarShortcuts,
                                         keyboardShortcuts: [keyboardToggleShortcut, keyboardRestoreShortcut],
@@ -242,16 +247,33 @@ final class HostActions {
                                         rolanPreferencesMigration: rolanPreferencesMigration, notesMigration: notesMigration)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "桌面工具箱设置"
-            window.styleMask = [.titled, .closable, .miniaturizable]
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false
-            window.setContentSize(NSSize(width: 496, height: 330))
+            window.delegate = self
+            window.contentMinSize = NSSize(width: 548, height: 380)
+            window.setContentSize(NSSize(width: 760, height: 515))
             window.center()
+            window.setFrameAutosaveName("MacTools Settings")
             settings = NSWindowController(window: window)
+        } else if let page {
+            settingsNavigation?.selection = page
         }
         loginItem?.refresh()
         settings?.showWindow(nil)
         NSApp.activate()
         settings?.window?.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        if window === settings?.window {
+            lastSettingsPage = settingsNavigation?.selection ?? .general
+            settings = nil
+            settingsNavigation = nil
+            loginItem = nil
+        } else if window === inventoryWindow?.window {
+            inventoryWindow = nil
+        }
     }
 
     func quit() {
@@ -280,7 +302,7 @@ final class HostActions {
             }
             guard changed else {
                 controller?.finishDisabling(close: false)
-                if showAfterEnabling != nil { openSettings() }
+                if showAfterEnabling != nil { openSettings(selecting: .notes) }
                 return
             }
             if enabled {
@@ -331,7 +353,7 @@ final class HostActions {
         Task { [weak self] in
             guard let self else { return }
             guard await launcher.changeAvailability(to: enabled) else {
-                if openPanel { openSettings() }
+                if openPanel { openSettings(selecting: .launcher) }
                 return
             }
             if enabled {
@@ -402,6 +424,7 @@ final class HostActions {
             window.title = "菜单栏项目"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false
+            window.delegate = self
             window.minSize = NSSize(width: 460, height: 420)
             window.setContentSize(NSSize(width: 500, height: 470))
             window.center()

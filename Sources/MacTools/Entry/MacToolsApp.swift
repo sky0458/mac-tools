@@ -30,40 +30,25 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
-            let image = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: "桌面工具箱")
-            image?.isTemplate = true
-            button.image = image
+            button.image = StatusItemArtwork.make()
             button.toolTip = "桌面工具箱"
             button.setAccessibilityLabel("桌面工具箱")
         }
         let menu = NSMenu()
-        let launcher = menu.addItem(withTitle: "启动器…", action: #selector(showLauncher), keyEquivalent: "")
-        launcher.target = self
-        launcherMenuItem = launcher
-        let notes = menu.addItem(withTitle: "便签…", action: #selector(showNotes), keyEquivalent: "")
-        notes.target = self
-        notesMenuItem = notes
-        let toggleNotes = menu.addItem(withTitle: "显示或隐藏所有便签", action: #selector(toggleNoteWindows), keyEquivalent: "")
-        toggleNotes.target = self
-        notesVisibilityItem = toggleNotes
+        launcherMenuItem = addCommand("启动器…", symbol: "square.grid.2x2", action: #selector(showLauncher), to: menu)
+        notesMenuItem = addCommand("便签…", symbol: "note.text", action: #selector(showNotes), to: menu)
+        notesVisibilityItem = addCommand("显示或隐藏所有便签", symbol: "rectangle.on.rectangle", action: #selector(toggleNoteWindows), to: menu)
         menu.addItem(.separator())
-        let inventory = menu.addItem(withTitle: "菜单栏项目…", action: #selector(showMenuBarInventory), keyEquivalent: "")
-        inventory.target = self
-        let hidden = menu.addItem(withTitle: "展开或收起隐藏项目", action: #selector(toggleHidden), keyEquivalent: "")
-        hidden.target = self
-        let alwaysHidden = menu.addItem(withTitle: "显示或收起始终隐藏项目", action: #selector(toggleAlwaysHidden), keyEquivalent: "")
-        alwaysHidden.target = self
-        let restore = menu.addItem(withTitle: "恢复菜单栏显示", action: #selector(restoreMenuBar), keyEquivalent: "")
-        restore.target = self
-        let pauseInput = menu.addItem(withTitle: "暂停输入修改", action: #selector(suspendInput), keyEquivalent: "")
-        pauseInput.target = self
-        let restoreKeyboard = menu.addItem(withTitle: "恢复键盘默认", action: #selector(restoreKeyboardDefaults), keyEquivalent: "")
-        restoreKeyboard.target = self
-        let settings = menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",")
-        settings.target = self
+        addCommand("菜单栏项目…", symbol: "menubar.rectangle", action: #selector(showMenuBarInventory), to: menu)
+        addCommand("展开或收起隐藏项目", symbol: "chevron.left.chevron.right", action: #selector(toggleHidden), to: menu)
+        addCommand("显示或收起始终隐藏项目", symbol: "eye", action: #selector(toggleAlwaysHidden), to: menu)
+        addCommand("恢复菜单栏显示", symbol: "arrow.counterclockwise", action: #selector(restoreMenuBar), to: menu)
         menu.addItem(.separator())
-        let quit = menu.addItem(withTitle: "退出桌面工具箱", action: #selector(quitApplication), keyEquivalent: "q")
-        quit.target = self
+        addCommand("暂停输入修改", symbol: "pause.circle", action: #selector(suspendInput), to: menu)
+        addCommand("恢复键盘默认", symbol: "keyboard", action: #selector(restoreKeyboardDefaults), to: menu)
+        menu.addItem(.separator())
+        addCommand("设置…", symbol: "gearshape", action: #selector(showSettings), key: ",", to: menu)
+        addCommand("退出桌面工具箱", symbol: "power", action: #selector(quitApplication), key: "q", to: menu)
         menu.delegate = self
         item.menu = menu
         statusItem = item
@@ -78,6 +63,14 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         workspace.addObserver(
             self, selector: #selector(sessionDeactivated), name: NSWorkspace.sessionDidResignActiveNotification, object: nil
         )
+    }
+
+    @discardableResult
+    private func addCommand(_ title: String, symbol: String, action: Selector, key: String = "", to menu: NSMenu) -> NSMenuItem {
+        let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+        item.target = self
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        return item
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {

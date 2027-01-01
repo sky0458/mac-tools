@@ -5,7 +5,9 @@ import MacToolsCore
 
 struct HostSettingsView: View {
     let version: String?
+    @ObservedObject var navigation: SettingsNavigation
     @ObservedObject var menuBar: MenuBarAccessHandler
+    let showMenuBarInventory: () -> Void
     @ObservedObject var shortcut: SettingsShortcutHandler
     @ObservedObject var launcherShortcut: SettingsShortcutHandler
     @ObservedObject var notesShortcut: SettingsShortcutHandler
@@ -29,32 +31,31 @@ struct HostSettingsView: View {
     @ObservedObject var rolanPreferencesMigration: RolanPreferencesMigrationHandler
     @ObservedObject var notesMigration: NotesWorkspaceImportHandler
 
+    private let modulePages: [SettingsPage] = [.menuBar, .scroll, .keyboard, .launcher, .notes]
+
     var body: some View {
-        TabView {
-            general
-                .tabItem { Label("通用", systemImage: "gearshape") }
-            menuBarSettings
-                .disabled(migration.working)
-                .tabItem { Label("菜单栏", systemImage: "menubar.rectangle") }
-            shortcutSettings
-                .disabled(migration.working || keySwitchMigration.working || rolanPreferencesMigration.working)
-                .tabItem { Label("快捷键", systemImage: "keyboard") }
-            VerticalScrollSettingsView(scroll: scroll)
-                .disabled(scrollMigration.working)
-                .tabItem { Label("滚动", systemImage: "computermouse") }
-            LocalKeyboardSettingsView(keyboard: keyboard, remote: remoteKeyboard, commands: keyboardCommands)
-                .disabled(keySwitchMigration.working)
-                .tabItem { Label("键盘", systemImage: "keyboard.badge.ellipsis") }
-            LauncherSettingsView(launcher: launcher, changeAvailability: changeLauncherAvailability,
-                                 shortcutRecorder: itemShortcutRecorder)
-                .tabItem { Label("启动器", systemImage: "square.grid.2x2") }
-            notesSettings
-                .tabItem { Label("便签", systemImage: "note.text") }
-            MigrationSettingsView(migration: migration, scroll: scrollMigration, keySwitch: keySwitchMigration,
-                                  rolan: rolanMigration, notes: notesMigration)
-                .tabItem { Label("数据与迁移", systemImage: "arrow.left.arrow.right") }
+        NavigationSplitView {
+            List(selection: $navigation.selection) {
+                navigationRow(.general)
+                Section("模块") { ForEach(modulePages) { navigationRow($0) } }
+                Section("应用") {
+                    ForEach([SettingsPage.shortcuts, .permissions, .migration, .about]) { navigationRow($0) }
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 154, ideal: 188, max: 230)
+            .accessibilityLabel("设置导航")
+        } detail: {
+            let page = navigation.selection ?? .general
+            VStack(spacing: 0) {
+                pageHeader(page)
+                Divider()
+                detail(for: page)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            .background(Color(nsColor: .windowBackgroundColor))
         }
-        .frame(width: 496, height: 330)
+        .navigationSplitViewStyle(.balanced)
         .onAppear { menuBar.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             menuBar.refresh()
@@ -62,31 +63,77 @@ struct HostSettingsView: View {
         }
     }
 
-    private var general: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            HStack(spacing: 16) {
-                Image(systemName: "square.grid.2x2")
-                    .font(.system(size: 25, weight: .medium))
-                    .foregroundStyle(.primary)
-                    .frame(width: 58, height: 58)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
-                    .accessibilityHidden(true)
-                Text("桌面工具箱")
-                    .font(.title2.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-            }
+    private func navigationRow(_ page: SettingsPage) -> some View {
+        Label(page.title, systemImage: page.symbol)
+            .padding(.vertical, 2)
+            .tag(page)
+    }
 
-            VStack(spacing: 10) {
-                LabeledContent("入口") { Text("菜单栏").foregroundStyle(.secondary) }
-                if let version {
-                    Divider()
-                    LabeledContent("版本") { Text(version).monospacedDigit().foregroundStyle(.secondary) }
+    private func pageHeader(_ page: SettingsPage) -> some View {
+        HStack(spacing: 13) {
+            Image(systemName: page.symbol)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 38, height: 38)
+                .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
+            Text(page.title)
+                .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 15)
+    }
+
+    @ViewBuilder
+    private func detail(for page: SettingsPage) -> some View {
+        switch page {
+        case .general: general
+        case .menuBar: menuBarSettings.disabled(migration.working)
+        case .scroll: VerticalScrollSettingsView(scroll: scroll).disabled(scrollMigration.working)
+        case .keyboard:
+            LocalKeyboardSettingsView(keyboard: keyboard, remote: remoteKeyboard, commands: keyboardCommands)
+                .disabled(keySwitchMigration.working)
+        case .launcher:
+            LauncherSettingsView(launcher: launcher, changeAvailability: changeLauncherAvailability,
+                                 shortcutRecorder: itemShortcutRecorder)
+        case .notes: notesSettings
+        case .shortcuts:
+            shortcutSettings.disabled(migration.working || keySwitchMigration.working || rolanPreferencesMigration.working)
+        case .permissions: PermissionOverviewView()
+        case .migration:
+            MigrationSettingsView(migration: migration, scroll: scrollMigration, keySwitch: keySwitchMigration,
+                                  rolan: rolanMigration, notes: notesMigration)
+        case .about: about
+        }
+    }
+
+    private var general: some View {
+        Form {
+            Section("模块状态") {
+                ForEach(modulePages) { page in
+                    Button { navigation.selection = page } label: {
+                        HStack(spacing: 9) {
+                            Label(page.title, systemImage: page.symbol)
+                            Spacer(minLength: 4)
+                            let status = moduleStatus(for: page)
+                            Label(status.title, systemImage: status.symbol)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.vertical, 2)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(moduleStatus(for: page).title)
                 }
             }
-            .padding(16)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-
-            VStack(alignment: .leading, spacing: 6) {
+            Section("登录") {
                 Toggle("登录时启动", isOn: Binding(
                     get: { loginItem.isRegistered },
                     set: { loginItem.setRegistered($0) }
@@ -100,9 +147,51 @@ struct HostSettingsView: View {
                     Text(problem).font(.callout).foregroundStyle(.secondary)
                 }
             }
-            Spacer(minLength: 0)
         }
-        .padding(26)
+        .formStyle(.grouped)
+    }
+
+    private func moduleStatus(for page: SettingsPage) -> ModuleStatus {
+        switch page {
+        case .menuBar: menuBar.status
+        case .scroll: scroll.status
+        case .keyboard: keyboardStatus
+        case .launcher:
+            ModuleStatus(enabled: launcher.enabled, authorized: true,
+                         runtime: launcher.availabilityProblem == nil ? .idle : .needsAttention)
+        case .notes:
+            ModuleStatus(enabled: notes.enabled, authorized: true,
+                         runtime: notes.availabilityProblem == nil ? .idle : .needsAttention)
+        default: .ready
+        }
+    }
+
+    private var keyboardStatus: ModuleStatus {
+        switch keyboard.mappingState {
+        case .active: return .running
+        case .needsRecovery: return .needsAttention
+        case .applying, .restoring: return .ready
+        case .ready: break
+        }
+        switch remoteKeyboard.state {
+        case .running: return .running
+        case .needsAttention: return .needsAttention
+        case .starting: return .ready
+        case .off: return .off
+        }
+    }
+
+    private var about: some View {
+        Form {
+            Section {
+                LabeledContent("桌面工具箱", value: version ?? "开发构建")
+                LabeledContent("许可证", value: "GNU GPL v3")
+                if let project = URL(string: "https://github.com/sky0458/mac-tools") {
+                    Link("查看项目与源码", destination: project)
+                }
+            }
+        }
+        .formStyle(.grouped)
     }
 
     private var shortcutSettings: some View {
@@ -144,7 +233,7 @@ struct HostSettingsView: View {
                     set: { menuBar.setEnabled($0) }
                 ))
                 LabeledContent("辅助功能权限", value: menuBar.authorized ? "已授权" : "未授权")
-                LabeledContent("运行状态", value: statusText)
+                LabeledContent("运行状态", value: menuBar.status.title)
                 Toggle("自动收起", isOn: Binding(
                     get: { menuBar.settings.menuBarAutoCollapse != false },
                     set: { menuBar.setAutoCollapse($0) }
@@ -157,6 +246,7 @@ struct HostSettingsView: View {
                 }
                 .disabled(menuBar.settings.menuBarAutoCollapse == false)
                 Button("打开系统权限设置…") { menuBar.openPrivacySettings() }
+                Button("打开菜单栏项目…", action: showMenuBarInventory)
                 if let problem = menuBar.problem {
                     Text(problem).font(.callout).foregroundStyle(.secondary)
                 }
@@ -165,14 +255,28 @@ struct HostSettingsView: View {
         .formStyle(.grouped)
     }
 
-    private var statusText: String {
-        switch menuBar.status {
+}
+
+private extension ModuleStatus {
+    var title: String {
+        switch self {
         case .off: "关闭"
         case .waitingForPermission: "等待授权"
-        case .ready: "就绪，规则尚未运行"
+        case .ready: "就绪"
         case .running: "运行中"
         case .paused: "已暂停"
         case .needsAttention: "需处理"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .off: "circle"
+        case .waitingForPermission: "lock.circle"
+        case .ready: "checkmark.circle"
+        case .running: "checkmark.circle.fill"
+        case .paused: "pause.circle"
+        case .needsAttention: "exclamationmark.circle"
         }
     }
 }
