@@ -56,7 +56,8 @@ final class HostActions {
     private var notesPanel: NSPanel?
     private lazy var notes = NotesHandler(workspaces: NotesWorkspaces(base: SettingsFile.notesDirectory()))
     private lazy var launcher = LauncherHandler(
-        store: LauncherLibraryStore(repository: SettingsFile.launcherRepository()), shortcuts: globalShortcuts
+        store: LauncherLibraryStore(repository: SettingsFile.launcherRepository()),
+        preferences: ModulePreferences(repository: SettingsFile.repository()), shortcuts: globalShortcuts
     )
     private let shelving = MenuBarShelvingHandler()
     private let sections = MenuBarSectionsHandler()
@@ -85,7 +86,8 @@ final class HostActions {
         shelving.onShelvingChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         sections.onStateChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         shortcut.start { [weak self] in self?.openSettings() }
-        launcherShortcut.start { [weak self] in self?.openLauncher(toggle: true) }
+        launcher.loadAvailability()
+        if launcher.enabled { startLauncher() } else { launcherShortcut.loadSavedWhileStopped() }
         notesShortcut.start { [weak self] in self?.openNotes(toggle: true) }
         for binding in menuBarShortcuts {
             let action = binding.action
@@ -104,14 +106,11 @@ final class HostActions {
         remoteKeyboard.stop()
         scroll.pause()
         shortcut.stop()
-        launcherShortcut.stop()
+        stopLauncher()
         notesShortcut.stop()
         for binding in menuBarShortcuts { binding.stop() }
         keyboardToggleShortcut.stop()
         keyboardRestoreShortcut.stop()
-        launcherShortcutWork?.cancel()
-        launcher.stopShortcuts()
-        launcherPanel?.orderOut(nil)
         restoreMenuBar()
     }
 
@@ -169,7 +168,7 @@ final class HostActions {
     func prepareToQuit(_ reply: @escaping @MainActor (Bool) -> Void) -> Bool {
         keyboardCommands.cancelTransition()
         remoteKeyboard.stop()
-        let usage = launcher.finishUsageForQuit()
+        let usage = launcher.finishWrites()
         let noteSaves = (notesPanel?.contentViewController as? NotesWorkspaceController)?.finishEditorsForQuit()
         let recovery = keyboard.hasMappingWork ? keyboard.beginRecovery() : nil
         guard usage != nil || noteSaves != nil || recovery != nil else { return false }
@@ -229,6 +228,7 @@ final class HostActions {
                                         menuBarShortcuts: menuBarShortcuts,
                                         keyboardShortcuts: [keyboardToggleShortcut, keyboardRestoreShortcut],
                                         loginItem: loginItem, scroll: scroll, launcher: launcher,
+                                        changeLauncherAvailability: { [weak self] in self?.changeLauncherAvailability($0) },
                                         itemShortcutRecorder: ShortcutRecorder(shortcuts: globalShortcuts),
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard, keyboardCommands: keyboardCommands,
                                         migration: migration, scrollMigration: scrollMigration,
@@ -270,7 +270,47 @@ final class HostActions {
         }
     }
 
-    func openLauncher(toggle: Bool = false) {
+    var launcherEnabled: Bool { launcher.enabled }
+
+    func showLauncher() {
+        if launcher.enabled { openLauncher() }
+        else { changeLauncherAvailability(true, openPanel: true) }
+    }
+
+    private func changeLauncherAvailability(_ enabled: Bool, openPanel: Bool = false) {
+        Task { [weak self] in
+            guard let self else { return }
+            guard await launcher.changeAvailability(to: enabled) else {
+                if openPanel { openSettings() }
+                return
+            }
+            if enabled {
+                startLauncher()
+                if openPanel { openLauncher() }
+            } else {
+                stopLauncher()
+            }
+        }
+    }
+
+    private func startLauncher() {
+        launcherShortcut.start { [weak self] in self?.openLauncher(toggle: true) }
+        launcher.startShortcuts { [weak self] item in self?.openLauncherShortcut(item) }
+    }
+
+    private func stopLauncher() {
+        launcherShortcut.stop()
+        launcherShortcutWork?.cancel()
+        launcherShortcutWork = nil
+        launcherPanel?.orderOut(nil)
+        launcherPanel?.close()
+        launcherPanel = nil
+        launcher.stopShortcuts()
+        launcher.releasePresentation()
+    }
+
+    private func openLauncher(toggle: Bool = false) {
+        guard launcher.enabled, !launcher.changingAvailability else { return }
         if toggle, let launcherPanel, launcherPanel.isKeyWindow && launcherPanel.isVisible {
             launcherPanel.orderOut(nil)
             return
@@ -285,7 +325,7 @@ final class HostActions {
     }
 
     private func openLauncherShortcut(_ item: LauncherItem) {
-        guard launcherShortcutWork == nil else { return }
+        guard launcher.enabled, !launcher.changingAvailability, launcherShortcutWork == nil else { return }
         if let launcherPanel, launcherPanel.isVisible,
            let controller = launcherPanel.contentViewController as? LauncherPanelController {
             controller.open(item)
@@ -298,9 +338,8 @@ final class HostActions {
         }
         launcherShortcutWork = Task { [weak self, launcher] in
             let result = await launcher.open(item)
-            guard let self else { return }
+            guard let self, !Task.isCancelled else { return }
             self.launcherShortcutWork = nil
-            guard !Task.isCancelled else { return }
             if case .opened = result { return }
             self.openLauncher()
             (self.launcherPanel?.contentViewController as? LauncherPanelController)?.show(result, for: item)

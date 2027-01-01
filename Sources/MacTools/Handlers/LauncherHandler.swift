@@ -30,10 +30,14 @@ final class LauncherHandler: ObservableObject {
     @Published private(set) var unavailableItems: Set<String> = []
     @Published private(set) var activeShortcuts: [String: Shortcut] = [:]
     @Published private(set) var shortcutProblems: [String: String] = [:]
+    @Published private(set) var enabled = true
+    @Published private(set) var changingAvailability = false
+    @Published private(set) var availabilityProblem: String?
     var onCatalogChange: (() -> Void)?
     var onSearchIndexChange: (() -> Void)?
 
     private let store: LauncherLibraryStore
+    private let preferences: ModulePreferences
     private let shortcuts: GlobalShortcutAdapter
     private let system = LauncherTargetSystem()
     private var shortcutAction: ((LauncherItem) -> Void)?
@@ -49,17 +53,56 @@ final class LauncherHandler: ObservableObject {
     private var directoryItems: [LauncherItem] = []
     private var pendingOpens: [String: Int] = [:]
     private var usageTimer: Task<Void, Never>?
-    private var usageWrite: Task<Void, Never>?
+    private var catalogWork: Task<Void, Never>?
+    private var openingDestinations = 0
 
     var indexing: Bool { searchWork != nil }
     var searchGroups: [LauncherGroup] { searchLibrary?.groups ?? library?.groups ?? [] }
 
-    init(store: LauncherLibraryStore, shortcuts: GlobalShortcutAdapter) {
+    init(store: LauncherLibraryStore, preferences: ModulePreferences, shortcuts: GlobalShortcutAdapter) {
         self.store = store
+        self.preferences = preferences
         self.shortcuts = shortcuts
     }
 
+    func loadAvailability() {
+        do {
+            enabled = try preferences.launcherEnabled()
+        } catch {
+            enabled = false
+            availabilityProblem = "无法读取启动器设置。"
+        }
+    }
+
+    func changeAvailability(to enabled: Bool) async -> Bool {
+        guard !changingAvailability else { return false }
+        guard enabled != self.enabled else { return true }
+        availabilityProblem = nil
+        guard openingDestinations == 0 else {
+            availabilityProblem = "正在打开项目，请稍后再关闭启动器。"
+            return false
+        }
+        changingAvailability = true
+        defer { changingAvailability = false }
+        if !enabled {
+            await finishWrites()?.value
+            guard pendingOpens.isEmpty else {
+                availabilityProblem = "无法保存启动记录，请重试。"
+                return false
+            }
+        }
+        do {
+            try preferences.setLauncherEnabled(enabled)
+            self.enabled = enabled
+            return true
+        } catch {
+            availabilityProblem = "无法保存启动器开关。"
+            return false
+        }
+    }
+
     func startShortcuts(perform: @escaping (LauncherItem) -> Void) {
+        guard enabled, shortcutAction == nil else { return }
         shortcutAction = perform
         shortcutStartup = Task { [weak self, store] in
             let saved = try? await store.libraryForStartupShortcuts()
@@ -85,8 +128,19 @@ final class LauncherHandler: ObservableObject {
         shortcutProblems.removeAll()
     }
 
+    func releasePresentation() {
+        setSearchVisible(false)
+        onCatalogChange = nil
+        onSearchIndexChange = nil
+        unavailableItems.removeAll()
+        library = nil
+        problem = nil
+        notice = nil
+    }
+
     func setShortcut(_ shortcut: Shortcut?, for item: LauncherItem) {
-        guard !working, shortcutAction != nil, let current = library?.item(id: item.id) else { return }
+        guard !working, !changingAvailability, shortcutAction != nil,
+              let current = library?.item(id: item.id) else { return }
         shortcutProblems[item.id] = nil
         let candidate: GlobalShortcutAdapter.Registration?
         do {
@@ -130,7 +184,7 @@ final class LauncherHandler: ObservableObject {
     }
 
     func loadIfNeeded() {
-        if library == nil { reload() }
+        if enabled, library == nil { reload() }
     }
 
     func reload() {
@@ -264,7 +318,7 @@ final class LauncherHandler: ObservableObject {
     }
 
     func setSearchVisible(_ visible: Bool) {
-        guard searchVisible != visible else { return }
+        guard searchVisible != visible, !visible || enabled && !changingAvailability else { return }
         searchVisible = visible
         if visible {
             configureApplicationDirectory()
@@ -360,6 +414,7 @@ final class LauncherHandler: ObservableObject {
     }
 
     func open(_ item: LauncherItem, systemConfirmed: Bool = false) async -> OpenResult {
+        guard enabled, !changingAvailability else { return .unavailable }
         if item.target.requiresLocation { return .unavailable }
         if case .script(let script) = item.target, script.reviewedDigest == nil { return .scriptNeedsReview }
         if case .system(let action, let reviewed) = item.target {
@@ -370,9 +425,11 @@ final class LauncherHandler: ObservableObject {
         let resolved = await Task.detached(priority: .userInitiated) { system.resolve(item.target) }.value
         let saved = library?.item(id: item.id)
         let current = saved ?? searchLibrary?.item(id: item.id)
-        guard !Task.isCancelled, current?.target == item.target else {
+        guard enabled, !changingAvailability, !Task.isCancelled, current?.target == item.target else {
             return .unavailable
         }
+        openingDestinations += 1
+        defer { openingDestinations -= 1 }
         if let resolved, await system.open(resolved.destination) {
             unavailableItems.remove(item.id)
             if saved != nil {
@@ -392,10 +449,10 @@ final class LauncherHandler: ObservableObject {
         return item.target.kind == .script && resolved == nil ? .scriptNeedsReview : .unavailable
     }
 
-    func finishUsageForQuit() -> Task<Void, Never>? {
+    func finishWrites() -> Task<Void, Never>? {
         usageTimer?.cancel()
         usageTimer = nil
-        guard let active = usageWrite else { return writePendingUsage() }
+        guard let active = catalogWork else { return writePendingUsage() }
         return Task { [weak self] in
             await active.value
             guard let self else { return }
@@ -406,7 +463,7 @@ final class LauncherHandler: ObservableObject {
     }
 
     private func scheduleUsageWrite() {
-        guard usageTimer == nil, !pendingOpens.isEmpty, !working else { return }
+        guard !changingAvailability, usageTimer == nil, !pendingOpens.isEmpty, !working else { return }
         usageTimer = Task { [weak self] in
             do {
                 try await Task.sleep(for: .milliseconds(450))
@@ -424,16 +481,14 @@ final class LauncherHandler: ObservableObject {
         guard !working, !pendingOpens.isEmpty else { return nil }
         let counts = pendingOpens
         pendingOpens.removeAll(keepingCapacity: true)
-        usageWrite = run(usageOnly: true, finish: { [weak self] saved in
+        return run(usageOnly: true, finish: { [weak self] saved in
             guard let self else { return }
-            self.usageWrite = nil
             if !saved {
                 self.pendingOpens.merge(counts) { current, failed in min(current, Int.max - failed) + failed }
             }
         }) { store in
             Update(library: try await store.edit(.recordOpens(counts)))
         }
-        return usageWrite
     }
 
     private func synchronizeShortcuts(in library: LauncherLibrary) {
@@ -495,18 +550,20 @@ final class LauncherHandler: ObservableObject {
         finish: ((Bool) -> Void)? = nil,
         _ operation: @escaping @Sendable (LauncherLibraryStore) async throws -> Update
     ) -> Task<Void, Never>? {
-        guard !working else { return nil }
+        guard !working, usageOnly || !changingAvailability else { return nil }
         working = true
         if !usageOnly {
             problem = nil
             notice = nil
             onCatalogChange?()
         }
-        return Task { [weak self, store] in
+        let work = Task { [weak self, store] in
             var saved = false
             do {
                 let updated = try await operation(store)
-                self?.setLibrary(updated.library, refreshIndex: !usageOnly || updated.library.sort == .usage)
+                if let self, self.enabled {
+                    self.setLibrary(updated.library, refreshIndex: !usageOnly || updated.library.sort == .usage)
+                }
                 if !usageOnly { self?.notice = updated.notice }
                 if updated.restoredSnapshot {
                     self?.unavailableItems.removeAll()
@@ -529,9 +586,12 @@ final class LauncherHandler: ObservableObject {
             }
             if !saved { finish?(false) }
             self?.working = false
+            self?.catalogWork = nil
             if !usageOnly || self?.library?.sort == .usage { self?.onCatalogChange?() }
             if saved { self?.scheduleUsageWrite() }
         }
+        catalogWork = work
+        return work
     }
 
     private func editMessage(_ error: any Error) -> String {

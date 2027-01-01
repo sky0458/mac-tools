@@ -8,6 +8,7 @@ final class SettingsShortcutHandler: ObservableObject {
     struct Prepared {
         let shortcut: Shortcut?
         fileprivate let registration: GlobalShortcutAdapter.Registration?
+        fileprivate let generation: Int
     }
 
     @Published private(set) var active: Shortcut?
@@ -19,6 +20,8 @@ final class SettingsShortcutHandler: ObservableObject {
     private let adapter: GlobalShortcutAdapter
     let action: ShortcutAction
     private let recorder: ShortcutRecorder
+    private var started = false
+    private var generation = 0
 
     init(action: ShortcutAction, preferences: ShortcutPreferences, adapter: GlobalShortcutAdapter) {
         self.action = action
@@ -41,17 +44,24 @@ final class SettingsShortcutHandler: ObservableObject {
     }
 
     func start(perform: @escaping () -> Void) {
+        guard !started else { return }
         do {
             try adapter.start(.preference(action), title: title, perform: perform)
-            if let saved = try preferences.chosen(for: action) {
-                self.saved = saved
-                guard action.supports(saved) else {
-                    message = "保存的快捷键不受支持，可重新录制。"
-                    return
-                }
-                adapter.activate(try adapter.register(saved), for: .preference(action))
-                active = saved
-            }
+            started = true
+            generation &+= 1
+            saved = try preferences.chosen(for: action)
+            activate(try prepare(saved))
+        } catch {
+            if !started { adapter.stop(.preference(action)) }
+            report(error)
+        }
+    }
+
+    func loadSavedWhileStopped() {
+        guard !started else { return }
+        do {
+            saved = try preferences.chosen(for: action)
+            message = nil
         } catch {
             report(error)
         }
@@ -94,27 +104,45 @@ final class SettingsShortcutHandler: ObservableObject {
     func clear() {
         do {
             try preferences.set(nil, for: action)
-            activate(Prepared(shortcut: nil, registration: nil))
+            activate(try prepare(nil))
         } catch {
             report(error)
         }
     }
 
     func prepare(_ shortcut: Shortcut?) throws -> Prepared {
-        guard let shortcut else { return Prepared(shortcut: nil, registration: nil) }
+        guard let shortcut else { return Prepared(shortcut: nil, registration: nil, generation: generation) }
         guard action.supports(shortcut) else { throw ShortcutPreferences.Failure.invalidShortcut }
-        let registration: GlobalShortcutAdapter.Registration? = active?.usesSameKeys(as: shortcut) == true
-            ? nil : try adapter.register(shortcut)
-        return Prepared(shortcut: shortcut, registration: registration)
+        let registration: GlobalShortcutAdapter.Registration? = if started && active?.usesSameKeys(as: shortcut) != true {
+            try adapter.register(shortcut)
+        } else {
+            nil
+        }
+        return Prepared(shortcut: shortcut, registration: registration, generation: generation)
     }
 
     func activate(_ prepared: Prepared) {
+        guard prepared.generation == generation else {
+            // A migration can finish after the module changes whether it owns a system registration.
+            discard(prepared)
+            if started {
+                do {
+                    saved = try preferences.chosen(for: action)
+                    activate(try prepare(saved))
+                } catch {
+                    report(error)
+                }
+            } else {
+                loadSavedWhileStopped()
+            }
+            return
+        }
         if let registration = prepared.registration {
             adapter.activate(registration, for: .preference(action))
         } else if prepared.shortcut == nil {
             adapter.clear(.preference(action))
         }
-        active = prepared.shortcut
+        active = started ? prepared.shortcut : nil
         saved = prepared.shortcut
         proposed = nil
         message = nil
@@ -127,6 +155,11 @@ final class SettingsShortcutHandler: ObservableObject {
     func stop() {
         cancelRecording()
         adapter.stop(.preference(action))
+        started = false
+        generation &+= 1
+        active = nil
+        proposed = nil
+        message = nil
     }
 
     private func record(_ candidate: Shortcut?) {
@@ -144,7 +177,9 @@ final class SettingsShortcutHandler: ObservableObject {
     }
 
     private func report(_ error: Error) {
-        if let conflict = error as? GlobalShortcutAdapter.Conflict {
+        if let failure = error as? ShortcutPreferences.Failure, case .invalidShortcut = failure {
+            message = "保存的快捷键不受支持，可重新录制。"
+        } else if let conflict = error as? GlobalShortcutAdapter.Conflict {
             message = "此快捷键已用于「\(conflict.title)」。"
         } else if let registration = error as? GlobalShortcutAdapter.RegistrationError {
             let reason = registration.status == -9878 ? "快捷键已被占用" : "系统拒绝注册快捷键"

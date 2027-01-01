@@ -23,6 +23,7 @@ enum MacToolsApp {
 private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let actions = HostActions()
     private var statusItem: NSStatusItem?
+    private weak var launcherMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -36,6 +37,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         let menu = NSMenu()
         let launcher = menu.addItem(withTitle: "启动器…", action: #selector(showLauncher), keyEquivalent: "")
         launcher.target = self
+        launcherMenuItem = launcher
         let notes = menu.addItem(withTitle: "便签…", action: #selector(showNotes), keyEquivalent: "")
         notes.target = self
         let toggleNotes = menu.addItem(withTitle: "显示或隐藏所有便签", action: #selector(toggleNoteWindows), keyEquivalent: "")
@@ -78,7 +80,10 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         actions.onActivate()
     }
 
-    func menuWillOpen(_ menu: NSMenu) { actions.setStatusMenuOpen(true) }
+    func menuWillOpen(_ menu: NSMenu) {
+        launcherMenuItem?.title = actions.launcherEnabled ? "启动器…" : "启用并打开启动器…"
+        actions.setStatusMenuOpen(true)
+    }
     func menuDidClose(_ menu: NSMenu) { actions.setStatusMenuOpen(false) }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -102,7 +107,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     }
 
     @objc private func showSettings() { actions.openSettings() }
-    @objc private func showLauncher() { actions.openLauncher() }
+    @objc private func showLauncher() { actions.showLauncher() }
     @objc private func showNotes() { actions.openNotes() }
     @objc private func toggleNoteWindows() { actions.openNotes(toggle: true) }
     @objc private func showMenuBarInventory() { actions.openMenuBarInventory() }

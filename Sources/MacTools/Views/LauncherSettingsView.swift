@@ -39,6 +39,7 @@ struct LauncherSettingsView: View {
     }
 
     @ObservedObject var launcher: LauncherHandler
+    let changeAvailability: (Bool) -> Void
     let shortcutRecorder: ShortcutRecorder
     @State private var selectedGroup: String?
     @State private var editor: Editor?
@@ -51,6 +52,47 @@ struct LauncherSettingsView: View {
 
     var body: some View {
         Form {
+            Section("启动器") {
+                Toggle("启用启动器", isOn: Binding(get: { launcher.enabled }, set: changeAvailability))
+                    .disabled(launcher.changingAvailability)
+                if launcher.changingAvailability { ProgressView("正在保存…").controlSize(.small) }
+                if let problem = launcher.availabilityProblem { Text(problem).foregroundStyle(.secondary) }
+            }
+            if launcher.enabled { catalog.disabled(launcher.changingAvailability) }
+        }
+        .formStyle(.grouped)
+        .onAppear { loadCatalog() }
+        .onChange(of: launcher.enabled) { _, _ in loadCatalog() }
+        .onChange(of: groups.map(\.id)) { _, _ in reconcileGroup() }
+        .sheet(item: $editor) { selection in
+            if case .shortcut(let item) = selection {
+                LauncherItemShortcutSheet(launcher: launcher, item: item, recorder: shortcutRecorder)
+            } else {
+                nameSheet(selection)
+            }
+        }
+        .sheet(isPresented: $showingSnapshots) {
+            LauncherSnapshotsSheet(launcher: launcher)
+        }
+        .confirmationDialog(
+            "移除「\(removal?.name ?? "")」？",
+            isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let removal {
+                Button("移除", role: .destructive) { launcher.edit(removal.edit) }
+            }
+        }
+    }
+
+    private func loadCatalog() {
+        guard launcher.enabled else { return }
+        launcher.loadIfNeeded()
+        reconcileGroup()
+    }
+
+    private var catalog: some View {
+        Group {
             if launcher.library != nil {
                 groupControls
                     .disabled(launcher.working)
@@ -119,31 +161,6 @@ struct LauncherSettingsView: View {
             }
             Section("备份") {
                 Button("管理启动器快照…") { showingSnapshots = true }
-            }
-        }
-        .formStyle(.grouped)
-        .onAppear {
-            launcher.loadIfNeeded()
-            reconcileGroup()
-        }
-        .onChange(of: groups.map(\.id)) { _, _ in reconcileGroup() }
-        .sheet(item: $editor) { selection in
-            if case .shortcut(let item) = selection {
-                LauncherItemShortcutSheet(launcher: launcher, item: item, recorder: shortcutRecorder)
-            } else {
-                nameSheet(selection)
-            }
-        }
-        .sheet(isPresented: $showingSnapshots) {
-            LauncherSnapshotsSheet(launcher: launcher)
-        }
-        .confirmationDialog(
-            "移除「\(removal?.name ?? "")」？",
-            isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
-            titleVisibility: .visible
-        ) {
-            if let removal {
-                Button("移除", role: .destructive) { launcher.edit(removal.edit) }
             }
         }
     }

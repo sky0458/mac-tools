@@ -14,6 +14,7 @@ struct HostSettingsView: View {
     @ObservedObject var loginItem: LoginItemHandler
     @ObservedObject var scroll: VerticalScrollHandler
     @ObservedObject var launcher: LauncherHandler
+    let changeLauncherAvailability: (Bool) -> Void
     let itemShortcutRecorder: ShortcutRecorder
     @ObservedObject var keyboard: LocalKeyboardHandler
     @ObservedObject var remoteKeyboard: RemoteKeyboardHandler
@@ -41,7 +42,8 @@ struct HostSettingsView: View {
             LocalKeyboardSettingsView(keyboard: keyboard, remote: remoteKeyboard, commands: keyboardCommands)
                 .disabled(keySwitchMigration.working)
                 .tabItem { Label("键盘", systemImage: "keyboard.badge.ellipsis") }
-            LauncherSettingsView(launcher: launcher, shortcutRecorder: itemShortcutRecorder)
+            LauncherSettingsView(launcher: launcher, changeAvailability: changeLauncherAvailability,
+                                 shortcutRecorder: itemShortcutRecorder)
                 .tabItem { Label("启动器", systemImage: "square.grid.2x2") }
             MigrationSettingsView(migration: migration, scroll: scrollMigration, keySwitch: keySwitchMigration,
                                   rolan: rolanMigration, notes: notesMigration)

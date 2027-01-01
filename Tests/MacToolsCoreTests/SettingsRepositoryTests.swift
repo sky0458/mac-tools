@@ -3,6 +3,25 @@ import MacToolsCore
 import Testing
 
 struct SettingsRepositoryTests {
+    @Test func launcherDefaultsToEnabledAndKeepsItsChosenShortcutWhileDisabled() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = SettingsRepository(file: root.appendingPathComponent("settings.json"))
+        let modules = ModulePreferences(repository: repository)
+        let key = Shortcut(keyCode: 44, keyLabel: "/", modifiers: [.control, .option])
+        try repository.save(SavedSettings(menuBarEnabled: true, launcherShortcut: .assigned(key)))
+        #expect(try modules.launcherEnabled())
+
+        try modules.setLauncherEnabled(false)
+        #expect(try !ModulePreferences(repository: repository).launcherEnabled())
+        #expect(try ShortcutPreferences(repository: repository).chosen(for: .launcher) == key)
+        #expect(try repository.read().menuBarEnabled)
+
+        try modules.setLauncherEnabled(true)
+        #expect(try modules.launcherEnabled())
+        #expect(try ShortcutPreferences(repository: repository).chosen(for: .launcher) == key)
+    }
+
     @Test func keyboardShortcutsHaveIndependentDefaultsAndRejectRemappedModifiers() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
