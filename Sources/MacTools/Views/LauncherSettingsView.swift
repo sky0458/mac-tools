@@ -284,7 +284,7 @@ struct LauncherSettingsView: View {
         editor = selection
     }
 
-    private func fieldLabel(_ selection: Editor) -> LocalizedStringKey {
+    private func fieldLabel(_ selection: Editor) -> String {
         if case .website = selection { return localized("网站地址") }
         return localized("名称")
     }
