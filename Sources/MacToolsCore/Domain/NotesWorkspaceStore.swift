@@ -7,6 +7,12 @@ public actor NotesWorkspaceStore {
         public let document: NoteDocument
     }
 
+    public struct RememberedPapers: Sendable {
+        public let documents: [NoteDocument]
+        public let unavailableCount: Int
+        public let deferredCount: Int
+    }
+
     public enum SaveResult: Sendable {
         public enum Issue: Sendable, Equatable {
             case externalChange, unavailable, tooLarge
@@ -116,6 +122,29 @@ public actor NotesWorkspaceStore {
               let contents = try repository.readNote(id) else { throw NotesWorkspace.Failure.unknownNote }
         let recovery = try? repository.latestDraft(workspace: workspaceID, note: id)
         return try NoteDocument(workspaceID: workspaceID, id: id, metadata: metadata, contents: contents, recovery: recovery)
+    }
+
+    /// Loads the saved open set in one lookup and respects the current session's remaining window capacity.
+    public func rememberedPapers(in workspaceID: UUID, excluding opened: Set<UUID>, limit: Int) throws -> RememberedPapers {
+        guard let repository else { throw NotesWorkspaceRepository.Failure.unavailable }
+        guard let loaded = try repository.readIndex(), loaded.workspace.id == workspaceID else {
+            throw NotesWorkspace.Failure.workspaceChanged
+        }
+        try loaded.workspace.validate()
+        let candidates = loaded.workspace.entries.filter { $0.metadata.open && !$0.metadata.trashed && !opened.contains($0.id) }
+        let selected = candidates.prefix(min(NotesWorkspace.maximumVisible, max(0, limit)))
+        let recovery = (try? repository.latestDrafts(workspace: workspaceID, notes: Set(selected.map(\.id)))) ?? [:]
+        var documents: [NoteDocument] = []
+        for entry in selected {
+            try Task.checkCancellation()
+            if let bytes = try? repository.readNote(entry.id),
+               let document = try? NoteDocument(workspaceID: workspaceID, id: entry.id, metadata: entry.metadata,
+                                                contents: bytes, recovery: recovery[entry.id]) {
+                documents.append(document)
+            }
+        }
+        return RememberedPapers(documents: documents, unavailableCount: selected.count - documents.count,
+                                deferredCount: candidates.count - selected.count)
     }
 
     /// Reads the current disk body and its matching recovery draft side by side.

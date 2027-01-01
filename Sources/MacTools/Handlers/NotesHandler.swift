@@ -128,6 +128,13 @@ final class NotesHandler {
         return NoteEditorHandler(document: try await store.open(id, in: workspace.id), store: store)
     }
 
+    func openRemembered(excluding opened: Set<UUID>, limit: Int) async throws -> (editors: [NoteEditorHandler], unavailable: Int, deferred: Int) {
+        guard let workspace, let store else { throw NotesWorkspace.Failure.invalidWorkspace }
+        let result = try await store.rememberedPapers(in: workspace.id, excluding: opened, limit: limit)
+        let editors = result.documents.map { NoteEditorHandler(document: $0, store: store) }
+        return (editors, result.unavailableCount, result.deferredCount)
+    }
+
     func edit(_ edit: NotesWorkspace.Edit) async throws -> NotesWorkspace {
         guard let workspace, let store else { throw NotesWorkspace.Failure.invalidWorkspace }
         let updated = try await store.edit(edit, in: workspace)

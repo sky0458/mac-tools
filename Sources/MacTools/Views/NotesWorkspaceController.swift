@@ -283,6 +283,33 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         }
     }
 
+    @objc private func showRememberedPapers() {
+        let opened = Set(session.openNotes)
+        let capacity = NotesWorkspace.maximumVisible - opened.count
+        guard capacity > 0 else {
+            status.stringValue = "最多同时打开 12 张便签。"
+            return
+        }
+        guard start("正在打开保存的便签…") else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.finish() }
+            do {
+                let result = try await self.notes.openRemembered(excluding: opened, limit: capacity)
+                for editor in result.editors { self.showEditor(editor) }
+                if result.unavailable > 0 {
+                    self.status.stringValue = "已打开 \(result.editors.count) 张，\(result.unavailable) 张无法读取。"
+                } else if result.deferred > 0 {
+                    self.status.stringValue = "已打开 \(result.editors.count) 张，其余可在有空位时打开。"
+                } else {
+                    self.status.stringValue = "已打开 \(result.editors.count) 张便签。"
+                }
+            } catch {
+                self.status.stringValue = self.notes.message(for: error)
+            }
+        }
+    }
+
     private func showEditor(_ editor: NoteEditorHandler) {
         let id = editor.document.id
         guard session.open(id) else { return }
@@ -393,6 +420,10 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             menu.addItem(command("打开默认工作区", #selector(openBuiltInWorkspace)))
         }
         if let workspace = notes.workspace {
+            let opened = Set(session.openNotes)
+            if workspace.entries.contains(where: { $0.metadata.open && !opened.contains($0.id) }) {
+                menu.addItem(command("打开已保存的便签窗口", #selector(showRememberedPapers)))
+            }
             menu.addItem(.separator())
             addManagementItems(to: menu, workspace: workspace)
         }

@@ -192,6 +192,27 @@ struct NotesWorkspaceImportTests {
         #expect(try Data(contentsOf: comparison.location) == draft)
     }
 
+    @Test func rememberedPapersLoadOnlyOnRequestAndRespectCurrentWindowCapacity() async throws {
+        let fixture = try makeSource()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let base = fixture.root.appendingPathComponent("MacTools Notes")
+        let migration = NotesWorkspaceImportStore(base: base) { !$0.isEmpty }
+        let preview = try await migration.inspect(fixture.source)
+        let saved = try await migration.apply(preview.token, destination: .importWorkspace)
+        let store = NotesWorkspaceStore(repository: NotesWorkspaceRepository(root: saved.directory, recoveryRoot: base))
+        let workspace = try await store.load(createIfMissing: false)
+        let openID = try #require(UUID(uuidString: firstID))
+        let limited = try await store.rememberedPapers(in: workspace.id, excluding: [], limit: 0)
+        #expect(limited.documents.isEmpty)
+        #expect(limited.deferredCount == 1)
+        let opened = try await store.rememberedPapers(in: workspace.id, excluding: [], limit: 12)
+        #expect(opened.documents.map(\.id) == [openID])
+        #expect(opened.documents.first?.contents == fixture.body)
+        let repeated = try await store.rememberedPapers(in: workspace.id, excluding: [openID], limit: 11)
+        #expect(repeated.documents.isEmpty)
+        #expect(repeated.deferredCount == 0)
+    }
+
     private static func fixtureFingerprint(_ bytes: Data) -> String {
         let value = String(decoding: bytes, as: UTF8.self)
         if value.hasPrefix("mac-tools-markdown-v1:") { return String(repeating: "1", count: 64) }

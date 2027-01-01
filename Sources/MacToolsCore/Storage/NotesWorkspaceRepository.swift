@@ -122,33 +122,45 @@ public struct NotesWorkspaceRepository: Sendable {
     }
 
     func latestDraft(workspace: UUID, note: UUID) throws -> URL? {
-        let local: URL?
+        try latestDrafts(workspace: workspace, notes: [note])[note]
+    }
+
+    func latestDrafts(workspace: UUID, notes: Set<UUID>) throws -> [UUID: URL] {
+        guard !notes.isEmpty else { return [:] }
+        let local: [UUID: URL]
         do {
             try verifyDirectory(recoveryRoot)
-            local = try latestLocalDraft(workspace: workspace, note: note)
+            local = try latestLocalDrafts(workspace: workspace, notes: notes)
         } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
-            local = nil
+            local = [:]
         }
-        if let local { return local }
-        try verifyDirectory(history)
-        let imported = history.appendingPathComponent("\(NotesWorkspace.key(note)).imported.md")
-        return try readDraft(at: imported) == nil ? nil : imported
+        let unresolved = notes.subtracting(local.keys)
+        guard !unresolved.isEmpty, (try? verifyDirectory(history)) != nil else { return local }
+        var result = local
+        for note in unresolved {
+            let imported = history.appendingPathComponent("\(NotesWorkspace.key(note)).imported.md")
+            if (try? readDraft(at: imported)) != nil { result[note] = imported }
+        }
+        return result
     }
 
     func readDraft(at location: URL) throws -> Data? {
         try BoundedFileReader.read(location, limit: NotesWorkspace.maximumTextBytes)
     }
 
-    private func latestLocalDraft(workspace: UUID, note: UUID) throws -> URL? {
+    private func latestLocalDrafts(workspace: UUID, notes: Set<UUID>) throws -> [UUID: URL] {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey]
-        let prefix = draftPrefix(workspace, note)
+        let prefix = "\(NotesWorkspace.key(workspace))-"
         let files = try FileManager.default.contentsOfDirectory(at: recoveryRoot, includingPropertiesForKeys: Array(keys))
-        return files.compactMap { candidate -> (url: URL, modified: Date)? in
-            guard candidate.pathExtension == "md", candidate.lastPathComponent.hasPrefix(prefix),
+        var newest: [UUID: (url: URL, date: Date)] = [:]
+        for candidate in files where candidate.pathExtension == "md" && candidate.lastPathComponent.hasPrefix(prefix) {
+            let remaining = candidate.lastPathComponent.dropFirst(prefix.count)
+            guard let id = UUID(uuidString: String(remaining.prefix(36))), notes.contains(id), remaining.dropFirst(36).first == "-",
                   let values = try? candidate.resourceValues(forKeys: keys), values.isRegularFile == true,
-                  values.isSymbolicLink != true, let modified = values.contentModificationDate else { return nil }
-            return (candidate, modified)
-        }.max { $0.modified < $1.modified }?.url
+                  values.isSymbolicLink != true, let modified = values.contentModificationDate else { continue }
+            if newest[id].map({ $0.date >= modified }) != true { newest[id] = (candidate, modified) }
+        }
+        return newest.mapValues { $0.url }
     }
 
     func backup(to parent: URL, index bytes: Data, requiredNotes: Set<String>, at date: Date) throws -> URL {
