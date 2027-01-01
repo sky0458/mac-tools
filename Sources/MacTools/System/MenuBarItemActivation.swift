@@ -29,7 +29,13 @@ enum MenuBarItemActivation {
         guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &result) == .success,
               let element = result, let owner = MenuBarAccessibilityInventory.owner(of: element) else { return false }
         AXUIElementSetMessagingTimeout(element, 0.15)
-        if owner == pid { return AXUIElementPerformAction(element, kAXPressAction as CFString) == .success }
+        if owner == pid {
+            var role: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role) == .success,
+                  let role = role as? String,
+                  [kAXMenuBarItemRole, "AXMenuExtra", kAXButtonRole].contains(role) else { return false }
+            return AXUIElementPerformAction(element, kAXPressAction as CFString) == .success
+        }
 
         // The exact agent view may host a pressable element from the selected owner.
         guard NSRunningApplication(processIdentifier: owner)?.bundleIdentifier == MenuBarAccessibilityInventory.agentBundle,

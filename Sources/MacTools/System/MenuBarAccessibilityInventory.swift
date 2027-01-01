@@ -39,7 +39,8 @@ struct MenuBarAccessibilityInventory {
         let agent = NSRunningApplication.runningApplications(withBundleIdentifier: Self.agentBundle).first?.processIdentifier
         return await Task.detached(priority: .userInitiated) {
             if let agent, let items = Self.readAgent(agent, apps: apps, displays: displays, anchors: anchors), !items.isEmpty {
-                if !allowApplicationFallback || items.contains(where: { $0.pid == getpid() }) {
+                if !allowApplicationFallback || (items.contains(where: { $0.pid == getpid() })
+                    && items.contains(where: { $0.pid != getpid() && !$0.systemControl })) {
                     return Reading(items: items)
                 }
                 let extras = Self.readApps(apps, displays: displays)
@@ -61,12 +62,10 @@ struct MenuBarAccessibilityInventory {
             var rows: [UInt32: [Item]] = [:]
             for element in children(of: window) ?? [] {
                 guard let frame = frame(of: element), let display = MenuBarDisplay.containing(frame, among: displays) else { continue }
-                let child = (children(of: element) ?? []).first { child in
-                    owner(of: child).map { $0 != pid } ?? false
-                }
-                let ownerPID = child.flatMap(owner) ?? pid
-                let owner = ownerPID == pid ? agent : (byPID[ownerPID] ?? RunningApp(pid: ownerPID, bundle: nil))
-                let item = makeItem(element, child: child, app: owner, frame: frame, display: display.id)
+                let contents = children(of: element) ?? []
+                let ownerPID = contents.lazy.compactMap(Self.owner).first { $0 != pid } ?? pid
+                let source = ownerPID == pid ? agent : (byPID[ownerPID] ?? RunningApp(pid: ownerPID, bundle: nil))
+                let item = makeItem(element, child: contents.first, app: source, frame: frame, display: display.id)
                 if rows[display.id]?.contains(where: { samePosition($0, item) }) != true {
                     rows[display.id, default: []].append(item)
                 }
@@ -77,7 +76,7 @@ struct MenuBarAccessibilityInventory {
                 let matches = items.count { item in
                     item.pid == getpid() && anchors.contains { item.frame.intersects($0) }
                 }
-                if let previous = bars[display], previous.anchorMatches >= matches { continue }
+                if let previous = bars[display], (previous.anchorMatches, previous.items.count) >= (matches, items.count) { continue }
                 bars[display] = (matches, items)
             }
         }
@@ -110,9 +109,10 @@ struct MenuBarAccessibilityInventory {
                                  frame: CGRect, display: UInt32) -> Item {
         let system = app.bundle == agentBundle || app.bundle == "com.apple.controlcenter"
         let title = string(kAXTitleAttribute, of: element)
-        let identifier = string(kAXIdentifierAttribute, of: element)
+        let identifier = system ? (child.flatMap { string(kAXIdentifierAttribute, of: $0) }
+            ?? string(kAXIdentifierAttribute, of: element)) : nil
         return Item(pid: app.pid, bundle: app.bundle,
-                    title: system ? systemTitle(identifier ?? child.flatMap { string(kAXIdentifierAttribute, of: $0) },
+                    title: system ? systemTitle(identifier,
                                                 fallback: title ?? string(kAXDescriptionAttribute, of: element)) : title,
                     frame: frame, display: display, systemControl: system)
     }
@@ -127,11 +127,18 @@ struct MenuBarAccessibilityInventory {
     }
 
     private static func merging(_ agent: [Item], _ extras: [Item]) -> [Item] {
-        agent + extras.filter { item in !agent.contains(where: { samePosition($0, item) }) }
+        let attributed = agent.filter { item in
+            item.bundle != agentBundle || !extras.contains { !$0.systemControl && sameLocation($0, item) }
+        }
+        return attributed + extras.filter { item in !attributed.contains(where: { samePosition($0, item) }) }
     }
 
     private static func samePosition(_ lhs: Item, _ rhs: Item) -> Bool {
-        lhs.pid == rhs.pid && lhs.display == rhs.display
+        lhs.pid == rhs.pid && sameLocation(lhs, rhs)
+    }
+
+    private static func sameLocation(_ lhs: Item, _ rhs: Item) -> Bool {
+        lhs.display == rhs.display
             && abs(lhs.frame.midX - rhs.frame.midX) <= 1 && abs(lhs.frame.midY - rhs.frame.midY) <= 1
     }
 

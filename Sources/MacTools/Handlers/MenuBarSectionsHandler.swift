@@ -621,7 +621,8 @@ final class MenuBarSectionsHandler {
                 forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    guard let self, exposure != .all else { return }
+                    guard let self, exposure != .all || changing else { return }
+                    generation += 1
                     nativeVisibility.restore()
                     exposure = .all
                     onLayoutChanged?()
