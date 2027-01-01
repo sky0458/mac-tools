@@ -37,8 +37,10 @@ id MacToolsBeginMenuBarVisibility(NSArray<NSNumber *> *systemItems, NSArray<NSSt
         assertion = [[assertionClass() alloc] init];
         if (!configuration || !assertion) { return nil; }
         typedef void (*Activate)(id, SEL, id, void (^)(NSError *));
+        __weak id pendingAssertion = assertion;
         ((Activate)objc_msgSend)(assertion, activateSelector(), configuration, ^(NSError *error) {
-            dispatch_async(dispatch_get_main_queue(), ^{ completion(assertion, error == nil); });
+            id completedAssertion = pendingAssertion;
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(completedAssertion, completedAssertion && error == nil); });
         });
         return assertion;
     } @catch (NSException *exception) {

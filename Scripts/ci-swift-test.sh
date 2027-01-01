@@ -12,6 +12,6 @@ cat "$log"
 if (( status != 0 )); then
     while IFS= read -r line; do
         printf '::error::%s\n' "${line//%/%25}"
-    done < <(grep -m 12 'error:' "$log")
+    done < <(awk '/(^error:|:[[:digit:]]+:[[:digit:]]+: error:)/ && !printed[$0]++ { print; if (++count == 12) exit }' "$log")
 fi
 exit "$status"

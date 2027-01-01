@@ -621,12 +621,12 @@ final class MenuBarSectionsHandler {
                 forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    guard let self, exposure != .all || changing else { return }
-                    generation += 1
-                    nativeVisibility.restore()
-                    exposure = .all
-                    onLayoutChanged?()
-                    updateCollapseTimer()
+                    guard let self, self.exposure != .all || self.changing else { return }
+                    self.generation += 1
+                    self.nativeVisibility.restore()
+                    self.exposure = .all
+                    self.onLayoutChanged?()
+                    self.updateCollapseTimer()
                 }
             }
         }
