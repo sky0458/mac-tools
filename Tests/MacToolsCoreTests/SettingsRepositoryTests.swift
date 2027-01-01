@@ -108,6 +108,7 @@ struct SettingsRepositoryTests {
         try shortcuts.set(always, for: .menuBarAlwaysHidden)
         try shortcuts.set(search, for: .menuBarSearch)
         try shortcuts.set(nil, for: .menuBarAlwaysHidden)
+        try MenuBarPreferences(repository: repository).change(.enabled(false))
         #expect(try ShortcutPreferences(repository: repository).chosen(for: .menuBarHidden) == regular)
         #expect(try shortcuts.chosen(for: .menuBarAlwaysHidden) == nil)
         #expect(try shortcuts.chosen(for: .menuBarSearch) == search)

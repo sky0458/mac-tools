@@ -13,12 +13,12 @@ final class MenuBarAccessHandler: ObservableObject {
     private var recoveryNeeded = false
     private let preferences: MenuBarPreferences
     private let accessibility = AccessibilityAdapter()
-    private let onDisabled: () -> Void
+    private let onEnablementChanged: (Bool) -> Void
     private let onCollapseChanged: () -> Void
 
-    init(onDisabled: @escaping () -> Void, onCollapseChanged: @escaping () -> Void) {
+    init(onEnablementChanged: @escaping (Bool) -> Void, onCollapseChanged: @escaping () -> Void) {
         preferences = MenuBarPreferences(repository: SettingsFile.repository())
-        self.onDisabled = onDisabled
+        self.onEnablementChanged = onEnablementChanged
         self.onCollapseChanged = onCollapseChanged
     }
 
@@ -31,10 +31,12 @@ final class MenuBarAccessHandler: ObservableObject {
         authorized = accessibility.granted
         guard !settingsLoaded else { return }
         do {
+            let wasEnabled = settings.menuBarEnabled
             settings = try preferences.load()
             settingsLoaded = true
             recoveryNeeded = false
             problem = nil
+            if wasEnabled != settings.menuBarEnabled { onEnablementChanged(settings.menuBarEnabled) }
         } catch {
             recoveryNeeded = true
             problem = localized("无法读取保存的设置。现有设置已保留。")
@@ -52,7 +54,7 @@ final class MenuBarAccessHandler: ObservableObject {
     }
 
     func setEnabled(_ enabled: Bool) {
-        if update(.enabled(enabled)), !enabled { onDisabled() }
+        if update(.enabled(enabled)) { onEnablementChanged(settings.menuBarEnabled) }
     }
 
     func setAutoCollapse(_ enabled: Bool) {

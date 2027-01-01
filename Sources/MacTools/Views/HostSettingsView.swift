@@ -204,6 +204,9 @@ struct HostSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear {
+            for binding in bindings { binding.loadSavedWhileStopped() }
+        }
         .onDisappear {
             for binding in bindings { binding.cancelRecording() }
         }

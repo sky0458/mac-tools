@@ -83,7 +83,7 @@ final class HostActions: NSObject, NSWindowDelegate {
     private var sleeping = false
     private var sessionActive = true
     private lazy var menuBar = MenuBarAccessHandler(
-        onDisabled: { [weak self] in self?.restoreMenuBar() },
+        onEnablementChanged: { [weak self] enabled in self?.changeMenuBarAvailability(enabled) },
         onCollapseChanged: { [weak self] in self?.sections.refreshCollapsePreference() }
     )
 
@@ -92,17 +92,13 @@ final class HostActions: NSObject, NSWindowDelegate {
         sections.onStateChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         shortcut.start { [weak self] in self?.openSettings() }
         launcher.loadAvailability()
-        if launcher.enabled { startLauncher() } else { launcherShortcut.loadSavedWhileStopped() }
+        if launcher.enabled { startLauncher() }
         notes.loadAvailability()
-        if notes.enabled { startNotesShortcut() } else { notesShortcut.loadSavedWhileStopped() }
-        for binding in menuBarShortcuts {
-            let action = binding.action
-            binding.start { [weak self] in self?.performMenuBarShortcut(action) }
-        }
+        if notes.enabled { startNotesShortcut() }
+        menuBar.refresh()
         keyboardCommands.reload()
         keyboardToggleShortcut.start { [weak self] in self?.keyboardCommands.toggle() }
         keyboardRestoreShortcut.start { [weak self] in self?.restoreKeyboard() }
-        launcher.startShortcuts { [weak self] item in self?.openLauncherShortcut(item) }
         Task { @MainActor [weak self] in self?.scroll.refresh() }
         keyboard.restore()
     }
@@ -154,6 +150,18 @@ final class HostActions: NSObject, NSWindowDelegate {
     func restoreMenuBar() {
         shelving.restore()
         sections.restore()
+    }
+
+    private func changeMenuBarAvailability(_ enabled: Bool) {
+        if enabled {
+            for binding in menuBarShortcuts {
+                let action = binding.action
+                binding.start { [weak self] in self?.performMenuBarShortcut(action) }
+            }
+        } else {
+            for binding in menuBarShortcuts { binding.stop() }
+            restoreMenuBar()
+        }
     }
 
     func setStatusMenuOpen(_ open: Bool) { sections.setStatusMenuOpen(open) }
