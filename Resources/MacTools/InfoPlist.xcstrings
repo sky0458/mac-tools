@@ -1,0 +1,20 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "CFBundleDisplayName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "MacTools" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "桌面工具箱" } }
+      }
+    },
+    "NSAppleEventsUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "MacTools uses automation to run the system action or reviewed AppleScript you choose in Launcher." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "桌面工具箱在你选择系统操作或运行已核验的 AppleScript 时，使用自动化调用相应的应用。" } }
+      }
+    }
+  },
+  "version": "1.0"
+}

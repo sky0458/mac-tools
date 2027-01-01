@@ -37,14 +37,14 @@ struct HostSettingsView: View {
         NavigationSplitView {
             List(selection: $navigation.selection) {
                 navigationRow(.general)
-                Section("模块") { ForEach(modulePages) { navigationRow($0) } }
-                Section("应用") {
+                Section(localized("模块")) { ForEach(modulePages) { navigationRow($0) } }
+                Section(localized("应用")) {
                     ForEach([SettingsPage.shortcuts, .permissions, .migration, .about]) { navigationRow($0) }
                 }
             }
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(min: 154, ideal: 188, max: 230)
-            .accessibilityLabel("设置导航")
+            .accessibilityLabel(localized("设置导航"))
         } detail: {
             let page = navigation.selection ?? .general
             VStack(spacing: 0) {
@@ -111,7 +111,7 @@ struct HostSettingsView: View {
 
     private var general: some View {
         Form {
-            Section("模块状态") {
+            Section(localized("模块状态")) {
                 ForEach(modulePages) { page in
                     Button { navigation.selection = page } label: {
                         HStack(spacing: 9) {
@@ -133,15 +133,15 @@ struct HostSettingsView: View {
                     .accessibilityValue(moduleStatus(for: page).title)
                 }
             }
-            Section("登录") {
-                Toggle("登录时启动", isOn: Binding(
+            Section(localized("登录")) {
+                Toggle(localized("登录时启动"), isOn: Binding(
                     get: { loginItem.isRegistered },
                     set: { loginItem.setRegistered($0) }
                 ))
                 .disabled(!loginItem.canChange)
                 Text(loginItem.statusText).font(.callout).foregroundStyle(.secondary)
                 if loginItem.needsApproval {
-                    Button("打开系统登录项设置…") { loginItem.openSettings() }
+                    Button(localized("打开系统登录项设置…")) { loginItem.openSettings() }
                 }
                 if let problem = loginItem.problem {
                     Text(problem).font(.callout).foregroundStyle(.secondary)
@@ -184,10 +184,10 @@ struct HostSettingsView: View {
     private var about: some View {
         Form {
             Section {
-                LabeledContent("桌面工具箱", value: version ?? "开发构建")
-                LabeledContent("许可证", value: "GNU GPL v3")
+                LabeledContent(localized("桌面工具箱"), value: version ?? localized("开发构建"))
+                LabeledContent(localized("许可证"), value: "GNU GPL v3")
                 if let project = URL(string: "https://github.com/sky0458/mac-tools") {
-                    Link("查看项目与源码", destination: project)
+                    Link(localized("查看项目与源码"), destination: project)
                 }
             }
         }
@@ -211,15 +211,15 @@ struct HostSettingsView: View {
 
     private var notesSettings: some View {
         Form {
-            Section("便签") {
-                Toggle("启用便签", isOn: Binding(get: { notes.enabled }, set: changeNotesAvailability))
+            Section(localized("便签")) {
+                Toggle(localized("启用便签"), isOn: Binding(get: { notes.enabled }, set: changeNotesAvailability))
                     .disabled(notes.changingAvailability)
-                if notes.changingAvailability { ProgressView("正在保存…").controlSize(.small) }
+                if notes.changingAvailability { ProgressView(localized("正在保存…")).controlSize(.small) }
                 if let problem = notes.availabilityProblem { Text(problem).foregroundStyle(.secondary) }
-                if notes.enabled { Button("打开便签管理…", action: showNotes).disabled(notes.changingAvailability) }
+                if notes.enabled { Button(localized("打开便签管理…"), action: showNotes).disabled(notes.changingAvailability) }
             }
-            Section("快捷键") {
-                LabeledContent("当前生效", value: notesShortcut.active?.description ?? "未设置")
+            Section(localized("快捷键")) {
+                LabeledContent(localized("当前生效"), value: notesShortcut.active?.description ?? localized("未设置"))
             }
         }
         .formStyle(.grouped)
@@ -227,14 +227,14 @@ struct HostSettingsView: View {
 
     private var menuBarSettings: some View {
         Form {
-            Section("菜单栏管理") {
-                Toggle("启用菜单栏管理", isOn: Binding(
+            Section(localized("菜单栏管理")) {
+                Toggle(localized("启用菜单栏管理"), isOn: Binding(
                     get: { menuBar.settings.menuBarEnabled },
                     set: { menuBar.setEnabled($0) }
                 ))
-                LabeledContent("辅助功能权限", value: menuBar.authorized ? "已授权" : "未授权")
-                LabeledContent("运行状态", value: menuBar.status.title)
-                Toggle("自动收起", isOn: Binding(
+                LabeledContent(localized("辅助功能权限"), value: menuBar.authorized ? localized("已授权") : localized("未授权"))
+                LabeledContent(localized("运行状态"), value: menuBar.status.title)
+                Toggle(localized("自动收起"), isOn: Binding(
                     get: { menuBar.settings.menuBarAutoCollapse != false },
                     set: { menuBar.setAutoCollapse($0) }
                 ))
@@ -242,11 +242,12 @@ struct HostSettingsView: View {
                     get: { menuBar.settings.menuBarCollapseDelay ?? 5 },
                     set: { menuBar.setCollapseDelay($0) }
                 ), in: 2...30) {
-                    LabeledContent("自动收起延时", value: "\(menuBar.settings.menuBarCollapseDelay ?? 5) 秒")
+                    LabeledContent(localized("自动收起延时"),
+                                   value: localized("%@ 秒", (menuBar.settings.menuBarCollapseDelay ?? 5).formatted()))
                 }
                 .disabled(menuBar.settings.menuBarAutoCollapse == false)
-                Button("打开系统权限设置…") { menuBar.openPrivacySettings() }
-                Button("打开菜单栏项目…", action: showMenuBarInventory)
+                Button(localized("打开系统权限设置…")) { menuBar.openPrivacySettings() }
+                Button(localized("打开菜单栏项目…"), action: showMenuBarInventory)
                 if let problem = menuBar.problem {
                     Text(problem).font(.callout).foregroundStyle(.secondary)
                 }
@@ -260,12 +261,12 @@ struct HostSettingsView: View {
 private extension ModuleStatus {
     var title: String {
         switch self {
-        case .off: "关闭"
-        case .waitingForPermission: "等待授权"
-        case .ready: "就绪"
-        case .running: "运行中"
-        case .paused: "已暂停"
-        case .needsAttention: "需处理"
+        case .off: localized("关闭")
+        case .waitingForPermission: localized("等待授权")
+        case .ready: localized("就绪")
+        case .running: localized("运行中")
+        case .paused: localized("已暂停")
+        case .needsAttention: localized("需处理")
         }
     }
 
@@ -287,27 +288,27 @@ private struct ShortcutPreferenceSection: View {
 
     var body: some View {
         Section(binding.title) {
-            LabeledContent("当前生效", value: binding.active?.description ?? "未设置")
+            LabeledContent(localized("当前生效"), value: binding.active?.description ?? localized("未设置"))
             if let saved = binding.saved, binding.active == nil {
-                LabeledContent("已选择", value: saved.description)
+                LabeledContent(localized("已选择"), value: saved.description)
             }
             if let candidate = binding.proposed {
-                LabeledContent("拟分配", value: candidate.description)
+                LabeledContent(localized("拟分配"), value: candidate.description)
             }
             if binding.recording {
-                Button("取消录制") { binding.cancelRecording() }
-                Text("按下组合键，或按 Esc 取消。").foregroundStyle(.secondary)
+                Button(localized("取消录制")) { binding.cancelRecording() }
+                Text(localized("按下组合键，或按 Esc 取消。")).foregroundStyle(.secondary)
             } else {
-                Button("录制快捷键…") {
+                Button(localized("录制快捷键…")) {
                     cancelOther()
                     binding.beginRecording()
                 }
             }
             if binding.proposed != nil {
-                Button("应用快捷键") { binding.applyProposal() }
+                Button(localized("应用快捷键")) { binding.applyProposal() }
             }
             if binding.saved != nil {
-                Button("移除快捷键") { binding.clear() }
+                Button(localized("移除快捷键")) { binding.clear() }
             }
             if let message = binding.message {
                 Text(message).font(.callout).foregroundStyle(.secondary)

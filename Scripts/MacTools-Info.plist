@@ -8,6 +8,8 @@
     <string>MacTools</string>
     <key>CFBundleDisplayName</key>
     <string>桌面工具箱</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
     <key>CFBundleExecutable</key>
     <string>MacTools</string>
     <key>CFBundlePackageType</key>

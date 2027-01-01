@@ -8,16 +8,16 @@ enum SettingsPage: String, Identifiable {
 
     var title: String {
         switch self {
-        case .general: "通用"
-        case .menuBar: "菜单栏"
-        case .scroll: "滚动"
-        case .keyboard: "键盘"
-        case .launcher: "启动器"
-        case .notes: "便签"
-        case .shortcuts: "快捷键"
-        case .permissions: "权限"
-        case .migration: "数据与迁移"
-        case .about: "关于"
+        case .general: localized("通用")
+        case .menuBar: localized("菜单栏")
+        case .scroll: localized("滚动")
+        case .keyboard: localized("键盘")
+        case .launcher: localized("启动器")
+        case .notes: localized("便签")
+        case .shortcuts: localized("快捷键")
+        case .permissions: localized("权限")
+        case .migration: localized("数据与迁移")
+        case .about: localized("关于")
         }
     }
 

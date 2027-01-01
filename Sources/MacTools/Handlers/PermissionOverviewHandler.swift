@@ -13,7 +13,7 @@ final class PermissionOverviewHandler: ObservableObject {
     }
 
     func open(_ pane: PrivacySettingsPane) {
-        problem = pane.open() ? nil : "无法打开系统设置。请前往「隐私与安全性」。"
+        problem = pane.open() ? nil : localized("无法打开系统设置。请前往「隐私与安全性」。")
     }
 }
 #endif

@@ -190,10 +190,10 @@ final class HostActions: NSObject, NSWindowDelegate {
             }
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = "外接键盘恢复尚未确认"
-            alert.informativeText = self?.keyboard.mappingMessage ?? "重新打开应用后可继续恢复。"
-            alert.addButton(withTitle: "返回处理")
-            alert.addButton(withTitle: "保留记录并退出")
+            alert.messageText = localized("外接键盘恢复尚未确认")
+            alert.informativeText = self?.keyboard.mappingMessage ?? localized("重新打开应用后可继续恢复。")
+            alert.addButton(withTitle: localized("返回处理"))
+            alert.addButton(withTitle: localized("保留记录并退出"))
             NSApp.activate()
             reply(alert.runModal() == .alertSecondButtonReturn)
         }
@@ -246,7 +246,7 @@ final class HostActions: NSObject, NSWindowDelegate {
                                         keySwitchMigration: keySwitchMigration, rolanMigration: rolanMigration,
                                         rolanPreferencesMigration: rolanPreferencesMigration, notesMigration: notesMigration)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
-            window.title = "桌面工具箱设置"
+            window.title = localized("桌面工具箱设置")
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false
             window.delegate = self
@@ -421,7 +421,7 @@ final class HostActions: NSObject, NSWindowDelegate {
     func openMenuBarInventory() {
         if inventoryWindow == nil {
             let window = NSWindow(contentViewController: MenuBarListController(shelving: shelving, sections: sections))
-            window.title = "菜单栏项目"
+            window.title = localized("菜单栏项目")
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false
             window.delegate = self

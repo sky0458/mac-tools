@@ -31,24 +31,24 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
             button.image = StatusItemArtwork.make()
-            button.toolTip = "桌面工具箱"
-            button.setAccessibilityLabel("桌面工具箱")
+            button.toolTip = localized("桌面工具箱")
+            button.setAccessibilityLabel(localized("桌面工具箱"))
         }
         let menu = NSMenu()
-        launcherMenuItem = addCommand("启动器…", symbol: "square.grid.2x2", action: #selector(showLauncher), to: menu)
-        notesMenuItem = addCommand("便签…", symbol: "note.text", action: #selector(showNotes), to: menu)
-        notesVisibilityItem = addCommand("显示或隐藏所有便签", symbol: "rectangle.on.rectangle", action: #selector(toggleNoteWindows), to: menu)
+        launcherMenuItem = addCommand(localized("启动器…"), symbol: "square.grid.2x2", action: #selector(showLauncher), to: menu)
+        notesMenuItem = addCommand(localized("便签…"), symbol: "note.text", action: #selector(showNotes), to: menu)
+        notesVisibilityItem = addCommand(localized("显示或隐藏所有便签"), symbol: "rectangle.on.rectangle", action: #selector(toggleNoteWindows), to: menu)
         menu.addItem(.separator())
-        addCommand("菜单栏项目…", symbol: "menubar.rectangle", action: #selector(showMenuBarInventory), to: menu)
-        addCommand("展开或收起隐藏项目", symbol: "chevron.left.chevron.right", action: #selector(toggleHidden), to: menu)
-        addCommand("显示或收起始终隐藏项目", symbol: "eye", action: #selector(toggleAlwaysHidden), to: menu)
-        addCommand("恢复菜单栏显示", symbol: "arrow.counterclockwise", action: #selector(restoreMenuBar), to: menu)
+        addCommand(localized("菜单栏项目…"), symbol: "menubar.rectangle", action: #selector(showMenuBarInventory), to: menu)
+        addCommand(localized("展开或收起隐藏项目"), symbol: "chevron.left.chevron.right", action: #selector(toggleHidden), to: menu)
+        addCommand(localized("显示或收起始终隐藏项目"), symbol: "eye", action: #selector(toggleAlwaysHidden), to: menu)
+        addCommand(localized("恢复菜单栏显示"), symbol: "arrow.counterclockwise", action: #selector(restoreMenuBar), to: menu)
         menu.addItem(.separator())
-        addCommand("暂停输入修改", symbol: "pause.circle", action: #selector(suspendInput), to: menu)
-        addCommand("恢复键盘默认", symbol: "keyboard", action: #selector(restoreKeyboardDefaults), to: menu)
+        addCommand(localized("暂停输入修改"), symbol: "pause.circle", action: #selector(suspendInput), to: menu)
+        addCommand(localized("恢复键盘默认"), symbol: "keyboard", action: #selector(restoreKeyboardDefaults), to: menu)
         menu.addItem(.separator())
-        addCommand("设置…", symbol: "gearshape", action: #selector(showSettings), key: ",", to: menu)
-        addCommand("退出桌面工具箱", symbol: "power", action: #selector(quitApplication), key: "q", to: menu)
+        addCommand(localized("设置…"), symbol: "gearshape", action: #selector(showSettings), key: ",", to: menu)
+        addCommand(localized("退出桌面工具箱"), symbol: "power", action: #selector(quitApplication), key: "q", to: menu)
         menu.delegate = self
         item.menu = menu
         statusItem = item
@@ -78,8 +78,8 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     }
 
     func menuWillOpen(_ menu: NSMenu) {
-        launcherMenuItem?.title = actions.launcherEnabled ? "启动器…" : "启用并打开启动器…"
-        notesMenuItem?.title = actions.notesEnabled ? "便签…" : "启用并打开便签…"
+        launcherMenuItem?.title = actions.launcherEnabled ? localized("启动器…") : localized("启用并打开启动器…")
+        notesMenuItem?.title = actions.notesEnabled ? localized("便签…") : localized("启用并打开便签…")
         notesVisibilityItem?.isHidden = !actions.notesEnabled
         actions.setStatusMenuOpen(true)
     }

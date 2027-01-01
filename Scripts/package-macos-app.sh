@@ -34,6 +34,12 @@ mkdir -p "$app/Contents/Resources"
 install -m 0644 "$repo_root/LICENSE" "$app/Contents/Resources/LICENSE"
 install -m 0644 "$repo_root/THIRD_PARTY_NOTICES.md" "$app/Contents/Resources/THIRD_PARTY_NOTICES.md"
 ditto "$repo_root/LICENSES" "$app/Contents/Resources/LICENSES"
+catalog_directory="$repo_root/Resources/$product"
+if [[ -d "$catalog_directory" ]]; then
+    for catalog in "$catalog_directory/"*.xcstrings; do
+        xcrun xcstringstool compile --output-directory "$app/Contents/Resources" "$catalog"
+    done
+fi
 
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - --timestamp=none "$app"
@@ -50,6 +56,12 @@ unpacked_executable="$unpacked_app/Contents/MacOS/$product"
 codesign --verify --deep --strict "$unpacked_app"
 test -x "$unpacked_executable"
 test "$(xcrun lipo -archs "$unpacked_executable")" = arm64
+if [[ -d "$catalog_directory" ]]; then
+    for language in en zh-Hans; do
+        plutil -lint "$unpacked_app/Contents/Resources/$language.lproj/Localizable.strings" \
+            "$unpacked_app/Contents/Resources/$language.lproj/InfoPlist.strings"
+    done
+fi
 build_info="$(xcrun vtool -show-build "$unpacked_executable")"
 grep -Eq '^[[:space:]]*minos[[:space:]]+14\.0([[:space:]]|$)' <<< "$build_info"
 

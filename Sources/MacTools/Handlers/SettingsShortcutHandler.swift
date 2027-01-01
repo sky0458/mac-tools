@@ -32,14 +32,14 @@ final class SettingsShortcutHandler: ObservableObject {
 
     var title: String {
         switch action {
-        case .settings: "打开设置"
-        case .launcher: "显示启动器"
-        case .notes: "便签显隐"
-        case .menuBarHidden: "展开或收起隐藏项目"
-        case .menuBarAlwaysHidden: "显示或收起始终隐藏项目"
-        case .menuBarSearch: "搜索菜单栏项目"
-        case .keyboardToggle: "切换键盘模式"
-        case .keyboardRestore: "恢复键盘默认"
+        case .settings: localized("打开设置")
+        case .launcher: localized("显示启动器")
+        case .notes: localized("便签显隐")
+        case .menuBarHidden: localized("展开或收起隐藏项目")
+        case .menuBarAlwaysHidden: localized("显示或收起始终隐藏项目")
+        case .menuBarSearch: localized("搜索菜单栏项目")
+        case .keyboardToggle: localized("切换键盘模式")
+        case .keyboardRestore: localized("恢复键盘默认")
         }
     }
 
@@ -72,7 +72,7 @@ final class SettingsShortcutHandler: ObservableObject {
         proposed = nil
         message = nil
         recording = recorder.start { [weak self] candidate in self?.record(candidate) }
-        if !recording { message = "无法开始录制。" }
+        if !recording { message = localized("无法开始录制。") }
     }
 
     func cancelRecording() {
@@ -166,11 +166,11 @@ final class SettingsShortcutHandler: ObservableObject {
         cancelRecording()
         guard let candidate else { return }
         guard candidate.isValid else {
-            message = "请按住至少一个修饰键，再按下需要注册的键。"
+            message = localized("请按住至少一个修饰键，再按下需要注册的键。")
             return
         }
         guard action.supports(candidate) else {
-            message = "请选择使用 Shift 或 Control 的组合键，使两种键盘状态下均可使用。"
+            message = localized("请选择使用 Shift 或 Control 的组合键，使两种键盘状态下均可使用。")
             return
         }
         proposed = candidate
@@ -178,14 +178,14 @@ final class SettingsShortcutHandler: ObservableObject {
 
     private func report(_ error: Error) {
         if let failure = error as? ShortcutPreferences.Failure, case .invalidShortcut = failure {
-            message = "保存的快捷键不受支持，可重新录制。"
+            message = localized("保存的快捷键不受支持，可重新录制。")
         } else if let conflict = error as? GlobalShortcutAdapter.Conflict {
-            message = "此快捷键已用于「\(conflict.title)」。"
+            message = localized("此快捷键已用于「%@」。", conflict.title)
         } else if let registration = error as? GlobalShortcutAdapter.RegistrationError {
-            let reason = registration.status == -9878 ? "快捷键已被占用" : "系统拒绝注册快捷键"
-            message = "\(reason)（\(registration.status)）。当前生效的快捷键未变。"
+            let reason = registration.status == -9878 ? localized("快捷键已被占用") : localized("系统拒绝注册快捷键")
+            message = localized("%@（%@）。当前生效的快捷键未变。", reason, registration.status.formatted(.number.grouping(.never)))
         } else {
-            message = "无法读取或保存快捷键。当前生效的快捷键未变。"
+            message = localized("无法读取或保存快捷键。当前生效的快捷键未变。")
         }
     }
 }
