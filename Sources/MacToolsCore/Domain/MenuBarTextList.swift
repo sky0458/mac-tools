@@ -34,6 +34,9 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
         appName ?? "未知应用"
     }
 
+    /// The observed window title, when macOS exposes it for this status item.
+    public var observedTitle: String? { Self.displayLabel(title) }
+
     /// Checks a search result against a fresh observation before activating it.
     public func matchesVisibleActivation(_ current: Self) -> Bool {
         id == current.id && pid == current.pid && displayID == current.displayID

@@ -273,6 +273,23 @@
         }
       }
     },
+    "Ice 控制项 · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ice Control · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ice 控制项 · %@"
+          }
+        }
+      }
+    },
     "Markdown 正文": {
       "extractionState": "manual",
       "localizations": {
@@ -2058,6 +2075,23 @@
         }
       }
     },
+    "同名候选 · %@，待确认": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same Name · Review %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名候选 · %@，待确认"
+          }
+        }
+      }
+    },
     "同名图片的内容不同，可分别保留为工作区副本。": {
       "extractionState": "manual",
       "localizations": {
@@ -3690,6 +3724,23 @@
         }
       }
     },
+    "已匹配本机 Ice 项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matched Ice Item on This Mac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匹配本机 Ice 项目"
+          }
+        }
+      }
+    },
     "已另存 Markdown 副本": {
       "extractionState": "manual",
       "localizations": {
@@ -4506,6 +4557,23 @@
         }
       }
     },
+    "布局核对": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layout Review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "布局核对"
+          }
+        }
+      }
+    },
     "平滑滚动": {
       "extractionState": "manual",
       "localizations": {
@@ -4876,6 +4944,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前映射已符合选择，或系统映射数据无法使用。"
+          }
+        }
+      }
+    },
+    "当前未找到": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currently Missing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前未找到"
           }
         }
       }
@@ -7872,6 +7957,23 @@
         }
       }
     },
+    "显示前 128 条布局线索。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Showing the first 128 layout hints."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示前 128 条布局线索。"
+          }
+        }
+      }
+    },
     "显示名称": {
       "extractionState": "manual",
       "localizations": {
@@ -8888,6 +8990,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "核对旧恢复稿"
+          }
+        }
+      }
+    },
+    "核对本机菜单栏": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare with This Mac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对本机菜单栏"
           }
         }
       }
@@ -13376,6 +13495,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "配置版本"
+          }
+        }
+      }
+    },
+    "重名或分区冲突": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Name or Conflicting Section"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重名或分区冲突"
           }
         }
       }

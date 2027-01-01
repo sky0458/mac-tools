@@ -25,6 +25,7 @@ public struct IceMigrationPreview: Equatable, Sendable {
 
     public enum Issue: String, CaseIterable, Sendable {
         case unsupportedValues, adjustedInterval, damagedSections, duplicateShortcuts, ambiguousControlNames
+        case layoutLimit
     }
 
     public static let maximumBytes = 2 * 1024 * 1024
@@ -33,6 +34,7 @@ public struct IceMigrationPreview: Equatable, Sendable {
     public let shortcuts: [Action: ShortcutPreference]
     public let legacySectionCount: Int
     public let controlPositionCount: Int
+    public let layoutHints: [IceLayoutReview.Hint]
     public let deferred: [Deferred]
     public let issues: [Issue]
 
@@ -90,10 +92,6 @@ public struct IceMigrationPreview: Equatable, Sendable {
                 issues.insert(.unsupportedValues)
             }
         }
-        let controls = sections.compactMap { section -> String? in
-            (section["controlItem"] as? [String: Any])?["autosaveName"] as? String
-        }.filter { !$0.isEmpty }
-        if Set(controls).count != controls.count { issues.insert(.ambiguousControlNames) }
         if let current = source["Hotkeys"] {
             if let dictionary = current as? [String: Any] {
                 for (name, value) in dictionary {
@@ -118,12 +116,44 @@ public struct IceMigrationPreview: Equatable, Sendable {
         }
 
         let positionKeys = source.keys.filter { $0.hasPrefix(positionPrefix) }.sorted()
-        let positionCount = positionKeys.filter { number(source[$0])?.isFinite == true }.count
-        if positionCount != positionKeys.count { issues.insert(.unsupportedValues) }
+        let positions = positionKeys.filter { number(source[$0])?.isFinite == true }
+        if positions.count != positionKeys.count { issues.insert(.unsupportedValues) }
+        let hints = layoutHints(sections: sections, positions: positions.map { String($0.dropFirst(positionPrefix.count)) },
+                                issues: &issues)
         if source["Sections"] != nil || !positionKeys.isEmpty { deferred.insert(.layout) }
         return Self(autoCollapse: auto, delay: delay, shortcuts: bindings, legacySectionCount: sections.count,
-                    controlPositionCount: positionCount, deferred: Deferred.allCases.filter(deferred.contains),
+                    controlPositionCount: positions.count, layoutHints: hints, deferred: Deferred.allCases.filter(deferred.contains),
                     issues: Issue.allCases.filter(issues.contains))
+    }
+
+    private static func layoutHints(
+        sections: [[String: Any]], positions: [String], issues: inout Set<Issue>
+    ) -> [IceLayoutReview.Hint] {
+        typealias Section = MenuBarSectionLayout.Section
+        let legacyNames: [String: Section] = ["Visible": .visible, "Hidden": .hidden, "Always Hidden": .alwaysHidden]
+        let identifiers: [String: Section] = ["IceIcon": .visible, "SItem": .visible, "HItem": .hidden, "AHItem": .alwaysHidden]
+        let controls: [(name: String, section: Section?)] = sections.compactMap { section in
+            guard let control = section["controlItem"] as? [String: Any],
+                  let name = layoutName(control["autosaveName"] as? String ?? control["identifier"] as? String) else { return nil }
+            return (name, (section["name"] as? String).flatMap { legacyNames[$0] })
+        }
+        let byName = Dictionary(grouping: controls, by: \.name)
+        let names = Set(byName.keys).union(positions.compactMap { layoutName($0) }).sorted()
+        if names.count > 128 { issues.insert(.layoutLimit) }
+        return names.prefix(128).map { name in
+            let old = byName[name] ?? []
+            let legacy = old.first?.section
+            let current = identifiers[name]
+            let ambiguous = old.count > 1 || (legacy != nil && current != nil && legacy != current)
+            if ambiguous { issues.insert(.ambiguousControlNames) }
+            return IceLayoutReview.Hint(name: name, control: current ?? legacy, ambiguous: ambiguous)
+        }
+    }
+
+    private static func layoutName(_ raw: String?) -> String? {
+        guard let name = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, name.utf8.count <= 128,
+              name.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }) else { return nil }
+        return name
     }
 
     private static func flag(_ value: Any?) -> Bool? {

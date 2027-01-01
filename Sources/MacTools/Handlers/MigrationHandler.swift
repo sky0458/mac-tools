@@ -21,11 +21,15 @@ final class MigrationHandler: ObservableObject {
     @Published private(set) var working = false
     @Published private(set) var problem: String?
     @Published private(set) var notice: String?
+    @Published private(set) var layoutReview: [IceLayoutReview.Row] = []
+    @Published private(set) var reviewingLayout = false
+    @Published private(set) var layoutProblem: String?
     private let store: IceMigrationStore
     private let shortcuts: [SettingsShortcutHandler]
     private let didCommit: () -> Void
     private var inspection: Inspection?
     private var work: Task<Void, Never>?
+    private var layoutWork: Task<Void, Never>?
 
     init(store: IceMigrationStore, shortcuts: [SettingsShortcutHandler], didCommit: @escaping () -> Void) {
         self.store = store
@@ -40,6 +44,11 @@ final class MigrationHandler: ObservableObject {
     func inspectIce(_ url: URL) {
         guard !working else { return }
         work?.cancel()
+        layoutWork?.cancel()
+        layoutWork = nil
+        layoutReview = []
+        layoutProblem = nil
+        reviewingLayout = false
         working = true
         problem = nil
         notice = nil
@@ -72,6 +81,24 @@ final class MigrationHandler: ObservableObject {
             }
             self.work = nil
             self.working = false
+        }
+    }
+
+    func reviewLayout() {
+        guard !working, !reviewingLayout, let inspection, !inspection.preview.layoutHints.isEmpty else { return }
+        reviewingLayout = true
+        layoutProblem = nil
+        layoutReview = []
+        layoutWork = Task { [weak self] in
+            let inventory = await MenuBarInventoryAdapter().inventory()
+            guard let self, !Task.isCancelled, self.inspection?.id == inspection.id else { return }
+            reviewingLayout = false
+            layoutWork = nil
+            if let inventory {
+                layoutReview = IceLayoutReview.compare(inspection.preview.layoutHints, with: inventory)
+            } else {
+                layoutProblem = localized("无法读取窗口元数据，可稍后刷新。")
+            }
         }
     }
 

@@ -11,6 +11,7 @@ struct MigrationSettingsView: View {
     let keySwitch: KeySwitchMigrationHandler
     let rolan: RolanMigrationHandler
     let notes: NotesWorkspaceImportHandler
+    let showMenuBarInventory: () -> Void
     @State private var source: Source = .ice
 
     var body: some View {
@@ -27,7 +28,7 @@ struct MigrationSettingsView: View {
             .accessibilityLabel(localized("迁移来源"))
             .padding([.horizontal, .top], 14)
             switch source {
-            case .ice: IceMigrationSettingsView(migration: migration)
+            case .ice: IceMigrationSettingsView(migration: migration, showMenuBarInventory: showMenuBarInventory)
             case .scroll: ScrollMigrationSettingsView(migration: scroll)
             case .keyboard: KeySwitchMigrationSettingsView(migration: keySwitch)
             case .launcher: RolanMigrationSettingsView(migration: rolan)
@@ -39,6 +40,7 @@ struct MigrationSettingsView: View {
 
 private struct IceMigrationSettingsView: View {
     @ObservedObject var migration: MigrationHandler
+    let showMenuBarInventory: () -> Void
 
     var body: some View {
         Form {
@@ -57,6 +59,7 @@ private struct IceMigrationSettingsView: View {
             }
             if let preview = migration.icePreview {
                 settings(in: preview)
+                if !preview.layoutHints.isEmpty { layoutReview }
                 if !preview.deferred.isEmpty || !preview.issues.isEmpty {
                     Section(localized("待核对")) {
                         ForEach(preview.deferred, id: \.rawValue) { Text(label($0)) }
@@ -75,6 +78,32 @@ private struct IceMigrationSettingsView: View {
         }
         .formStyle(.grouped)
         .task { await migration.refreshHistory() }
+    }
+
+    private var layoutReview: some View {
+        Section(localized("布局核对")) {
+            Button(localized("核对本机菜单栏")) { migration.reviewLayout() }
+                .disabled(migration.working || migration.reviewingLayout)
+            if migration.reviewingLayout {
+                ProgressView(localized("正在读取…")).controlSize(.small)
+            }
+            if let problem = migration.layoutProblem { Text(problem).foregroundStyle(.secondary) }
+            ForEach(migration.layoutReview) { row in
+                LabeledContent(row.hint.name, value: label(row.match))
+            }
+            Button(localized("打开菜单栏项目…"), action: showMenuBarInventory)
+        }
+    }
+
+    private func label(_ match: IceLayoutReview.Match) -> String {
+        switch match {
+        case .iceControl(let section): localized("Ice 控制项 · %@", section.name)
+        case .iceItem: localized("已匹配本机 Ice 项目")
+        case .candidate(let application): localized("同名候选 · %@，待确认", application)
+        case .systemItem: localized("系统锁定")
+        case .ambiguous: localized("重名或分区冲突")
+        case .missing: localized("当前未找到")
+        }
     }
 
     private func settings(in preview: IceMigrationPreview) -> some View {
@@ -167,6 +196,7 @@ private struct IceMigrationSettingsView: View {
         case .damagedSections: localized("旧分区记录无法解析。")
         case .duplicateShortcuts: localized("来源中有快捷键重复，需手动分配。")
         case .ambiguousControlNames: localized("有同名控制项，需在菜单栏确认。")
+        case .layoutLimit: localized("显示前 128 条布局线索。")
         }
     }
 }

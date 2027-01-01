@@ -69,6 +69,50 @@ struct IceMigrationPreviewTests {
         }
     }
 
+    @Test func reconcilesOldControlNamesAndOnlyUsesActualWindowTitlesForCandidates() throws {
+        let sections: [[String: Any]] = [
+            ["name": "Hidden", "controlItem": ["autosaveName": "Old Divider"]],
+            ["name": "Hidden", "controlItem": ["identifier": "Duplicate"]],
+            ["name": "Always Hidden", "controlItem": ["identifier": "Duplicate"]],
+        ]
+        var source: [String: Any] = ["Sections": try JSONSerialization.data(withJSONObject: sections)]
+        for name in ["SItem", "Clock", "Vendor Status", "Named Item", "Obscured", "Two Windows"] {
+            source["NSStatusItem Preferred Position \(name)"] = 42
+        }
+        let preview = try IceMigrationPreview.inspect(plist(source))
+        let two = window(5, application: "Other", title: "Two Windows", bundle: "org.example.other")
+        let current = [
+            window(1, application: "Clock App", title: "Clock", bundle: "com.apple.controlcenter"),
+            window(2, application: "Ice", title: "Vendor Status", bundle: "com.jordanbaird.Ice"),
+            window(3, application: "Example", title: "Named Item", bundle: "org.example.app"),
+            window(4, application: "Obscured", title: nil, bundle: "org.example.obscured"),
+            two, window(6, application: "Example", title: "Two Windows", bundle: "org.example.app"),
+        ]
+
+        let matches = Dictionary(uniqueKeysWithValues: IceLayoutReview.compare(preview.layoutHints, with: current).map { ($0.id, $0.match) })
+        #expect(matches["SItem"] == .iceControl(.visible))
+        #expect(matches["Old Divider"] == .iceControl(.hidden))
+        #expect(matches["Clock"] == .systemItem)
+        #expect(matches["Vendor Status"] == .iceItem)
+        #expect(matches["Named Item"] == .candidate(application: "Example"))
+        #expect(matches["Duplicate"] == .ambiguous)
+        #expect(matches["Two Windows"] == .ambiguous)
+        #expect(matches["Obscured"] == .missing)
+    }
+
+    @Test func boundsTheNumberOfLayoutHintsWhileKeepingThePositionCount() throws {
+        let fields = Dictionary(uniqueKeysWithValues: (0..<140).map { ("NSStatusItem Preferred Position name-\($0)", $0) })
+        let preview = try IceMigrationPreview.inspect(plist(fields))
+        #expect(preview.controlPositionCount == 140)
+        #expect(preview.layoutHints.count == 128)
+        #expect(preview.issues.contains(.layoutLimit))
+    }
+
+    private func window(_ id: UInt32, application: String, title: String?, bundle: String) -> MenuBarTextItem {
+        MenuBarTextItem(id: id, pid: Int32(id), appName: application, title: title, bundleID: bundle,
+                        displayID: 1, minX: Double(id), ownerStartedAt: Date(timeIntervalSince1970: 1_750_000_000))
+    }
+
     private func plist(_ dictionary: [String: Any]) throws -> Data {
         try PropertyListSerialization.data(fromPropertyList: dictionary, format: .binary, options: 0)
     }

@@ -104,7 +104,7 @@ struct HostSettingsView: View {
         case .permissions: PermissionOverviewView()
         case .migration:
             MigrationSettingsView(migration: migration, scroll: scrollMigration, keySwitch: keySwitchMigration,
-                                  rolan: rolanMigration, notes: notesMigration)
+                                  rolan: rolanMigration, notes: notesMigration, showMenuBarInventory: showMenuBarInventory)
         case .about: about
         }
     }
