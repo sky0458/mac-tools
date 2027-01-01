@@ -4,6 +4,7 @@ import Foundation
 public actor NotesWorkspaceImportStore {
     public enum Failure: Error, Equatable {
         case missingIndex, incompatibleVersion(Int), invalidIndex, noUsableNotes, sourceChanged, invalidPreview, duplicateWorkspace
+        case conflictingAssets, mergeLimit
     }
 
     public enum Destination: Sendable { case importWorkspace, keepExisting, copy }
@@ -29,16 +30,41 @@ public actor NotesWorkspaceImportStore {
         public let reusedExisting: Bool
     }
 
+    public struct MergePreview: Sendable {
+        public let token: UUID
+        public let noteCount: Int
+        public let addedNotes: Int
+        public let addedGroups: Int
+        public let duplicateNotes: Int
+        public let addedImages: Int
+    }
+
     private struct Staged: Sendable {
         let preview: Preview
         let directory: URL
         let workspace: NotesWorkspace
     }
 
+    private struct StagedMerge: Sendable {
+        let preview: MergePreview
+        let stage: URL
+        let workspace: NotesWorkspace
+        let original: URL
+        let originalIndex: Data
+    }
+
+    private struct StagedAssets {
+        var copied: Set<String> = []
+        var skipped = 0
+        var bytes = 0
+        var reachedCapacity = false
+    }
+
     private struct IndexVersion: Decodable { let version: Int }
     private let repository: NotesImportRepository?
     private let validateImage: @Sendable (Data) -> Bool
     private var pending: Staged?
+    private var pendingMerge: StagedMerge?
 
     public init(base: URL?, validateImage: @escaping @Sendable (Data) -> Bool) {
         repository = base.map { NotesImportRepository(base: $0) }
@@ -99,12 +125,69 @@ public actor NotesWorkspaceImportStore {
         try Task.checkCancellation()
         let directory = try repository.commit(pending.directory, workspace: workspace.id)
         self.pending = nil
+        discardMerge()
         return Receipt(directory: directory, name: workspace.name, reusedExisting: false)
+    }
+
+    /// Creates a separate merged copy, keeping existing content for matching note identifiers.
+    public func previewMerge(_ token: UUID) throws -> MergePreview {
+        guard let repository, let pending, pending.preview.token == token,
+              let existing = repository.duplicate(for: pending.workspace.id),
+              let existingIndex = try repository.readIndex(at: existing) else { throw Failure.invalidPreview }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        let current = try Self.workspace(from: existingIndex)
+        let incoming = pending.workspace
+        guard let combined = try? current.mergingImported(incoming) else { throw Failure.mergeLimit }
+        let newNotes = Set(incoming.entries.map(\.id)).subtracting(current.entries.map(\.id))
+        let newContent = try incoming.importedCopy(keeping: newNotes)
+        discardMerge()
+        let stage = try repository.stage()
+        var completed = false
+        defer { if !completed { repository.discard(stage) } }
+
+        let baseline = try stageBodies(current, from: existing, to: stage, in: repository)
+        let additions = try stageBodies(newContent, from: pending.directory, to: stage, in: repository)
+        guard baseline.included.count == current.notes.count, additions.included == newNotes else { throw Failure.sourceChanged }
+        let localImages = try stageAssets(from: existing, to: stage, in: repository)
+        let mergedImages = try stageAssets(from: pending.directory, to: stage, in: repository, keeping: localImages)
+        guard !mergedImages.reachedCapacity else { throw Failure.mergeLimit }
+        _ = try stageRecovery(workspace: current, from: existing, to: stage, in: repository)
+        _ = try stageRecovery(workspace: newContent, from: pending.directory, to: stage, in: repository, includeIndex: false)
+        guard try repository.readIndex(at: existing) == existingIndex else { throw Failure.sourceChanged }
+        try repository.writeIndex(JSONEncoder().encode(combined), to: stage)
+        let result = MergePreview(token: UUID(), noteCount: combined.notes.count, addedNotes: newNotes.count,
+                                  addedGroups: combined.groups.count - current.groups.count,
+                                  duplicateNotes: incoming.notes.count - newNotes.count,
+                                  addedImages: mergedImages.copied.count - localImages.copied.count)
+        pendingMerge = StagedMerge(preview: result, stage: stage, workspace: combined, original: existing, originalIndex: existingIndex)
+        completed = true
+        return result
+    }
+
+    public func applyMerge(_ token: UUID) throws -> Receipt {
+        guard let repository, let pendingMerge, pendingMerge.preview.token == token else { throw Failure.invalidPreview }
+        let lease = try repository.lease()
+        defer { withExtendedLifetime(lease) {} }
+        guard try repository.readIndex(at: pendingMerge.original) == pendingMerge.originalIndex else { throw Failure.sourceChanged }
+        guard let index = try repository.readIndex(at: pendingMerge.stage), try Self.workspace(from: index) == pendingMerge.workspace
+        else { throw BoundedFileReader.Failure.verificationFailed }
+        try Task.checkCancellation()
+        let directory = try repository.commit(pendingMerge.stage, workspace: pendingMerge.workspace.id)
+        self.pendingMerge = nil
+        discard()
+        return Receipt(directory: directory, name: pendingMerge.workspace.name, reusedExisting: false)
     }
 
     public func discard() {
         if let pending { repository?.discard(pending.directory) }
         pending = nil
+        discardMerge()
+    }
+
+    private func discardMerge() {
+        if let pendingMerge { repository?.discard(pendingMerge.stage) }
+        pendingMerge = nil
     }
 
     private static func workspace(from data: Data) throws -> NotesWorkspace {
@@ -142,36 +225,45 @@ public actor NotesWorkspaceImportStore {
         return (included, images, unsafeReferences)
     }
 
-    private func stageAssets(from source: URL, to stage: URL, in repository: NotesImportRepository)
-        throws -> (copied: Set<String>, skipped: Int) {
+    private func stageAssets(from source: URL, to stage: URL, in repository: NotesImportRepository,
+                             keeping existing: StagedAssets = StagedAssets()) throws -> StagedAssets {
         let names = try groupedFiles(.assets, at: source, in: repository)
-        var copied: Set<String> = []
-        var skipped = 0
-        var remainingBytes = 128 * 1024 * 1024
+        var result = existing
+        let existingNames = Dictionary(uniqueKeysWithValues: existing.copied.map { ($0.precomposedStringWithCanonicalMapping.lowercased(), $0) })
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._"))
         for key in names.keys.sorted() {
             try Task.checkCancellation()
             guard let matches = names[key], matches.count == 1, let name = matches.first,
                   let encoded = name.addingPercentEncoding(withAllowedCharacters: allowed),
                   NoteAssetReference(markdownPath: "../assets/\(encoded)")?.fileName == name,
-                  copied.count < 512, remainingBytes > 0,
-                  let bytes = try? repository.read(name, in: .assets, at: source,
-                                                  limit: min(remainingBytes, NotesWorkspace.maximumAssetBytes)),
-                  validateImage(bytes) else { skipped += 1; continue }
+                  let bytes = try? repository.read(name, in: .assets, at: source, limit: NotesWorkspace.maximumAssetBytes),
+                  validateImage(bytes) else { result.skipped += 1; continue }
+            if let existingName = existingNames[key] {
+                guard name == existingName,
+                      try repository.read(existingName, in: .assets, at: stage, limit: NotesWorkspace.maximumAssetBytes) == bytes
+                else { throw Failure.conflictingAssets }
+                continue
+            }
+            guard result.copied.count < 512, bytes.count <= 128 * 1024 * 1024 - result.bytes else {
+                result.skipped += 1
+                result.reachedCapacity = true
+                continue
+            }
             try repository.write(bytes, named: name, in: .assets, to: stage)
-            remainingBytes -= bytes.count
-            copied.insert(name)
+            result.bytes += bytes.count
+            result.copied.insert(name)
         }
-        return (copied, skipped)
+        return result
     }
 
-    private func stageRecovery(workspace: NotesWorkspace, from source: URL, to stage: URL, in repository: NotesImportRepository)
+    private func stageRecovery(workspace: NotesWorkspace, from source: URL, to stage: URL, in repository: NotesImportRepository,
+                               includeIndex: Bool = true)
         throws -> (copied: Int, skipped: Int) {
         let names = try groupedFiles(.recovery, at: source, in: repository)
         var copied = 0
         var skipped = 0
         let retained = Set(workspace.notes.keys.map { "\($0).previous.md" })
-        for key in names.keys.sorted() where key == "workspace.json" || retained.contains(key) {
+        for key in names.keys.sorted() where (includeIndex && key == "workspace.json") || retained.contains(key) {
             try Task.checkCancellation()
             let limit = key == "workspace.json" ? NotesWorkspace.maximumIndexBytes : NotesWorkspace.maximumTextBytes
             guard let matches = names[key], matches.count == 1, let name = matches.first,

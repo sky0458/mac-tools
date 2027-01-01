@@ -30,10 +30,21 @@ struct NotesWorkspaceImportSettingsView: View {
                         Text("本机已有同一工作区。")
                         Button("使用现有工作区") { migration.apply(.keepExisting) }.disabled(migration.working)
                         Button("导入为副本…") { confirm(.copy) }.disabled(migration.working)
+                        Button("预览合并") { migration.previewMerge() }.disabled(migration.working)
                     } else {
                         Button("导入工作区…") { confirm(.importWorkspace) }.disabled(migration.working)
                     }
                     Button("取消预览", action: migration.cancelPreview).disabled(migration.working)
+                }
+            }
+            if let merge = migration.merge {
+                Section("合并预览") {
+                    LabeledContent("合并后便签", value: "\(merge.noteCount) 张")
+                    LabeledContent("新增", value: "\(merge.addedGroups) 组 · \(merge.addedNotes) 张便签 · \(merge.addedImages) 张图片")
+                    if merge.duplicateNotes > 0 {
+                        LabeledContent("保留本机的同一便签", value: "\(merge.duplicateNotes) 张")
+                    }
+                    Button("合并到新工作区…", action: confirmMerge).disabled(migration.working)
                 }
             }
             if let result = migration.receipt {
@@ -53,6 +64,15 @@ struct NotesWorkspaceImportSettingsView: View {
         alert.addButton(withTitle: "导入")
         alert.addButton(withTitle: "取消")
         if alert.runModal() == .alertFirstButtonReturn { migration.apply(destination) }
+    }
+
+    private func confirmMerge() {
+        let alert = NSAlert()
+        alert.messageText = "将这些便签合并到新工作区？"
+        alert.informativeText = "合并副本保存当前工作区的便签，并补入备份中新增的项目。"
+        alert.addButton(withTitle: "创建合并副本")
+        alert.addButton(withTitle: "取消")
+        if alert.runModal() == .alertFirstButtonReturn { migration.applyMerge() }
     }
 }
 #endif

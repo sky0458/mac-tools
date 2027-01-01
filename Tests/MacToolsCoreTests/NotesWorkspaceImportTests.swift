@@ -86,6 +86,57 @@ struct NotesWorkspaceImportTests {
         await #expect(throws: NotesWorkspaceImportStore.Failure.incompatibleVersion(2)) { try await store.inspect(fixture.source) }
     }
 
+    @Test func mergingDuplicatesMakesANewWorkspaceWithBothSetsOfNotesAndPreservesLocalDuplicates() async throws {
+        let fixture = try makeSource()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let base = fixture.root.appendingPathComponent("MacTools Notes")
+        let store = NotesWorkspaceImportStore(base: base) { !$0.isEmpty }
+        let original = try await store.inspect(fixture.source)
+        let saved = try await store.apply(original.token, destination: .importWorkspace)
+        let addedID = "2dd5b767-5b57-4a80-a2bd-983fe117785f"
+        let revision = try #require(JSONSerialization.jsonObject(with: fixture.index) as? [String: Any])
+        var catalog = revision
+        var notes = try #require(catalog["notes"] as? [String: [String: Any]])
+        notes[firstID]?["title"] = "来源改名"
+        notes[addedID] = ["title": "追加便签", "group": groupID]
+        catalog["notes"] = notes
+        try JSONSerialization.data(withJSONObject: catalog).write(to: fixture.source.appendingPathComponent("workspace.json"))
+        try Data("追加".utf8).write(to: fixture.source.appendingPathComponent("notes/\(addedID).md"))
+
+        let duplicate = try await store.inspect(fixture.source)
+        let merge = try await store.previewMerge(duplicate.token)
+        #expect(merge.addedNotes == 1)
+        #expect(merge.duplicateNotes == 2)
+        #expect(merge.noteCount == 3)
+        let result = try await store.applyMerge(merge.token)
+        #expect(result.directory != saved.directory)
+        let merged = NotesWorkspaceStore(repository: NotesWorkspaceRepository(root: result.directory, recoveryRoot: base))
+        let reopened = try await merged.load(createIfMissing: false)
+        #expect(reopened.notes[firstID]?.title == "交接笔记")
+        #expect(reopened.notes[addedID]?.title == "追加便签")
+        #expect(!FileManager.default.fileExists(atPath: saved.directory.appendingPathComponent("notes/\(addedID).md").path))
+        #expect(try Data(contentsOf: result.directory.appendingPathComponent("notes/\(addedID).md")) == Data("追加".utf8))
+    }
+
+    @Test func sameNamedDifferentImagesBlockMergingAndStillAllowSeparateCopies() async throws {
+        let fixture = try makeSource()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let base = fixture.root.appendingPathComponent("MacTools Notes")
+        let store = NotesWorkspaceImportStore(base: base) { !$0.isEmpty }
+        let original = try await store.inspect(fixture.source)
+        let saved = try await store.apply(original.token, destination: .importWorkspace)
+        let changed = Data([0x89, 0x50, 0x00, 0x01])
+        try changed.write(to: fixture.source.appendingPathComponent("assets/ok.png"))
+        let duplicate = try await store.inspect(fixture.source)
+
+        await #expect(throws: NotesWorkspaceImportStore.Failure.conflictingAssets) {
+            try await store.previewMerge(duplicate.token)
+        }
+        let newCopy = try await store.apply(duplicate.token, destination: .copy)
+        #expect(try Data(contentsOf: newCopy.directory.appendingPathComponent("assets/ok.png")) == changed)
+        #expect(try Data(contentsOf: saved.directory.appendingPathComponent("assets/ok.png")) == fixture.image)
+    }
+
     private func makeSource() throws -> (root: URL, source: URL, index: Data, body: Data, image: Data) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let source = root.appendingPathComponent("PA-Notes-Fixture")

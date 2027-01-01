@@ -191,6 +191,20 @@ public struct NotesWorkspace: Codable, Equatable, Sendable {
         return copy
     }
 
+    func mergingImported(_ other: Self) throws -> Self {
+        var merged = try importedCopy(id: UUID(), keeping: Set(entries.map(\.id)))
+        merged.groups.merge(other.groups) { local, _ in local }
+        var availableWindows = Self.maximumVisible - merged.notes.values.filter(\.open).count
+        for entry in other.entries where merged.metadata(for: entry.id) == nil {
+            var metadata = entry.metadata
+            if metadata.open, availableWindows == 0 { metadata.open = false }
+            if metadata.open { availableWindows -= 1 }
+            merged.notes[Self.key(entry.id)] = metadata
+        }
+        try merged.validate()
+        return merged
+    }
+
     mutating func add(_ metadata: Metadata, for id: UUID) throws {
         guard notes.count < Self.maximumNotes else { throw Failure.tooManyNotes }
         guard notes[Self.key(id)] == nil else { throw Failure.invalidWorkspace }

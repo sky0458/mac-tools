@@ -80,6 +80,8 @@ struct NotesImportRepository: Sendable {
     }
 
     private func writeVerified(_ bytes: Data, to file: URL) throws {
+        if let available = try? file.deletingLastPathComponent().resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity,
+           available < bytes.count { throw CocoaError(.fileWriteOutOfSpace) }
         try bytes.write(to: file, options: .atomic)
         guard try BoundedFileReader.read(file, limit: bytes.count) == bytes else { throw BoundedFileReader.Failure.verificationFailed }
     }
