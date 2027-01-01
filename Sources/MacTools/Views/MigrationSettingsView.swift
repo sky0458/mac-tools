@@ -11,11 +11,13 @@ struct MigrationSettingsView: View {
     let keySwitch: KeySwitchMigrationHandler
     let rolan: RolanMigrationHandler
     let notes: NotesWorkspaceImportHandler
+    let settingsRecovery: SettingsRecoveryHandler
     let showMenuBarInventory: () -> Void
     @State private var source: Source = .ice
 
     var body: some View {
         VStack(spacing: 0) {
+            SettingsRecoveryBanner(recovery: settingsRecovery)
             Picker(localized("迁移来源"), selection: $source) {
                 Text("Ice").tag(Source.ice)
                 Text("Scroll Reverser").tag(Source.scroll)
@@ -35,6 +37,7 @@ struct MigrationSettingsView: View {
             case .notes: NotesWorkspaceImportSettingsView(migration: notes)
             }
         }
+        .onAppear { settingsRecovery.refresh() }
     }
 }
 

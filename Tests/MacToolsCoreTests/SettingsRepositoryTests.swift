@@ -133,6 +133,44 @@ struct SettingsRepositoryTests {
         #expect(try Data(contentsOf: file) == invalid)
     }
 
+    @Test func restoresTheLastVerifiedPreferencesAndArchivesTheUnreadableBytes() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appendingPathComponent("settings.json")
+        let repository = SettingsRepository(file: file)
+        let recovery = SettingsRecovery(repository: repository)
+        try repository.save(SavedSettings(menuBarEnabled: true, launcherEnabled: false))
+        try repository.update { $0.menuBarEnabled = false }
+        #expect(recovery.status() == .readable)
+
+        let damaged = Data("{\"schemaVersion\":1,".utf8)
+        try damaged.write(to: file)
+        #expect(recovery.status() == .backupAvailable)
+        try recovery.restore()
+        #expect(try repository.read() == SavedSettings(menuBarEnabled: true, launcherEnabled: false))
+        #expect(recovery.status() == .readable)
+        let archived = try FileManager.default.contentsOfDirectory(at: root.appendingPathComponent("Recovery"), includingPropertiesForKeys: nil)
+        #expect(archived.count == 1)
+        #expect(try Data(contentsOf: #require(archived.first)) == damaged)
+    }
+
+    @Test func keepsSettingsFromANewerFormatAvailableForANewerBuild() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appendingPathComponent("settings.json")
+        let repository = SettingsRepository(file: file)
+        try repository.save(SavedSettings(menuBarEnabled: true))
+        try repository.update { $0.menuBarEnabled = false }
+        let future = Data("{\"schemaVersion\":2,\"menuBarEnabled\":\"a future representation\"}".utf8)
+        try future.write(to: file)
+
+        let recovery = SettingsRecovery(repository: repository)
+        #expect(recovery.status() == .newerSchema)
+        #expect(throws: SettingsRepository.Failure.unsupportedSchema(2)) { try recovery.restore() }
+        #expect(throws: SettingsRepository.Failure.unsupportedSchema(2)) { try repository.save(SavedSettings()) }
+        #expect(try Data(contentsOf: file) == future)
+    }
+
     @Test func updatesShortcutWithoutChangingMenuBarIntent() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)

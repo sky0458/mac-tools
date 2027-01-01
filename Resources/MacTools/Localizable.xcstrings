@@ -4659,6 +4659,23 @@
         }
       }
     },
+    "应用会先将当前文件保存到恢复目录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current file will be saved to Recovery first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用会先将当前文件保存到恢复目录。"
+          }
+        }
+      }
+    },
     "应用会创建导入前的启动器快照。": {
       "extractionState": "manual",
       "localizations": {
@@ -5488,6 +5505,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复显示"
+          }
+        }
+      }
+    },
+    "恢复最近有效设置…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Last Valid Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复最近有效设置…"
+          }
+        }
+      }
+    },
+    "恢复最近有效设置？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the last valid settings?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复最近有效设置？"
           }
         }
       }
@@ -7035,6 +7086,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法开始录制。"
+          }
+        }
+      }
+    },
+    "无法恢复设置。请检查可用空间和数据目录权限。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not restore settings. Check storage space and access to the data folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法恢复设置。请检查可用空间和数据目录权限。"
           }
         }
       }
@@ -12003,6 +12071,23 @@
         }
       }
     },
+    "设置使用较新的格式。请使用支持该格式的 MacTools。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These settings use a newer format. Open them in a compatible version of MacTools."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置使用较新的格式。请使用支持该格式的 MacTools。"
+          }
+        }
+      }
+    },
     "设置导航": {
       "extractionState": "manual",
       "localizations": {
@@ -12020,6 +12105,23 @@
         }
       }
     },
+    "设置已恢复。请重新打开 MacTools 以应用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings restored. Reopen MacTools to apply them."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置已恢复。请重新打开 MacTools 以应用。"
+          }
+        }
+      }
+    },
     "设置已更新，迁移记录等待校验。": {
       "extractionState": "manual",
       "localizations": {
@@ -12033,6 +12135,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置已更新，迁移记录等待校验。"
+          }
+        }
+      }
+    },
+    "设置无法读取。请检查应用数据目录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read settings. Check access to the app data folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置无法读取。请检查应用数据目录。"
+          }
+        }
+      }
+    },
+    "设置无法读取，有可用备份。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The settings are unreadable. A backup is available."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置无法读取，有可用备份。"
           }
         }
       }

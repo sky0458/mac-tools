@@ -26,6 +26,8 @@ bash Scripts/package-mac-tools.sh
 
 将同一批次的应用包和校验值放在一起，并运行 `shasum -a 256 -c MacTools-macOS-arm64.sha256`。安装时解压并将 `MacTools.app` 放到 `/Applications`。在「关于」可手动检查项目已发布的版本。升级前可在启动器中创建快照，在便签中备份工作区。覆盖安装前先从菜单栏退出旧版本。
 
+设置保存在 `~/Library/Application Support/MacTools/`。如果偏好损坏，「数据与迁移」会检查上一版设置。恢复时会归档损坏原件，再写入已核验的备份。打开较早的应用时，请选择支持当前设置格式的构建。
+
 ### Developer ID 与公证
 
 常规 CI 生成采用临时签名的候选件。正式分发可在 Actions 手动运行 `macOS CI`，选择 `notarize` 并使用常规构建。此模式启用 Hardened Runtime，使用 Developer ID Application 签名，提交 Apple 公证并验证装订后的票据与 Gatekeeper 结果。

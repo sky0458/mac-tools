@@ -9,6 +9,7 @@ final class HostActions: NSObject, NSWindowDelegate {
     private var settings: NSWindowController?
     private var settingsNavigation: SettingsNavigation?
     private var lastSettingsPage: SettingsPage = .general
+    private lazy var settingsRecovery = SettingsRecoveryHandler(recovery: SettingsRecovery(repository: SettingsFile.repository()))
     private lazy var migration = MigrationHandler(
         store: IceMigrationStore(settings: SettingsFile.repository(), journalDirectory: SettingsFile.migrationDirectory()),
         shortcuts: menuBarShortcuts,
@@ -252,7 +253,8 @@ final class HostActions: NSObject, NSWindowDelegate {
                                         keyboard: keyboard, remoteKeyboard: remoteKeyboard, keyboardCommands: keyboardCommands,
                                         migration: migration, scrollMigration: scrollMigration,
                                         keySwitchMigration: keySwitchMigration, rolanMigration: rolanMigration,
-                                        rolanPreferencesMigration: rolanPreferencesMigration, notesMigration: notesMigration)
+                                        rolanPreferencesMigration: rolanPreferencesMigration, notesMigration: notesMigration,
+                                        settingsRecovery: settingsRecovery)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = localized("桌面工具箱设置")
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]

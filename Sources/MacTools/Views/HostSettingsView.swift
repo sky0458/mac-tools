@@ -30,6 +30,7 @@ struct HostSettingsView: View {
     @ObservedObject var rolanMigration: RolanMigrationHandler
     @ObservedObject var rolanPreferencesMigration: RolanPreferencesMigrationHandler
     @ObservedObject var notesMigration: NotesWorkspaceImportHandler
+    let settingsRecovery: SettingsRecoveryHandler
     @State private var diagnosticReport: String?
 
     private let modulePages: [SettingsPage] = [.menuBar, .scroll, .keyboard, .launcher, .notes]
@@ -105,7 +106,8 @@ struct HostSettingsView: View {
         case .permissions: PermissionOverviewView()
         case .migration:
             MigrationSettingsView(migration: migration, scroll: scrollMigration, keySwitch: keySwitchMigration,
-                                  rolan: rolanMigration, notes: notesMigration, showMenuBarInventory: showMenuBarInventory)
+                                  rolan: rolanMigration, notes: notesMigration, settingsRecovery: settingsRecovery,
+                                  showMenuBarInventory: showMenuBarInventory)
         case .about: about
         }
     }
