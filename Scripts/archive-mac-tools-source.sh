@@ -20,7 +20,7 @@ trap 'rm -rf -- "$staging"' EXIT
 
 git archive --format=tar.gz --prefix="$label/" --output="$staging/$source_archive" "$revision"
 tar -tzf "$staging/$source_archive" > "$staging/files.txt"
-for path in Package.swift LICENSE THIRD_PARTY_NOTICES.md Scripts/package-mac-tools.sh; do
+for path in Package.swift LICENSE THIRD_PARTY_NOTICES.md VERIFYING.md Scripts/package-mac-tools.sh Scripts/create-acceptance-fixtures.py; do
     grep -Fxq "$label/$path" "$staging/files.txt"
 done
 (

@@ -47,3 +47,5 @@ bash Scripts/package-mac-tools.sh
 入口负责交互与呈现，Handler 组织用例和补偿，Domain 管理业务规则，Repository 和 System 封装存储与平台调用。宿主负责组装依赖。开发期间逐单元验证，并用 macOS Runner 核对打包结果。界面、实际设备和性能以现场验收记录为准。
 
 项目按 GNU GPL v3 发行。应用包随附许可证和第三方归因。 [许可证](LICENSE) · [第三方归因](THIRD_PARTY_NOTICES.md)
+
+真机探针、合成数据和采样步骤见验收清单。 [真机验收](VERIFYING.md)
