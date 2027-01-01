@@ -7,13 +7,15 @@ import MacToolsCore
 @MainActor
 struct MenuBarPlacementReader {
     struct Snapshot {
+        let displayID: UInt32
         let visible: [MenuBarPosition]
         let membership: Set<UInt32>
     }
 
-    /// The single-item operation requires an authoritative membership read on one display.
-    func read() -> Snapshot? {
-        guard NSScreen.screens.count == 1,
+    /// Captures one display's visible order while retaining authoritative session membership.
+    func read(on displayID: UInt32) -> Snapshot? {
+        let displays = MenuBarDisplays.current()
+        guard displays.contains(where: { $0.id == displayID }),
               let membership = menuBarMembership(),
               let windows = CGWindowListCopyWindowInfo(
                 [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID
@@ -27,10 +29,11 @@ struct MenuBarPlacementReader {
                   let info = window[kCGWindowBounds as String] as? [String: Any],
                   let frame = CGRect(dictionaryRepresentation: info as CFDictionary), !frame.isEmpty,
                   frame.minX.isFinite, frame.maxX.isFinite else { return nil }
+            guard MenuBarDisplay.containing(frame, among: displays)?.id == displayID else { continue }
             visible.append(MenuBarPosition(id: id, pid: pid, minX: Double(frame.minX), maxX: Double(frame.maxX)))
         }
         guard Set(visible.map(\.id)).count == visible.count else { return nil }
-        return Snapshot(visible: visible, membership: membership)
+        return Snapshot(displayID: displayID, visible: visible, membership: membership)
     }
 
     func bounds(of position: MenuBarPosition) -> CGRect? {
@@ -38,11 +41,12 @@ struct MenuBarPlacementReader {
     }
 
     func activationPoint(for item: MenuBarTextItem) -> CGPoint? {
-        guard menuBarMembership()?.contains(item.id) == true,
-              let frame = bounds(ofWindow: item.id, owner: item.pid, requireVisible: true) else { return nil }
-        let point = CGPoint(x: frame.midX, y: frame.midY)
-        return CGDisplayBounds(item.displayID).contains(point) ? point : nil
+        guard contains(item.id), let frame = bounds(ofWindow: item.id, owner: item.pid, requireVisible: true),
+              MenuBarDisplay.containing(frame, among: MenuBarDisplays.current())?.id == item.displayID else { return nil }
+        return CGPoint(x: frame.midX, y: frame.midY)
     }
+
+    func contains(_ id: UInt32) -> Bool { menuBarMembership()?.contains(id) == true }
 
     private func bounds(ofWindow id: UInt32, owner pid: Int32, requireVisible: Bool) -> CGRect? {
         guard let windows = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]],

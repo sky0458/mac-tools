@@ -38,6 +38,7 @@ final class MenuBarSectionsHandler {
     private var alwaysDivider: NSStatusItem?
     private var hiddenDivider: NSStatusItem?
     private var layout: MenuBarSectionLayout?
+    private var displayID: UInt32?
     private var exposure: MenuBarExposure = .all
     private var returnFromAlways: MenuBarExposure = .collapsed
     private var generation = 0
@@ -51,11 +52,13 @@ final class MenuBarSectionsHandler {
 
     func prepare() -> Feedback {
         guard enabled else { return failure("请先启用菜单栏管理并授权辅助功能。") }
-        guard let snapshot = reader.read(), let entrance = ownPosition(self.entrance, in: snapshot) else {
-            return failure("无法在当前单屏菜单栏核实主入口。")
+        guard let display = MenuBarDisplays.identifier(for: self.entrance?.button?.window?.screen),
+              let snapshot = reader.read(on: display), let entrance = ownPosition(self.entrance, in: snapshot) else {
+            return failure("无法在当前显示器的菜单栏核实主入口。")
         }
         guard entrance.pid == getpid() else { return failure("主入口未核验。") }
         restore()
+        displayID = display
         alwaysDivider = makeDivider("A", label: "始终隐藏分隔线")
         hiddenDivider = makeDivider("H", label: "隐藏分隔线")
         observeEnvironment()
@@ -64,7 +67,7 @@ final class MenuBarSectionsHandler {
 
     func confirm() async -> Feedback {
         guard !changing else { return failure("正在核对上一次操作。") }
-        guard enabled, layout == nil, let snapshot = reader.read(),
+        guard enabled, layout == nil, let snapshot = readLayout(),
               let verified = captureLayout(in: snapshot) else { return failure("无法核实三区。请确认分隔线顺序和需要收起的项目。") }
 
         layout = verified
@@ -116,7 +119,8 @@ final class MenuBarSectionsHandler {
     }
 
     func canReorder(_ item: MenuBarTextItem, beside boundary: MenuBarTextItem) -> Bool {
-        guard canReorder, item.id != boundary.id, !item.isKnownLocked, let section = layout?.section(of: item.id) else { return false }
+        guard canReorder, item.id != boundary.id, !item.isKnownLocked, item.displayID == displayID,
+              boundary.displayID == item.displayID, let section = layout?.section(of: item.id) else { return false }
         return layout?.section(of: boundary.id) == section
     }
 
@@ -136,8 +140,9 @@ final class MenuBarSectionsHandler {
         guard inputAvailable, !selection.isKnownLocked,
               let application = NSRunningApplication(processIdentifier: selection.pid),
               let launched = application.launchDate, let bundle = selection.bundleID,
-              application.bundleIdentifier == bundle, !bundle.hasPrefix("com.apple."),
-              let before = reader.read(), layout.verifies(.all, visible: before.visible, membership: before.membership),
+              selection.ownerStartedAt == launched, application.bundleIdentifier == bundle, !bundle.hasPrefix("com.apple."),
+              let before = readLayout(), selection.displayID == before.displayID,
+              layout.verifies(.all, visible: before.visible, membership: before.membership),
               let original = before.visible.first(where: { $0.id == selection.id && $0.pid == selection.pid }),
               let live = captureLayout(in: before), let section = live.section(of: original.id)
         else { return failure("无法核实选中项目、分隔线或输入状态。未发送事件。") }
@@ -166,7 +171,7 @@ final class MenuBarSectionsHandler {
             sameOwnerIsVerified = true
             originalMove = nil
         case .beside(let requested, let direction):
-            guard original.id != requested.id, live.section(of: requested.id) == section,
+            guard original.id != requested.id, requested.displayID == before.displayID, live.section(of: requested.id) == section,
                   let anchor = before.visible.first(where: { $0.id == requested.id && $0.pid == requested.pid }) else {
                 return failure("拖动的两个项目需要在同一区内。")
             }
@@ -203,7 +208,7 @@ final class MenuBarSectionsHandler {
         guard down.emitted else { return failure("系统未建立移动通道，可继续手动拖动。") }
         guard down.acknowledged, transaction == generation, MenuBarMoveTransport.canPost,
               sameApplication(pid: original.pid, bundle: bundle, launched: launched),
-              let intermediate = reader.read(), intermediate.membership == before.membership,
+              let intermediate = readLayout(), intermediate.membership == before.membership,
               let newBoundary = intermediate.visible.first(where: { $0.id == boundary.id && $0.pid == boundary.pid }),
               let newRect = reader.bounds(of: newBoundary) else {
             await balanceDown(for: original, bundle: bundle, launched: launched)
@@ -221,7 +226,7 @@ final class MenuBarSectionsHandler {
             try? await Task.sleep(for: .milliseconds(150))
             guard transaction == generation, enabled, sameApplication(pid: original.pid, bundle: bundle, launched: launched)
             else { break }
-            if up.emitted, let after = reader.read(),
+            if up.emitted, let after = readLayout(),
                relocation.verifies(visible: after.visible, membership: after.membership),
                originalMove?.verifiesRestoration(visible: after.visible, membership: after.membership) != false,
                let updated = captureLayout(in: after) {
@@ -237,6 +242,11 @@ final class MenuBarSectionsHandler {
         }
         if transaction == generation { restore() }
         return failure("未能核验移动。已停止并移除分隔线，请检查项目当前位置。")
+    }
+
+    private func readLayout() -> MenuBarPlacementReader.Snapshot? {
+        guard let displayID, MenuBarDisplays.identifier(for: entrance?.button?.window?.screen) == displayID else { return nil }
+        return reader.read(on: displayID)
     }
 
     private func captureLayout(in snapshot: MenuBarPlacementReader.Snapshot) -> MenuBarSectionLayout? {
@@ -258,7 +268,7 @@ final class MenuBarSectionsHandler {
     func setStatusMenuOpen(_ open: Bool) { inStatusMenu = open; updateCollapseTimer() }
 
     func recheckPermission() {
-        if hasDividers && !enabled { restore() }
+        if hasDividers && (!enabled || MenuBarDisplays.identifier(for: entrance?.button?.window?.screen) != displayID) { restore() }
     }
 
     func restore() {
@@ -273,6 +283,7 @@ final class MenuBarSectionsHandler {
         hiddenDivider = nil
         if layout != nil { onStateChanged?(false) }
         layout = nil
+        displayID = nil
         undoMoves.removeAll()
         exposure = .all
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
@@ -285,7 +296,7 @@ final class MenuBarSectionsHandler {
         guard !changing else { return failure("正在核对上一次操作。") }
         guard let layout else { return failure("先在菜单栏项目窗口配置并确认三区。") }
         guard enabled, let always = alwaysDivider, let hidden = hiddenDivider,
-              let before = reader.read(),
+              let before = readLayout(),
               layout.verifies(exposure, visible: before.visible, membership: before.membership) else {
             restore()
             return failure("权限或项目布局已变化，已恢复显示。")
@@ -312,7 +323,7 @@ final class MenuBarSectionsHandler {
                 if transaction == generation { restore() }
                 return failure("环境已变化，分区操作已取消。")
             }
-            if let after = reader.read(),
+            if let after = readLayout(),
                layout.verifies(next, visible: after.visible, membership: after.membership) {
                 exposure = next
                 onStateChanged?(true)
@@ -363,7 +374,7 @@ final class MenuBarSectionsHandler {
     private func balanceDown(for original: MenuBarPosition, bundle: String, launched: Date) async {
         guard MenuBarMoveTransport.canPost,
               sameApplication(pid: original.pid, bundle: bundle, launched: launched),
-              let snapshot = reader.read(), snapshot.membership.contains(original.id),
+              reader.contains(original.id),
               let bounds = reader.bounds(of: original) else { return }
         _ = await MenuBarMoveTransport.send(
             .leftMouseUp, to: original.pid, windowID: original.id, point: CGPoint(x: bounds.midX, y: bounds.midY)

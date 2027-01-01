@@ -27,10 +27,10 @@ final class MenuBarShelvingHandler {
         guard !item.isKnownLocked, item.pid != getpid(), !isSystemItem(item.bundleID) else {
             return "系统项目和本应用的入口不能收纳。"
         }
-        guard let snapshot = reader.read(), verifiedTarget(item, in: snapshot) != nil,
+        guard let snapshot = reader.read(on: item.displayID), verifiedTarget(item, in: snapshot) != nil,
               let entranceID = windowID(entrance),
               snapshot.visible.contains(where: { $0.id == entranceID && $0.pid == getpid() }) else {
-            return "无法在当前单屏菜单栏核实选中项目与恢复入口。"
+            return "无法在同一显示器核实选中项目与恢复入口。"
         }
         let marker = NSStatusBar.system.statusItem(withLength: 20)
         marker.button?.title = "│"
@@ -49,7 +49,7 @@ final class MenuBarShelvingHandler {
             restore()
             return "授权或目标已变化，已移除分隔线。"
         }
-        guard let snapshot = reader.read(), let item = verifiedTarget(target, in: snapshot),
+        guard let snapshot = reader.read(on: target.displayID), let item = verifiedTarget(target, in: snapshot),
               let dividerID = windowID(divider), let entranceID = windowID(entrance),
               let separator = snapshot.visible.first(where: { $0.id == dividerID && $0.pid == getpid() }),
               let recovery = snapshot.visible.first(where: { $0.id == entranceID && $0.pid == getpid() }),
@@ -68,7 +68,7 @@ final class MenuBarShelvingHandler {
                 if transaction == generation { restore() }
                 return "环境或权限已变化，收纳已取消。"
             }
-            if let snapshot = reader.read(), plan.isShelved(visible: snapshot.visible, membership: snapshot.membership) {
+            if let snapshot = reader.read(on: target.displayID), plan.isShelved(visible: snapshot.visible, membership: snapshot.membership) {
                 shelved = true
                 onShelvingChanged?(true)
                 return "已核验选中项目收纳；可使用「恢复显示」。"
@@ -84,7 +84,7 @@ final class MenuBarShelvingHandler {
         guard let item else { return "没有本应用创建的收纳分隔线。" }
         for _ in 0..<2 {
             try? await Task.sleep(for: .milliseconds(150))
-            if let snapshot = reader.read(), verifiedTarget(item, in: snapshot) != nil {
+            if let snapshot = reader.read(on: item.displayID), verifiedTarget(item, in: snapshot) != nil {
                 return "已核验选中项目重新显示。"
             }
         }
@@ -118,7 +118,8 @@ final class MenuBarShelvingHandler {
     }
 
     private func verifiedTarget(_ item: MenuBarTextItem, in snapshot: MenuBarPlacementReader.Snapshot) -> MenuBarPosition? {
-        guard let application = NSRunningApplication(processIdentifier: item.pid),
+        guard item.displayID == snapshot.displayID, let application = NSRunningApplication(processIdentifier: item.pid),
+              let started = item.ownerStartedAt, application.launchDate == started,
               let bundle = item.bundleID, bundle == application.bundleIdentifier, !isSystemItem(bundle)
         else { return nil }
         return snapshot.visible.first { $0.id == item.id && $0.pid == item.pid }
