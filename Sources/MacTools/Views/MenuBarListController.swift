@@ -4,7 +4,7 @@ import MacToolsCore
 
 @MainActor
 final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
-    private static let rowDragType = NSPasteboard.PasteboardType("io.github.sky0458.macutilitysuite.menubar-item")
+    private static let rowDragType = NSPasteboard.PasteboardType("io.github.sky0458.mactools.menubar-item")
     private let handler = MenuBarInventoryHandler()
     private let search = NSSearchField()
     private let table = NSTableView()

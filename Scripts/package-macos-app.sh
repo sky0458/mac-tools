@@ -43,6 +43,9 @@ if [[ -d "$catalog_directory" ]]; then
         xcrun xcstringstool compile --output-directory "$app/Contents/Resources" "$catalog"
     done
 fi
+if [[ "$product" == MacTools ]]; then
+    install -m 0644 "$catalog_directory/MacTools.icns" "$app/Contents/Resources/MacTools.icns"
+fi
 
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - --timestamp=none "$app"
@@ -64,6 +67,9 @@ if [[ -d "$catalog_directory" ]]; then
         plutil -lint "$unpacked_app/Contents/Resources/$language.lproj/Localizable.strings" \
             "$unpacked_app/Contents/Resources/$language.lproj/InfoPlist.strings"
     done
+fi
+if [[ "$product" == MacTools ]]; then
+    cmp "$catalog_directory/MacTools.icns" "$unpacked_app/Contents/Resources/MacTools.icns"
 fi
 build_info="$(xcrun vtool -show-build "$unpacked_executable")"
 grep -Eq '^[[:space:]]*minos[[:space:]]+14\.0([[:space:]]|$)' <<< "$build_info"
