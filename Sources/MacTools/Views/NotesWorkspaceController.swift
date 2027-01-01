@@ -46,7 +46,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         table.dataSource = self
         table.target = self
         table.doubleAction = #selector(openSelected)
-        table.setAccessibilityLabel("工作区便签")
+        table.setAccessibilityLabel(localized("工作区便签"))
 
         let list = NSScrollView()
         list.documentView = table
@@ -54,33 +54,33 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         list.autohidesScrollers = true
         list.drawsBackground = false
 
-        add.title = "新建便签"
+        add.title = localized("新建便签")
         add.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
         add.imagePosition = .imageLeading
         add.bezelStyle = .rounded
         add.target = self
         add.action = #selector(create)
-        openButton.title = "打开"
+        openButton.title = localized("打开")
         openButton.target = self
         openButton.action = #selector(openSelected)
         openButton.bezelStyle = .rounded
         openButton.keyEquivalent = "\r"
-        manage.title = "管理"
+        manage.title = localized("管理")
         manage.bezelStyle = .rounded
         manage.target = self
         manage.action = #selector(showManagement(_:))
 
-        let reload = NSButton(image: NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "刷新便签") ?? NSImage(),
+        let reload = NSButton(image: NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: localized("刷新便签")) ?? NSImage(),
                               target: self, action: #selector(refresh))
         reload.bezelStyle = .roundRect
         let toolbar = NSStackView(views: [reload, manage, add, openButton])
         toolbar.spacing = 7
         groups.action = #selector(changeFilter)
         groups.target = self
-        groups.setAccessibilityLabel("按便签分组筛选")
+        groups.setAccessibilityLabel(localized("按便签分组筛选"))
         search.delegate = self
-        search.placeholderString = "搜索标题"
-        search.setAccessibilityLabel("搜索便签标题")
+        search.placeholderString = localized("搜索标题")
+        search.setAccessibilityLabel(localized("搜索便签标题"))
         search.maximumRecents = 0
         let filters = NSStackView(views: [groups, search])
         filters.spacing = 7
@@ -118,7 +118,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     func makePanel() -> NSPanel {
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 335, height: 285),
                             styleMask: [.titled, .closable, .utilityWindow, .resizable], backing: .buffered, defer: false)
-        panel.title = "便签"
+        panel.title = localized("便签")
         panel.minSize = NSSize(width: 290, height: 216)
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
@@ -198,7 +198,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
 
     func prepareToDisable() async -> Bool {
         let papers = editors.values.compactMap { $0.contentViewController as? NoteEditorController }
-        guard papers.allSatisfy(\.canSuspendForDisable), start("正在保存便签…") else { return false }
+        guard papers.allSatisfy(\.canSuspendForDisable), start(localized("正在保存便签…")) else { return false }
         preparingToDisable = true
         activeMenu?.cancelTracking()
         groups.menu?.cancelTracking()
@@ -220,7 +220,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             for paper in editors.values {
                 (paper.contentViewController as? NoteEditorController)?.resumeEditing()
             }
-            status.stringValue = "便签仍可编辑。"
+            status.stringValue = localized("便签仍可编辑。")
             finish()
         }
     }
@@ -233,7 +233,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         let name = NSTextField(labelWithString: metadata.name)
         name.font = .systemFont(ofSize: 13, weight: .medium)
         name.lineBreakMode = .byTruncatingTail
-        guard metadata.pinned, let image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: "已置顶")
+        guard metadata.pinned, let image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: localized("已置顶"))
         else { return name }
         let pin = NSImageView(image: image)
         pin.contentTintColor = .secondaryLabelColor
@@ -251,7 +251,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     @objc private func changeFilter() { reloadRows() }
 
     @objc private func refresh() {
-        guard start("正在读取便签…") else { return }
+        guard start(localized("正在读取便签…")) else { return }
         Task { [weak self] in
             guard let self else { return }
             defer { self.finish() }
@@ -266,12 +266,12 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
 
     @objc private func create() {
         guard session.canOpenAnother else {
-            status.stringValue = "最多同时打开 12 张便签。"
+            status.stringValue = localized("最多同时打开 12 张便签。")
             return
         }
         guard scope != .trash else { return }
         let group = selectedGroup
-        guard start("正在新建…") else { return }
+        guard start(localized("正在新建…")) else { return }
         Task { [weak self] in
             guard let self else { return }
             defer { self.finish() }
@@ -297,16 +297,16 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             return
         }
         guard session.canOpenAnother else {
-            status.stringValue = "最多同时打开 12 张便签。"
+            status.stringValue = localized("最多同时打开 12 张便签。")
             return
         }
-        guard start("正在打开…") else { return }
+        guard start(localized("正在打开…")) else { return }
         Task { [weak self] in
             guard let self else { return }
             defer { self.finish() }
             do {
                 self.showEditor(try await self.notes.open(id))
-                self.status.stringValue = "\(self.rows.count) 张便签"
+                self.status.stringValue = localized("%@ 张便签", self.rows.count.formatted())
             } catch {
                 self.status.stringValue = self.notes.message(for: error)
             }
@@ -317,10 +317,10 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         let opened = Set(session.openNotes)
         let capacity = NotesWorkspace.maximumVisible - opened.count
         guard capacity > 0 else {
-            status.stringValue = "最多同时打开 12 张便签。"
+            status.stringValue = localized("最多同时打开 12 张便签。")
             return
         }
-        guard start("正在打开保存的便签…") else { return }
+        guard start(localized("正在打开保存的便签…")) else { return }
         Task { [weak self] in
             guard let self else { return }
             defer { self.finish() }
@@ -328,11 +328,11 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
                 let result = try await self.notes.openRemembered(excluding: opened, limit: capacity)
                 for editor in result.editors { self.showEditor(editor) }
                 if result.unavailable > 0 {
-                    self.status.stringValue = "已打开 \(result.editors.count) 张，\(result.unavailable) 张无法读取。"
+                    self.status.stringValue = localized("已打开 %@ 张，%@ 张无法读取。", result.editors.count.formatted(), result.unavailable.formatted())
                 } else if result.deferred > 0 {
-                    self.status.stringValue = "已打开 \(result.editors.count) 张，其余可在有空位时打开。"
+                    self.status.stringValue = localized("已打开 %@ 张，其余可在有空位时打开。", result.editors.count.formatted())
                 } else {
-                    self.status.stringValue = "已打开 \(result.editors.count) 张便签。"
+                    self.status.stringValue = localized("已打开 %@ 张便签。", result.editors.count.formatted())
                 }
             } catch {
                 self.status.stringValue = self.notes.message(for: error)
@@ -405,7 +405,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             table.selectRowIndexes(IndexSet(integer: index), byExtendingSelection: false)
             table.scrollRowToVisible(index)
         }
-        status.stringValue = rows.isEmpty ? "没有匹配的便签" : "\(rows.count) 张便签"
+        status.stringValue = rows.isEmpty ? localized("没有匹配的便签") : localized("%@ 张便签", rows.count.formatted())
         updateControls()
     }
 
@@ -422,13 +422,13 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
 
     private func installFilters(_ workspace: NotesWorkspace, selecting current: NotesWorkspace.Scope) {
         groups.removeAllItems()
-        groups.addItem(withTitle: "全部便签")
+        groups.addItem(withTitle: localized("全部便签"))
         for group in workspace.orderedGroups {
             let item = NSMenuItem(title: group.name, action: nil, keyEquivalent: "")
             item.representedObject = group.id
             groups.menu?.addItem(item)
         }
-        let trash = NSMenuItem(title: "回收区", action: nil, keyEquivalent: "")
+        let trash = NSMenuItem(title: localized("回收区"), action: nil, keyEquivalent: "")
         trash.representedObject = "trash"
         groups.menu?.addItem(trash)
         switch current {
@@ -442,18 +442,18 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
 
     @objc private func showManagement(_ sender: NSButton) {
         let menu = NSMenu()
-        menu.addItem(command("新建工作区…", #selector(createWorkspace)))
-        menu.addItem(command("打开工作区…", #selector(openWorkspace)))
-        if notes.workspace != nil { menu.addItem(command("备份工作区…", #selector(backUpWorkspace))) }
-        if lastBackup != nil { menu.addItem(command("在访达中查看备份", #selector(revealBackup))) }
+        menu.addItem(command(localized("新建工作区…"), #selector(createWorkspace)))
+        menu.addItem(command(localized("打开工作区…"), #selector(openWorkspace)))
+        if notes.workspace != nil { menu.addItem(command(localized("备份工作区…"), #selector(backUpWorkspace))) }
+        if lastBackup != nil { menu.addItem(command(localized("在访达中查看备份"), #selector(revealBackup))) }
         if notes.reference != nil {
-            menu.addItem(command("重新定位工作区…", #selector(relocateWorkspace)))
-            menu.addItem(command("打开默认工作区", #selector(openBuiltInWorkspace)))
+            menu.addItem(command(localized("重新定位工作区…"), #selector(relocateWorkspace)))
+            menu.addItem(command(localized("打开默认工作区"), #selector(openBuiltInWorkspace)))
         }
         if let workspace = notes.workspace {
             let opened = Set(session.openNotes)
             if workspace.entries.contains(where: { $0.metadata.open && !opened.contains($0.id) }) {
-                menu.addItem(command("打开已保存的便签窗口", #selector(showRememberedPapers)))
+                menu.addItem(command(localized("打开已保存的便签窗口"), #selector(showRememberedPapers)))
             }
             menu.addItem(.separator())
             addManagementItems(to: menu, workspace: workspace)
@@ -464,27 +464,27 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     private func addManagementItems(to menu: NSMenu, workspace: NotesWorkspace) {
-        menu.addItem(command("新建分组…", #selector(addGroup)))
+        menu.addItem(command(localized("新建分组…"), #selector(addGroup)))
         if selectedGroup != nil {
-            menu.addItem(command("重命名分组…", #selector(renameGroup)))
-            menu.addItem(command("移除分组…", #selector(removeGroup)))
+            menu.addItem(command(localized("重命名分组…"), #selector(renameGroup)))
+            menu.addItem(command(localized("移除分组…"), #selector(removeGroup)))
         }
         guard let selectedEntry else { return }
         menu.addItem(.separator())
         if selectedEntry.metadata.trashed {
-            menu.addItem(command("恢复便签", #selector(openSelected)))
+            menu.addItem(command(localized("恢复便签"), #selector(openSelected)))
             return
         }
-        menu.addItem(command(selectedEntry.metadata.pinned ? "取消置顶" : "置顶便签", #selector(togglePin)))
-        let paper = NSMenuItem(title: "纸色", action: nil, keyEquivalent: "")
+        menu.addItem(command(selectedEntry.metadata.pinned ? localized("取消置顶") : localized("置顶便签"), #selector(togglePin)))
+        let paper = NSMenuItem(title: localized("纸色"), action: nil, keyEquivalent: "")
         let colors = NSMenu()
         for color in NotesWorkspace.Paper.allCases {
             let title = switch color {
-            case .yellow: "暖黄"
-            case .blue: "淡蓝"
-            case .green: "浅绿"
-            case .rose: "浅玫瑰"
-            case .plain: "系统底色"
+            case .yellow: localized("暖黄")
+            case .blue: localized("淡蓝")
+            case .green: localized("浅绿")
+            case .rose: localized("浅玫瑰")
+            case .plain: localized("系统底色")
             }
             let choice = command(title, #selector(changePaper(_:)))
             choice.representedObject = color.rawValue
@@ -493,10 +493,10 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         }
         paper.submenu = colors
         menu.addItem(paper)
-        menu.addItem(command("重命名便签…", #selector(renameNote)))
-        let move = NSMenuItem(title: "移动到", action: nil, keyEquivalent: "")
+        menu.addItem(command(localized("重命名便签…"), #selector(renameNote)))
+        let move = NSMenuItem(title: localized("移动到"), action: nil, keyEquivalent: "")
         let destinations = NSMenu()
-        destinations.addItem(command("未分组", #selector(moveNote(_:))))
+        destinations.addItem(command(localized("未分组"), #selector(moveNote(_:))))
         for group in workspace.orderedGroups where group.id != selectedEntry.metadata.group {
             let choice = command(group.name, #selector(moveNote(_:)))
             choice.representedObject = group.id
@@ -504,7 +504,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         }
         move.submenu = destinations
         menu.addItem(move)
-        menu.addItem(command("移到回收区", #selector(trashNote)))
+        menu.addItem(command(localized("移到回收区"), #selector(trashNote)))
     }
 
     private func command(_ title: String, _ action: Selector) -> NSMenuItem {
@@ -514,31 +514,31 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     @objc private func createWorkspace() {
-        guard let directory = chooseDirectory("选择用于新建工作区的空文件夹", label: "选取空文件夹", allowNew: true),
-              let name = prompt("工作区名称", current: directory.lastPathComponent) else { return }
+        guard let directory = chooseDirectory(localized("选择用于新建工作区的空文件夹"), label: localized("选取空文件夹"), allowNew: true),
+              let name = prompt(localized("工作区名称"), current: directory.lastPathComponent) else { return }
         switchWorkspace(.create(directory, name: name))
     }
 
     @objc private func openWorkspace() {
-        guard let directory = chooseDirectory("选择已有便签工作区", label: "打开") else { return }
+        guard let directory = chooseDirectory(localized("选择已有便签工作区"), label: localized("打开")) else { return }
         switchWorkspace(.open(directory))
     }
 
     @objc private func relocateWorkspace() {
         guard let reference = notes.reference,
-              let directory = chooseDirectory("选择原工作区的新位置", label: "重新定位") else { return }
+              let directory = chooseDirectory(localized("选择原工作区的新位置"), label: localized("重新定位")) else { return }
         switchWorkspace(.relocate(directory, expected: reference.id))
     }
 
     @objc private func openBuiltInWorkspace() { switchWorkspace(.builtIn) }
 
     @objc private func backUpWorkspace() {
-        guard let directory = chooseDirectory("选择备份存放位置", label: "备份", allowNew: true) else { return }
-        preservingOpenEditors("正在备份工作区…") { [weak self] _ in
+        guard let directory = chooseDirectory(localized("选择备份存放位置"), label: localized("备份"), allowNew: true) else { return }
+        preservingOpenEditors(localized("正在备份工作区…")) { [weak self] _ in
             guard let self else { return }
             let archive = try await self.notes.backup(to: directory)
             self.lastBackup = archive
-            self.status.stringValue = "已保存工作区备份。"
+            self.status.stringValue = localized("已保存工作区备份。")
         }
     }
 
@@ -558,7 +558,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     private func switchWorkspace(_ choice: NotesHandler.WorkspaceChoice) {
-        preservingOpenEditors("正在切换工作区…") { [weak self] oldPanels in
+        preservingOpenEditors(localized("正在切换工作区…")) { [weak self] oldPanels in
             guard let self else { return }
             let previousID = self.notes.workspace?.id
             let previousLocation = self.notes.reference?.directory.standardizedFileURL
@@ -587,7 +587,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             }
             for editor in oldEditors {
                 guard await editor.pauseEditingAndSave() else {
-                    self.status.stringValue = "请先保存便签或另存为 Markdown。"
+                    self.status.stringValue = localized("请先保存便签或另存为 Markdown。")
                     return
                 }
             }
@@ -600,29 +600,29 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     @objc private func addGroup() {
-        guard let name = prompt("新建分组", current: "") else { return }
+        guard let name = prompt(localized("新建分组"), current: "") else { return }
         let id = UUID()
         edit(.addGroup(id: id, name: name), selecting: .group(id))
     }
 
     @objc private func renameGroup() {
         guard let id = selectedGroup, let group = notes.workspace?.orderedGroups.first(where: { $0.id == id }),
-              let name = prompt("重命名分组", current: group.name) else { return }
+              let name = prompt(localized("重命名分组"), current: group.name) else { return }
         edit(.renameGroup(id: id, name: name))
     }
 
     @objc private func removeGroup() {
         guard let id = selectedGroup else { return }
         let alert = NSAlert()
-        alert.messageText = "移除所选分组？"
-        alert.informativeText = "其中的便签会移到未分组。"
-        alert.addButton(withTitle: "取消")
-        alert.addButton(withTitle: "移除分组")
+        alert.messageText = localized("移除所选分组？")
+        alert.informativeText = localized("其中的便签会移到未分组。")
+        alert.addButton(withTitle: localized("取消"))
+        alert.addButton(withTitle: localized("移除分组"))
         if alert.runModal() == .alertSecondButtonReturn { edit(.removeGroup(id), selecting: .all) }
     }
 
     @objc private func renameNote() {
-        guard let selectedEntry, let title = prompt("重命名便签", current: selectedEntry.metadata.name) else { return }
+        guard let selectedEntry, let title = prompt(localized("重命名便签"), current: selectedEntry.metadata.name) else { return }
         edit(.renameNote(id: selectedEntry.id, title: title))
     }
 
@@ -648,7 +648,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     private func edit(_ edit: NotesWorkspace.Edit, selecting filter: NotesWorkspace.Scope? = nil, closing panel: NSPanel? = nil) {
-        guard start("正在保存…") else { return }
+        guard start(localized("正在保存…")) else { return }
         Task { [weak self] in
             guard let self else { return }
             let editor = panel?.contentViewController as? NoteEditorController
@@ -657,7 +657,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
                 self.finish()
             }
             if let editor, !(await editor.pauseEditingAndSave()) {
-                self.status.stringValue = "请先保存便签或另存为 Markdown。"
+                self.status.stringValue = localized("请先保存便签或另存为 Markdown。")
                 return
             }
             do {
@@ -680,11 +680,11 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     private func prompt(_ message: String, current: String) -> String? {
         let alert = NSAlert()
         alert.messageText = message
-        alert.addButton(withTitle: "保存")
-        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: localized("保存"))
+        alert.addButton(withTitle: localized("取消"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 235, height: 24))
         field.stringValue = current
-        field.setAccessibilityLabel("名称")
+        field.setAccessibilityLabel(localized("名称"))
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         return alert.runModal() == .alertFirstButtonReturn ? field.stringValue : nil
@@ -707,7 +707,7 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         add.isEnabled = !loading && notes.workspace != nil && scope != .trash
         manage.isEnabled = !loading
         openButton.isEnabled = !loading && rows.indices.contains(table.selectedRow)
-        openButton.title = scope == .trash ? "恢复" : "打开"
+        openButton.title = scope == .trash ? localized("恢复") : localized("打开")
     }
 }
 #endif

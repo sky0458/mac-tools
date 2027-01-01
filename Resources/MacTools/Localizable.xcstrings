@@ -18,6 +18,57 @@
         }
       }
     },
+    "%@ 份": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ drafts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 份"
+          }
+        }
+      }
+    },
+    "%@ 张": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 张"
+          }
+        }
+      }
+    },
+    "%@ 张便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 张便签"
+          }
+        }
+      }
+    },
     "%@ 次": {
       "extractionState": "manual",
       "localizations": {
@@ -52,6 +103,40 @@
         }
       }
     },
+    "%@ 组 · %@ 张": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ groups · %@ notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 组 · %@ 张"
+          }
+        }
+      }
+    },
+    "%@ 组 · %@ 张便签 · %@ 张图片": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ groups · %@ notes · %@ images"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 组 · %@ 张便签 · %@ 张图片"
+          }
+        }
+      }
+    },
     "%@ 选择     ↩ 打开     ⌘1–9 快速打开     Esc 关闭": {
       "extractionState": "manual",
       "localizations": {
@@ -69,6 +154,23 @@
         }
       }
     },
+    "%@ 项": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entries"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 项"
+          }
+        }
+      }
+    },
     "%@（%@）。当前生效的快捷键未变。": {
       "extractionState": "manual",
       "localizations": {
@@ -82,6 +184,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@（%@）。当前生效的快捷键未变。"
+          }
+        }
+      }
+    },
+    "Markdown 正文": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown Source"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown 正文"
+          }
+        }
+      }
+    },
+    "Markdown 预览": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown Preview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown 预览"
+          }
+        }
+      }
+    },
+    "PA 便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PA Notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PA 便签"
           }
         }
       }
@@ -137,6 +290,40 @@
         }
       }
     },
+    "与正文相同": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identical to Note"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与正文相同"
+          }
+        }
+      }
+    },
+    "使用现有工作区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Existing Workspace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用现有工作区"
+          }
+        }
+      }
+    },
     "使用频次": {
       "extractionState": "manual",
       "localizations": {
@@ -188,6 +375,74 @@
         }
       }
     },
+    "便签仍可编辑。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can continue editing your notes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "便签仍可编辑。"
+          }
+        }
+      }
+    },
+    "便签仍在处理或有未保存内容，请回到便签窗口处理后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish pending edits or attachments in Notes and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "便签仍在处理或有未保存内容，请回到便签窗口处理后重试。"
+          }
+        }
+      }
+    },
+    "便签已移除或无法读取。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This note was removed or cannot be read."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "便签已移除或无法读取。"
+          }
+        }
+      }
+    },
+    "便签文件超出大小限制。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This note exceeds the file size limit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "便签文件超出大小限制。"
+          }
+        }
+      }
+    },
     "便签显隐": {
       "extractionState": "manual",
       "localizations": {
@@ -201,6 +456,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "便签显隐"
+          }
+        }
+      }
+    },
+    "便签正文需要使用 UTF-8。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The note’s Markdown file must use UTF-8."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "便签正文需要使用 UTF-8。"
           }
         }
       }
@@ -222,6 +494,40 @@
         }
       }
     },
+    "保存失败，恢复稿已保存。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the note. Your edit is in a recovery draft."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存失败，恢复稿已保存。"
+          }
+        }
+      }
+    },
+    "保存失败，请另存。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the note. Use Save As to keep a copy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存失败，请另存。"
+          }
+        }
+      }
+    },
     "保存的快捷键不受支持，可重新录制。": {
       "extractionState": "manual",
       "localizations": {
@@ -239,6 +545,23 @@
         }
       }
     },
+    "保留本机的同一便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Matching Local Notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留本机的同一便签"
+          }
+        }
+      }
+    },
     "保留记录并退出": {
       "extractionState": "manual",
       "localizations": {
@@ -252,6 +575,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "保留记录并退出"
+          }
+        }
+      }
+    },
+    "先切换到其他工作区，再撤销当前工作区的导入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch workspaces before undoing the import of the active workspace."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先切换到其他工作区，再撤销当前工作区的导入。"
+          }
+        }
+      }
+    },
+    "全部便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部便签"
           }
         }
       }
@@ -341,6 +698,57 @@
         }
       }
     },
+    "关闭比较": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Comparison"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭比较"
+          }
+        }
+      }
+    },
+    "关闭预览": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Preview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭预览"
+          }
+        }
+      }
+    },
+    "其中的便签会移到未分组。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes in this group will move to Ungrouped."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其中的便签会移到未分组。"
+          }
+        }
+      }
+    },
     "分组": {
       "extractionState": "manual",
       "localizations": {
@@ -354,6 +762,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "分组"
+          }
+        }
+      }
+    },
+    "分组与便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groups and Notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分组与便签"
+          }
+        }
+      }
+    },
+    "分组已移除，请刷新。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This group was removed. Refresh the workspace."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分组已移除，请刷新。"
           }
         }
       }
@@ -392,6 +834,23 @@
         }
       }
     },
+    "创建合并副本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Merged Copy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建合并副本"
+          }
+        }
+      }
+    },
     "创建快照": {
       "extractionState": "manual",
       "localizations": {
@@ -426,6 +885,23 @@
         }
       }
     },
+    "刷新便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh Notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新便签"
+          }
+        }
+      }
+    },
     "刷新权限状态": {
       "extractionState": "manual",
       "localizations": {
@@ -456,6 +932,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "刷新项目库"
+          }
+        }
+      }
+    },
+    "匹配的旧恢复稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matched Recovery Drafts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匹配的旧恢复稿"
           }
         }
       }
@@ -507,6 +1000,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消置顶"
+          }
+        }
+      }
+    },
+    "取消预览": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Preview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消预览"
+          }
+        }
+      }
+    },
+    "另存为…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save As…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另存为…"
+          }
+        }
+      }
+    },
+    "可继续显示": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Open Windows"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可继续显示"
+          }
+        }
+      }
+    },
+    "合并到新工作区…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge Into New Workspace…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并到新工作区…"
+          }
+        }
+      }
+    },
+    "合并副本保存当前工作区的便签，并补入备份中新增的项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The merged copy keeps current notes and adds new items from the backup."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并副本保存当前工作区的便签，并补入备份中新增的项目。"
+          }
+        }
+      }
+    },
+    "合并后便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes After Merge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并后便签"
+          }
+        }
+      }
+    },
+    "合并后超过工作区容量，可另建副本。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The merged workspace would exceed capacity. Import a separate copy instead."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并后超过工作区容量，可另建副本。"
+          }
+        }
+      }
+    },
+    "合并预览": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge Preview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并预览"
+          }
+        }
+      }
+    },
+    "同名图片的内容不同，可分别保留为工作区副本。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images with the same name have different contents. Keep them in separate workspace copies."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名图片的内容不同，可分别保留为工作区副本。"
           }
         }
       }
@@ -732,6 +1378,91 @@
         }
       }
     },
+    "回收区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回收区"
+          }
+        }
+      }
+    },
+    "图片…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片…"
+          }
+        }
+      }
+    },
+    "图片不可用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片不可用"
+          }
+        }
+      }
+    },
+    "图片超过 16 MiB、8,192 像素长边或 1,200 万像素限制。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an image up to 16 MiB, 8,192 pixels on its longest side, and 12 megapixels."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片超过 16 MiB、8,192 像素长边或 1,200 万像素限制。"
+          }
+        }
+      }
+    },
+    "在便签中打开": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在便签中打开"
+          }
+        }
+      }
+    },
     "在启动器执行需要控制其他应用的操作时，由 macOS 请求授权。": {
       "extractionState": "manual",
       "localizations": {
@@ -766,6 +1497,57 @@
         }
       }
     },
+    "在访达中查看": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在访达中查看"
+          }
+        }
+      }
+    },
+    "在访达中查看备份": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Backup in Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在访达中查看备份"
+          }
+        }
+      }
+    },
+    "在访达显示": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在访达显示"
+          }
+        }
+      }
+    },
     "备份": {
       "extractionState": "manual",
       "localizations": {
@@ -779,6 +1561,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "备份"
+          }
+        }
+      }
+    },
+    "备份工作区…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back Up Workspace…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份工作区…"
           }
         }
       }
@@ -834,6 +1633,40 @@
         }
       }
     },
+    "导入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
+          }
+        }
+      }
+    },
+    "导入为副本…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import as Copy…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入为副本…"
+          }
+        }
+      }
+    },
     "导入前": {
       "extractionState": "manual",
       "localizations": {
@@ -847,6 +1680,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入前"
+          }
+        }
+      }
+    },
+    "导入工作区…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Workspace…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入工作区…"
+          }
+        }
+      }
+    },
+    "导入这个便签工作区？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import this Notes workspace?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入这个便签工作区？"
+          }
+        }
+      }
+    },
+    "导入预览": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Preview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入预览"
+          }
+        }
+      }
+    },
+    "将这些便签合并到新工作区？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge these notes into a new workspace?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将这些便签合并到新工作区？"
           }
         }
       }
@@ -902,6 +1803,159 @@
         }
       }
     },
+    "工作区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区"
+          }
+        }
+      }
+    },
+    "工作区便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspace Notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区便签"
+          }
+        }
+      }
+    },
+    "工作区名称": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspace Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区名称"
+          }
+        }
+      }
+    },
+    "工作区将复制到本机。完成后可在便签中打开。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workspace is copied to this Mac. Open it in Notes after import."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区将复制到本机。完成后可在便签中打开。"
+          }
+        }
+      }
+    },
+    "工作区已变化，请刷新。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workspace changed. Refresh it and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区已变化，请刷新。"
+          }
+        }
+      }
+    },
+    "工作区已达到 512 张便签。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This workspace has reached its limit of 512 notes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区已达到 512 张便签。"
+          }
+        }
+      }
+    },
+    "工作区已达到 64 个分组。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This workspace has reached its limit of 64 groups."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区已达到 64 个分组。"
+          }
+        }
+      }
+    },
+    "工作区版本 %@ 暂不可直接导入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct import is unavailable for workspace version %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区版本 %@ 暂不可直接导入。"
+          }
+        }
+      }
+    },
+    "工作区索引损坏或含无效条目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workspace index is damaged or contains invalid entries."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区索引损坏或含无效条目。"
+          }
+        }
+      }
+    },
     "已保存": {
       "extractionState": "manual",
       "localizations": {
@@ -915,6 +1969,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已保存"
+          }
+        }
+      }
+    },
+    "已保存工作区备份。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspace backup saved."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存工作区备份。"
           }
         }
       }
@@ -936,6 +2007,23 @@
         }
       }
     },
+    "已另存 Markdown 副本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown copy saved"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已另存 Markdown 副本"
+          }
+        }
+      }
+    },
     "已启用": {
       "extractionState": "manual",
       "localizations": {
@@ -949,6 +2037,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已启用"
+          }
+        }
+      }
+    },
+    "已导入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入"
           }
         }
       }
@@ -1021,6 +2126,57 @@
         }
       }
     },
+    "已打开 %@ 张便签。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opened %@ notes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已打开 %@ 张便签。"
+          }
+        }
+      }
+    },
+    "已打开 %@ 张，%@ 张无法读取。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opened %@ · Could not read %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已打开 %@ 张，%@ 张无法读取。"
+          }
+        }
+      }
+    },
+    "已打开 %@ 张，其余可在有空位时打开。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opened %@ notes. Close some notes to open the rest."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已打开 %@ 张，其余可在有空位时打开。"
+          }
+        }
+      }
+    },
     "已打开「%@」。": {
       "extractionState": "manual",
       "localizations": {
@@ -1051,6 +2207,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已授权"
+          }
+        }
+      }
+    },
+    "已撤销导入，工作区复制件已移到恢复区。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import undone. The copied workspace is in Recovery."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已撤销导入，工作区复制件已移到恢复区。"
           }
         }
       }
@@ -1187,6 +2360,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "应用…"
+          }
+        }
+      }
+    },
+    "应用会把这个工作区及其内容移到本机恢复区。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The workspace and its contents will move to local Recovery."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用会把这个工作区及其内容移到本机恢复区。"
           }
         }
       }
@@ -1344,6 +2534,23 @@
         }
       }
     },
+    "待定位的图片": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing Images"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待定位的图片"
+          }
+        }
+      }
+    },
     "待核验": {
       "extractionState": "manual",
       "localizations": {
@@ -1412,6 +2619,40 @@
         }
       }
     },
+    "恢复": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复"
+          }
+        }
+      }
+    },
+    "恢复便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Note"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复便签"
+          }
+        }
+      }
+    },
     "恢复分组和顺序（%@ → %@ 组）。": {
       "extractionState": "manual",
       "localizations": {
@@ -1463,6 +2704,23 @@
         }
       }
     },
+    "恢复文件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复文件"
+          }
+        }
+      }
+    },
     "恢复此快照": {
       "extractionState": "manual",
       "localizations": {
@@ -1476,6 +2734,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复此快照"
+          }
+        }
+      }
+    },
+    "恢复稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery Draft"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复稿"
           }
         }
       }
@@ -1531,6 +2806,40 @@
         }
       }
     },
+    "所选目录属于另一个工作区。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected folder belongs to a different workspace."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选目录属于另一个工作区。"
+          }
+        }
+      }
+    },
+    "所选目录缺少工作区索引。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected folder is missing its workspace index."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选目录缺少工作区索引。"
+          }
+        }
+      }
+    },
     "手动": {
       "extractionState": "manual",
       "localizations": {
@@ -1548,6 +2857,23 @@
         }
       }
     },
+    "打开": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开"
+          }
+        }
+      }
+    },
     "打开便签管理…": {
       "extractionState": "manual",
       "localizations": {
@@ -1561,6 +2887,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开便签管理…"
+          }
+        }
+      }
+    },
+    "打开工作区…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Workspace…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开工作区…"
+          }
+        }
+      }
+    },
+    "打开已保存的便签窗口": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Saved Note Windows"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开已保存的便签窗口"
           }
         }
       }
@@ -1701,6 +3061,23 @@
         }
       }
     },
+    "打开默认工作区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Default Workspace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开默认工作区"
+          }
+        }
+      }
+    },
     "拟分配": {
       "extractionState": "manual",
       "localizations": {
@@ -1731,6 +3108,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "按下组合键，或按 Esc 取消。"
+          }
+        }
+      }
+    },
+    "按便签分组筛选": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter by Note Group"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按便签分组筛选"
           }
         }
       }
@@ -1786,6 +3180,40 @@
         }
       }
     },
+    "插入图片": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert Image"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插入图片"
+          }
+        }
+      }
+    },
+    "搜索便签标题": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Note Titles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索便签标题"
+          }
+        }
+      }
+    },
     "搜索启动器项目": {
       "extractionState": "manual",
       "localizations": {
@@ -1799,6 +3227,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索启动器项目"
+          }
+        }
+      }
+    },
+    "搜索标题": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Titles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索标题"
           }
         }
       }
@@ -1833,6 +3278,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索项目"
+          }
+        }
+      }
+    },
+    "撤销「%@」的导入？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo the import of “%@”?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销「%@」的导入？"
+          }
+        }
+      }
+    },
+    "撤销导入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销导入"
+          }
+        }
+      }
+    },
+    "撤销的工作区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverted Workspace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销的工作区"
+          }
+        }
+      }
+    },
+    "撤销这次导入…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo This Import…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销这次导入…"
           }
         }
       }
@@ -1905,6 +3418,23 @@
         }
       }
     },
+    "新增": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增"
+          }
+        }
+      }
+    },
     "新增 %@ 项，移除 %@ 项，更新 %@ 项。": {
       "extractionState": "manual",
       "localizations": {
@@ -1918,6 +3448,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "新增 %@ 项，移除 %@ 项，更新 %@ 项。"
+          }
+        }
+      }
+    },
+    "新建便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Note"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建便签"
           }
         }
       }
@@ -1956,6 +3503,23 @@
         }
       }
     },
+    "新建工作区…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Workspace…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建工作区…"
+          }
+        }
+      }
+    },
     "无": {
       "extractionState": "manual",
       "localizations": {
@@ -1969,6 +3533,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无"
+          }
+        }
+      }
+    },
+    "无法保存便签开关。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the Notes setting."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存便签开关。"
           }
         }
       }
@@ -2007,6 +3588,23 @@
         }
       }
     },
+    "无法保存图片附件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the image attachment."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存图片附件。"
+          }
+        }
+      }
+    },
     "无法保存快捷键。": {
       "extractionState": "manual",
       "localizations": {
@@ -2020,6 +3618,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法保存快捷键。"
+          }
+        }
+      }
+    },
+    "无法写入副本，请选择其他位置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the copy. Choose another location."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法写入副本，请选择其他位置。"
           }
         }
       }
@@ -2109,6 +3724,23 @@
         }
       }
     },
+    "无法核对或复制工作区，请检查目录访问和存储空间。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify or copy the workspace. Check folder access and available storage."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核对或复制工作区，请检查目录访问和存储空间。"
+          }
+        }
+      }
+    },
     "无法注册此快捷键。": {
       "extractionState": "manual",
       "localizations": {
@@ -2143,6 +3775,40 @@
         }
       }
     },
+    "无法读取任何有效的便签正文。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read any valid notes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取任何有效的便签正文。"
+          }
+        }
+      }
+    },
+    "无法读取便签设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read Notes settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取便签设置。"
+          }
+        }
+      }
+    },
     "无法读取启动器设置。": {
       "extractionState": "manual",
       "localizations": {
@@ -2156,6 +3822,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取启动器设置。"
+          }
+        }
+      }
+    },
+    "无法读取或保存便签工作区。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read or save the Notes workspace."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取或保存便签工作区。"
           }
         }
       }
@@ -2211,6 +3894,23 @@
         }
       }
     },
+    "无法读取所选恢复目录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the selected recovery folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取所选恢复目录。"
+          }
+        }
+      }
+    },
     "无法读取所选脚本。请检查格式或重新定位。": {
       "extractionState": "manual",
       "localizations": {
@@ -2224,6 +3924,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取所选脚本。请检查格式或重新定位。"
+          }
+        }
+      }
+    },
+    "无法读取的便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreadable Notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取的便签"
+          }
+        }
+      }
+    },
+    "无法读取配对的恢复稿。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the matching recovery draft."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取配对的恢复稿。"
+          }
+        }
+      }
+    },
+    "无法配对的恢复稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmatched Recovery Drafts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法配对的恢复稿"
           }
         }
       }
@@ -2347,6 +4098,57 @@
         }
       }
     },
+    "暖黄": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm Yellow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暖黄"
+          }
+        }
+      }
+    },
+    "最多同时打开 12 张便签。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can open up to 12 notes at once."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多同时打开 12 张便签。"
+          }
+        }
+      }
+    },
+    "最近导入的工作区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently Imported Workspace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近导入的工作区"
+          }
+        }
+      }
+    },
     "有 %@ 份快照无法读取，文件已保留。": {
       "extractionState": "manual",
       "localizations": {
@@ -2360,6 +4162,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "有 %@ 份快照无法读取，文件已保留。"
+          }
+        }
+      }
+    },
+    "有可查看的恢复稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery draft available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可查看的恢复稿"
+          }
+        }
+      }
+    },
+    "未分组": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungrouped"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未分组"
           }
         }
       }
@@ -2398,6 +4234,23 @@
         }
       }
     },
+    "本地图像": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local Images"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地图像"
+          }
+        }
+      }
+    },
     "本地图标副本校验失败，项目库未提交。": {
       "extractionState": "manual",
       "localizations": {
@@ -2415,6 +4268,23 @@
         }
       }
     },
+    "本机已有同一工作区。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A workspace with this ID already exists on this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机已有同一工作区。"
+          }
+        }
+      }
+    },
     "权限": {
       "extractionState": "manual",
       "localizations": {
@@ -2428,6 +4298,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "权限"
+          }
+        }
+      }
+    },
+    "来源索引已发生变化，请重新预览。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source index changed. Preview it again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源索引已发生变化，请重新预览。"
+          }
+        }
+      }
+    },
+    "查看恢复稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Recovery Draft"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看恢复稿"
           }
         }
       }
@@ -2462,6 +4366,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "标记为已核验"
+          }
+        }
+      }
+    },
+    "核对旧恢复稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review Previous Recovery Drafts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对旧恢复稿"
           }
         }
       }
@@ -2636,6 +4557,40 @@
         }
       }
     },
+    "正在保存便签…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving notes…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在保存便签…"
+          }
+        }
+      }
+    },
+    "正在保存图片…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving image…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在保存图片…"
+          }
+        }
+      }
+    },
     "正在准备搜索…": {
       "extractionState": "manual",
       "localizations": {
@@ -2649,6 +4604,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在准备搜索…"
+          }
+        }
+      }
+    },
+    "正在切换工作区…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switching workspaces…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在切换工作区…"
           }
         }
       }
@@ -2670,6 +4642,57 @@
         }
       }
     },
+    "正在备份工作区…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backing up workspace…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在备份工作区…"
+          }
+        }
+      }
+    },
+    "正在打开…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在打开…"
+          }
+        }
+      }
+    },
+    "正在打开保存的便签…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening saved notes…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在打开保存的便签…"
+          }
+        }
+      }
+    },
     "正在打开项目，请稍后再关闭启动器。": {
       "extractionState": "manual",
       "localizations": {
@@ -2683,6 +4706,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在打开项目，请稍后再关闭启动器。"
+          }
+        }
+      }
+    },
+    "正在新建…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在新建…"
           }
         }
       }
@@ -2704,6 +4744,23 @@
         }
       }
     },
+    "正在读取便签…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading notes…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取便签…"
+          }
+        }
+      }
+    },
     "正在读取快照…": {
       "extractionState": "manual",
       "localizations": {
@@ -2717,6 +4774,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在读取快照…"
+          }
+        }
+      }
+    },
+    "正文超过 256 KiB，可另存为 Markdown。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The note exceeds 256 KiB. Save it as a Markdown copy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正文超过 256 KiB，可另存为 Markdown。"
+          }
+        }
+      }
+    },
+    "正文超过预览大小限制。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The note exceeds the preview size limit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正文超过预览大小限制。"
           }
         }
       }
@@ -2823,6 +4914,40 @@
         }
       }
     },
+    "比较便签恢复稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare Note Recovery Draft"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比较便签恢复稿"
+          }
+        }
+      }
+    },
+    "没有匹配的便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的便签"
+          }
+        }
+      }
+    },
     "没有匹配的项目。": {
       "extractionState": "manual",
       "localizations": {
@@ -2836,6 +4961,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有匹配的项目。"
+          }
+        }
+      }
+    },
+    "浅玫瑰": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rose"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅玫瑰"
+          }
+        }
+      }
+    },
+    "浅绿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soft Green"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅绿"
+          }
+        }
+      }
+    },
+    "淡蓝": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pale Blue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "淡蓝"
           }
         }
       }
@@ -2942,6 +5118,23 @@
         }
       }
     },
+    "现有工作区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Existing Workspace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现有工作区"
+          }
+        }
+      }
+    },
     "用于移动菜单栏项目、调整滚动方向和转换远程会话的修饰键。": {
       "extractionState": "manual",
       "localizations": {
@@ -3027,6 +5220,23 @@
         }
       }
     },
+    "相同标识的附件已存在且内容有差异。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An attachment with the same identifier has different contents."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相同标识的附件已存在且内容有差异。"
+          }
+        }
+      }
+    },
     "睡眠": {
       "extractionState": "manual",
       "localizations": {
@@ -3040,6 +5250,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "睡眠"
+          }
+        }
+      }
+    },
+    "磁盘正文": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File on Disk"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘正文"
+          }
+        }
+      }
+    },
+    "磁盘正文已变更，恢复稿已保存。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file changed on disk. Your edit is in a recovery draft."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘正文已变更，恢复稿已保存。"
+          }
+        }
+      }
+    },
+    "磁盘正文已变更，请另存。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file changed on disk. Save your edit as a copy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘正文已变更，请另存。"
+          }
+        }
+      }
+    },
+    "移到回收区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Trash"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移到回收区"
           }
         }
       }
@@ -3095,6 +5373,40 @@
         }
       }
     },
+    "移除分组": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Group"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除分组"
+          }
+        }
+      }
+    },
+    "移除分组…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Group…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除分组…"
+          }
+        }
+      }
+    },
     "移除分组及项目…": {
       "extractionState": "manual",
       "localizations": {
@@ -3129,6 +5441,23 @@
         }
       }
     },
+    "移除所选分组？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the selected group?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除所选分组？"
+          }
+        }
+      }
+    },
     "移除项目…": {
       "extractionState": "manual",
       "localizations": {
@@ -3146,6 +5475,23 @@
         }
       }
     },
+    "等待保存…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to save…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待保存…"
+          }
+        }
+      }
+    },
     "等待授权": {
       "extractionState": "manual",
       "localizations": {
@@ -3159,6 +5505,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "等待授权"
+          }
+        }
+      }
+    },
+    "管理": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理"
           }
         }
       }
@@ -3210,6 +5573,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "管理启动器快照…"
+          }
+        }
+      }
+    },
+    "系统底色": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Background"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统底色"
           }
         }
       }
@@ -3312,6 +5692,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "系统状态未知"
+          }
+        }
+      }
+    },
+    "纸色": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paper Color"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纸色"
           }
         }
       }
@@ -3465,6 +5862,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "置顶"
+          }
+        }
+      }
+    },
+    "置顶便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin Note"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置顶便签"
           }
         }
       }
@@ -3690,6 +6104,23 @@
         }
       }
     },
+    "请为新工作区选择空文件夹。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an empty folder for the new workspace."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请为新工作区选择空文件夹。"
+          }
+        }
+      }
+    },
     "请为此项目选择相同类型的目标。": {
       "extractionState": "manual",
       "localizations": {
@@ -3720,6 +6151,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "请使用带修饰键的组合。"
+          }
+        }
+      }
+    },
+    "请先保存便签或另存为 Markdown。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your notes or save Markdown copies first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先保存便签或另存为 Markdown。"
           }
         }
       }
@@ -3860,6 +6308,57 @@
         }
       }
     },
+    "请选择可读取的 PNG 或 JPEG 图片。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a readable PNG or JPEG image."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择可读取的 PNG 或 JPEG 图片。"
+          }
+        }
+      }
+    },
+    "请选择工作区以外的备份目录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a backup folder outside the workspace."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择工作区以外的备份目录。"
+          }
+        }
+      }
+    },
+    "跳过的文件或引用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped Files or References"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过的文件或引用"
+          }
+        }
+      }
+    },
     "辅助功能": {
       "extractionState": "manual",
       "localizations": {
@@ -3962,6 +6461,23 @@
         }
       }
     },
+    "这个工作区已存在。请重新预览并选择处理方式。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This workspace already exists. Preview it again and choose how to import."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个工作区已存在。请重新预览并选择处理方式。"
+          }
+        }
+      }
+    },
     "退出桌面工具箱": {
       "extractionState": "manual",
       "localizations": {
@@ -3992,6 +6508,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出登录"
+          }
+        }
+      }
+    },
+    "选取空文件夹": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select Empty Folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选取空文件夹"
+          }
+        }
+      }
+    },
+    "选择 Markdown 文件…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Markdown Files…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 Markdown 文件…"
+          }
+        }
+      }
+    },
+    "选择原工作区的新位置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the Workspace’s New Location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择原工作区的新位置"
+          }
+        }
+      }
+    },
+    "选择备份存放位置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a Backup Location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择备份存放位置"
+          }
+        }
+      }
+    },
+    "选择工作区或备份目录…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Workspace or Backup Folder…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择工作区或备份目录…"
+          }
+        }
+      }
+    },
+    "选择已有便签工作区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an Existing Notes Workspace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择已有便签工作区"
+          }
+        }
+      }
+    },
+    "选择旧版恢复目录…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Previous Recovery Folder…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择旧版恢复目录…"
+          }
+        }
+      }
+    },
+    "选择用于新建工作区的空文件夹": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an Empty Folder for the New Workspace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择用于新建工作区的空文件夹"
           }
         }
       }
@@ -4030,6 +6682,40 @@
         }
       }
     },
+    "重命名便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename Note"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名便签"
+          }
+        }
+      }
+    },
+    "重命名便签…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename Note…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名便签…"
+          }
+        }
+      }
+    },
     "重命名分组": {
       "extractionState": "manual",
       "localizations": {
@@ -4043,6 +6729,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "重命名分组"
+          }
+        }
+      }
+    },
+    "重命名分组…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename Group…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名分组…"
           }
         }
       }
@@ -4081,6 +6784,23 @@
         }
       }
     },
+    "重新定位": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locate Again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新定位"
+          }
+        }
+      }
+    },
     "重新定位…": {
       "extractionState": "manual",
       "localizations": {
@@ -4094,6 +6814,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新定位…"
+          }
+        }
+      }
+    },
+    "重新定位工作区…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locate Workspace Again…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新定位工作区…"
           }
         }
       }
@@ -4128,6 +6865,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "键盘"
+          }
+        }
+      }
+    },
+    "附件已保存，可在当前光标处插入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The attachment is saved. Insert it at the current cursor position."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件已保存，可在当前光标处插入。"
           }
         }
       }
@@ -4349,6 +7103,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "预览 %@ 的快照"
+          }
+        }
+      }
+    },
+    "预览便签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview Notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览便签"
+          }
+        }
+      }
+    },
+    "预览合并": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview Merge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览合并"
+          }
+        }
+      }
+    },
+    "预览此工作区的 Markdown 副本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview Markdown Copy of This Workspace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览此工作区的 Markdown 副本"
           }
         }
       }

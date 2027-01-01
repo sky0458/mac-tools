@@ -63,7 +63,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         text.textContainer?.widthTracksTextView = true
         text.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         text.delegate = self
-        text.setAccessibilityLabel("Markdown 正文")
+        text.setAccessibilityLabel(localized("Markdown 正文"))
         text.onImage = { [weak self] input in self?.attachImage(input) ?? false }
         text.registerForDraggedTypes(Array(Set(text.registeredDraggedTypes + [.fileURL, .png, .tiff])))
 
@@ -81,26 +81,10 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         status.textColor = .secondaryLabelColor
         status.lineBreakMode = .byTruncatingTail
         status.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        export.title = "另存为…"
-        export.bezelStyle = .rounded
-        export.controlSize = .small
-        export.target = self
-        export.action = #selector(exportCopy)
-        reveal.title = "查看恢复稿"
-        reveal.bezelStyle = .rounded
-        reveal.controlSize = .small
-        reveal.target = self
-        reveal.action = #selector(revealRecovery)
-        previewButton.title = "预览"
-        previewButton.bezelStyle = .rounded
-        previewButton.controlSize = .small
-        previewButton.target = self
-        previewButton.action = #selector(togglePreview)
-        imageButton.title = "图片…"
-        imageButton.bezelStyle = .rounded
-        imageButton.controlSize = .small
-        imageButton.target = self
-        imageButton.action = #selector(chooseImage)
+        configureFooterButton(export, symbol: "square.and.arrow.up", title: localized("另存为…"), action: #selector(exportCopy))
+        configureFooterButton(reveal, symbol: "clock.arrow.circlepath", title: localized("查看恢复稿"), action: #selector(revealRecovery))
+        configureFooterButton(previewButton, symbol: "rectangle.split.2x1", title: localized("预览"), action: #selector(togglePreview))
+        configureFooterButton(imageButton, symbol: "photo", title: localized("图片…"), action: #selector(chooseImage))
         let footer = NSStackView(views: [status, reveal, export, imageButton, previewButton])
         footer.spacing = 5
         footer.alignment = .centerY
@@ -123,6 +107,22 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         ])
         editor.onStatusChange = { [weak self] in self?.updateStatus() }
         updateStatus()
+    }
+
+    private func configureFooterButton(_ button: NSButton, symbol: String, title: String, action: Selector) {
+        button.bezelStyle = .rounded
+        button.controlSize = .small
+        button.target = self
+        button.action = action
+        updateFooterButton(button, symbol: symbol, title: title)
+    }
+
+    private func updateFooterButton(_ button: NSButton, symbol: String, title: String) {
+        button.title = title
+        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        button.imagePosition = button.image == nil ? .noImage : .imageOnly
+        button.toolTip = title
+        button.setAccessibilityLabel(title)
     }
 
     func makePanel() -> NSPanel {
@@ -312,7 +312,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         if let pendingAttachment {
             commitComposition()
             self.pendingAttachment = nil
-            imageButton.title = "图片…"
+            updateFooterButton(imageButton, symbol: "photo", title: localized("图片…"))
             replaceSource(pendingAttachment.markdown, in: text.selectedRange())
             return
         }
@@ -330,7 +330,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         commitComposition()
         let selected = text.selectedRange()
         let revision = sourceRevision
-        status.stringValue = "正在保存图片…"
+        status.stringValue = localized("正在保存图片…")
         imageButton.isEnabled = false
         attachmentWork = Task { [weak self] in
             guard let self else { return }
@@ -346,8 +346,8 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
                     self.replaceSource(attachment.markdown, in: selected)
                 } else {
                     self.pendingAttachment = attachment
-                    self.imageButton.title = "插入图片"
-                    self.status.stringValue = "附件已保存，可在当前光标处插入。"
+                    self.updateFooterButton(self.imageButton, symbol: "paperclip", title: localized("插入图片"))
+                    self.status.stringValue = localized("附件已保存，可在当前光标处插入。")
                 }
             } catch is CancellationError {
                 return
@@ -365,7 +365,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
             split.removeArrangedSubview(existing)
             existing.removeFromSuperview()
             preview = nil
-            previewButton.title = "预览"
+            updateFooterButton(previewButton, symbol: "rectangle.split.2x1", title: localized("预览"))
             if let panel = view.window, let frames = previewFrames, panel.frame == frames.expanded {
                 placing = true
                 panel.setFrame(frames.original, display: true)
@@ -380,7 +380,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
             view.loadThumbnail = { [weak self] reference in await self?.editor.thumbnail(for: reference) }
             split.addArrangedSubview(view)
             preview = view
-            previewButton.title = "关闭预览"
+            updateFooterButton(previewButton, symbol: "rectangle.split.2x1.fill", title: localized("关闭预览"))
             split.setPosition(split.bounds.width / 2, ofDividerAt: 0)
             refreshPreview()
         }
@@ -431,24 +431,25 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     }
 
     private func updateStatus() {
+        defer { status.toolTip = status.stringValue }
         export.isHidden = true
         reveal.isHidden = editor.recovery == nil
         view.window?.isDocumentEdited = editor.needsFlush
         switch editor.status {
-        case .saved: status.stringValue = "已保存"
-        case .pending: status.stringValue = "等待保存…"
-        case .saving: status.stringValue = "正在保存…"
-        case .recoveryFound: status.stringValue = "有可查看的恢复稿"
-        case .copySaved: status.stringValue = "已另存 Markdown 副本"
+        case .saved: status.stringValue = localized("已保存")
+        case .pending: status.stringValue = localized("等待保存…")
+        case .saving: status.stringValue = localized("正在保存…")
+        case .recoveryFound: status.stringValue = localized("有可查看的恢复稿")
+        case .copySaved: status.stringValue = localized("已另存 Markdown 副本")
         case .needsAttention(let issue, let draft):
             export.isHidden = false
             switch issue {
             case .tooLarge:
-                status.stringValue = "正文超过 256 KiB，可另存为 Markdown。"
+                status.stringValue = localized("正文超过 256 KiB，可另存为 Markdown。")
             case .externalChange:
-                status.stringValue = draft == nil ? "磁盘正文已变更，请另存。" : "磁盘正文已变更，恢复稿已保存。"
+                status.stringValue = draft == nil ? localized("磁盘正文已变更，请另存。") : localized("磁盘正文已变更，恢复稿已保存。")
             case .unavailable:
-                status.stringValue = draft == nil ? "保存失败，请另存。" : "保存失败，恢复稿已保存。"
+                status.stringValue = draft == nil ? localized("保存失败，请另存。") : localized("保存失败，恢复稿已保存。")
             }
         }
     }
@@ -458,15 +459,15 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         Task { [weak self, weak window] in
             guard let self, let window else { return }
             guard let comparison = try? await self.editor.recoveryComparison() else {
-                self.status.stringValue = "无法读取配对的恢复稿。"
+                self.status.stringValue = localized("无法读取配对的恢复稿。")
                 return
             }
             guard window.isVisible, window.attachedSheet == nil else { return }
             let alert = NSAlert()
-            alert.messageText = "比较便签恢复稿"
+            alert.messageText = localized("比较便签恢复稿")
             alert.accessoryView = self.recoveryColumns(stored: comparison.stored, draft: comparison.draft)
-            alert.addButton(withTitle: "关闭")
-            alert.addButton(withTitle: "在访达显示")
+            alert.addButton(withTitle: localized("关闭比较"))
+            alert.addButton(withTitle: localized("在访达显示"))
             let location = comparison.location
             alert.beginSheetModal(for: window) { response in
                 MainActor.assumeIsolated {
@@ -480,7 +481,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
 
     private func recoveryColumns(stored: String, draft: String) -> NSView {
         let size = NSSize(width: 280, height: 240)
-        let columns = [("磁盘正文", stored), ("恢复稿", draft)].map { title, contents -> NSStackView in
+        let columns = [(localized("磁盘正文"), stored), (localized("恢复稿"), draft)].map { title, contents -> NSStackView in
             let label = NSTextField(labelWithString: title)
             label.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
             let text = NSTextView(frame: NSRect(origin: .zero, size: size))
@@ -523,7 +524,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
             do {
                 try await self.editor.export(to: destination)
             } catch {
-                self.status.stringValue = "无法写入副本，请选择其他位置。"
+                self.status.stringValue = localized("无法写入副本，请选择其他位置。")
             }
         }
     }

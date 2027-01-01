@@ -101,7 +101,7 @@ final class NotesWorkspaceImportHandler: ObservableObject {
                 self.recovery = try await self.store.inspectRecovery(preview.token, from: directory)
                 self.merge = nil
             } catch {
-                self.feedback = "无法读取所选恢复目录。"
+                self.feedback = localized("无法读取所选恢复目录。")
             }
         }
     }
@@ -149,7 +149,7 @@ final class NotesWorkspaceImportHandler: ObservableObject {
             do {
                 self.revertedCopy = try await self.store.undoCopy(id)
                 if self.receipt?.id == id { self.receipt = nil }
-                self.feedback = "已撤销导入，工作区复制件已移到恢复区。"
+                self.feedback = localized("已撤销导入，工作区复制件已移到恢复区。")
                 await self.refreshRecentCopy()
             } catch {
                 self.feedback = Self.message(for: error)
@@ -176,16 +176,16 @@ final class NotesWorkspaceImportHandler: ObservableObject {
 
     private static func message(for error: any Error) -> String {
         switch error {
-        case NotesWorkspaceImportStore.Failure.missingIndex: "所选目录缺少工作区索引。"
-        case NotesWorkspaceImportStore.Failure.incompatibleVersion(let version): "工作区版本 \(version) 暂不可直接导入。"
-        case NotesWorkspaceImportStore.Failure.invalidIndex: "工作区索引损坏或含无效条目。"
-        case NotesWorkspaceImportStore.Failure.noUsableNotes: "无法读取任何有效的便签正文。"
-        case NotesWorkspaceImportStore.Failure.sourceChanged: "来源索引已发生变化，请重新预览。"
-        case NotesWorkspaceImportStore.Failure.duplicateWorkspace: "这个工作区已存在。请重新预览并选择处理方式。"
-        case NotesWorkspaceImportStore.Failure.conflictingAssets: "同名图片的内容不同，可分别保留为工作区副本。"
-        case NotesWorkspaceImportStore.Failure.mergeLimit: "合并后超过工作区容量，可另建副本。"
-        case NotesWorkspaceImportStore.Failure.activeWorkspace: "先切换到其他工作区，再撤销当前工作区的导入。"
-        default: "无法核对或复制工作区，请检查目录访问和存储空间。"
+        case NotesWorkspaceImportStore.Failure.missingIndex: localized("所选目录缺少工作区索引。")
+        case NotesWorkspaceImportStore.Failure.incompatibleVersion(let version): localized("工作区版本 %@ 暂不可直接导入。", String(describing: version))
+        case NotesWorkspaceImportStore.Failure.invalidIndex: localized("工作区索引损坏或含无效条目。")
+        case NotesWorkspaceImportStore.Failure.noUsableNotes: localized("无法读取任何有效的便签正文。")
+        case NotesWorkspaceImportStore.Failure.sourceChanged: localized("来源索引已发生变化，请重新预览。")
+        case NotesWorkspaceImportStore.Failure.duplicateWorkspace: localized("这个工作区已存在。请重新预览并选择处理方式。")
+        case NotesWorkspaceImportStore.Failure.conflictingAssets: localized("同名图片的内容不同，可分别保留为工作区副本。")
+        case NotesWorkspaceImportStore.Failure.mergeLimit: localized("合并后超过工作区容量，可另建副本。")
+        case NotesWorkspaceImportStore.Failure.activeWorkspace: localized("先切换到其他工作区，再撤销当前工作区的导入。")
+        default: localized("无法核对或复制工作区，请检查目录访问和存储空间。")
         }
     }
 }

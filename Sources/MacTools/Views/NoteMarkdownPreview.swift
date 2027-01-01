@@ -34,7 +34,7 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
         text.textContainer?.widthTracksTextView = true
         text.textContainerInset = NSSize(width: 13, height: 13)
         text.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
-        text.setAccessibilityLabel("Markdown 预览")
+        text.setAccessibilityLabel(localized("Markdown 预览"))
         text.delegate = self
         documentView = text
         hasVerticalScroller = true
@@ -64,7 +64,7 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
 
     func showUnavailable() {
         clear()
-        text.string = "正文超过预览大小限制。"
+        text.string = localized("正文超过预览大小限制。")
         text.textColor = .secondaryLabelColor
         text.font = .systemFont(ofSize: 13)
     }
@@ -168,7 +168,7 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
         if let reference { slots.append(ImageSlot(offset: offset, reference: reference, attachment: attachment)) }
         let image = NSMutableAttributedString(attributedString: NSAttributedString(attachment: attachment))
         image.addAttributes(attributes, range: NSRange(location: 0, length: image.length))
-        let title = label.isEmpty ? (reference?.fileName ?? "图片不可用") : label
+        let title = label.isEmpty ? (reference?.fileName ?? localized("图片不可用")) : label
         image.addAttribute(.toolTip, value: title, range: NSRange(location: 0, length: image.length))
         rendered.append(image)
     }

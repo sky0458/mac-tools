@@ -34,7 +34,7 @@ final class NotesHandler: ObservableObject {
         do {
             enabled = try preferences.notesEnabled(previouslyUsed: workspaces.hasPreviousWorkspace)
         } catch {
-            availabilityProblem = "无法读取便签设置。"
+            availabilityProblem = localized("无法读取便签设置。")
         }
     }
 
@@ -45,7 +45,7 @@ final class NotesHandler: ObservableObject {
         availabilityProblem = nil
         defer { changingAvailability = false }
         if !enabled, !(await prepareToDisable()) {
-            availabilityProblem = "便签仍在处理或有未保存内容，请回到便签窗口处理后重试。"
+            availabilityProblem = localized("便签仍在处理或有未保存内容，请回到便签窗口处理后重试。")
             return false
         }
         do {
@@ -53,7 +53,7 @@ final class NotesHandler: ObservableObject {
             self.enabled = enabled
             return true
         } catch {
-            availabilityProblem = "无法保存便签开关。"
+            availabilityProblem = localized("无法保存便签开关。")
             return false
         }
     }
@@ -201,19 +201,19 @@ final class NotesHandler: ObservableObject {
 
     func message(for error: any Error) -> String {
         switch error {
-        case NotesWorkspace.Failure.tooManyNotes: "工作区已达到 512 张便签。"
-        case NotesWorkspace.Failure.unknownNote: "便签已移除或无法读取。"
-        case NotesWorkspace.Failure.workspaceChanged: "工作区已变化，请刷新。"
-        case NotesWorkspace.Failure.unknownGroup: "分组已移除，请刷新。"
-        case NotesWorkspace.Failure.invalidName: "请填写有效名称。"
-        case NotesWorkspace.Failure.tooManyGroups: "工作区已达到 64 个分组。"
-        case NotesWorkspace.Failure.directoryNotEmpty: "请为新工作区选择空文件夹。"
-        case NotesWorkspace.Failure.missingIndex: "所选目录缺少工作区索引。"
-        case NotesWorkspace.Failure.wrongWorkspace: "所选目录属于另一个工作区。"
-        case NotesWorkspace.Failure.backupDestination: "请选择工作区以外的备份目录。"
-        case NotesWorkspace.Failure.invalidText: "便签正文需要使用 UTF-8。"
-        case NotesWorkspace.Failure.textTooLarge, NotesWorkspaceRepository.Failure.sizeLimit: "便签文件超出大小限制。"
-        default: "无法读取或保存便签工作区。"
+        case NotesWorkspace.Failure.tooManyNotes: localized("工作区已达到 512 张便签。")
+        case NotesWorkspace.Failure.unknownNote: localized("便签已移除或无法读取。")
+        case NotesWorkspace.Failure.workspaceChanged: localized("工作区已变化，请刷新。")
+        case NotesWorkspace.Failure.unknownGroup: localized("分组已移除，请刷新。")
+        case NotesWorkspace.Failure.invalidName: localized("请填写有效名称。")
+        case NotesWorkspace.Failure.tooManyGroups: localized("工作区已达到 64 个分组。")
+        case NotesWorkspace.Failure.directoryNotEmpty: localized("请为新工作区选择空文件夹。")
+        case NotesWorkspace.Failure.missingIndex: localized("所选目录缺少工作区索引。")
+        case NotesWorkspace.Failure.wrongWorkspace: localized("所选目录属于另一个工作区。")
+        case NotesWorkspace.Failure.backupDestination: localized("请选择工作区以外的备份目录。")
+        case NotesWorkspace.Failure.invalidText: localized("便签正文需要使用 UTF-8。")
+        case NotesWorkspace.Failure.textTooLarge, NotesWorkspaceRepository.Failure.sizeLimit: localized("便签文件超出大小限制。")
+        default: localized("无法读取或保存便签工作区。")
         }
     }
 }
@@ -302,13 +302,13 @@ final class NoteEditorHandler {
     func attachmentMessage(_ error: any Error) -> String {
         switch error {
         case NoteImage.Failure.limits, NotesWorkspaceRepository.Failure.sizeLimit:
-            return "图片超过 16 MiB、8,192 像素长边或 1,200 万像素限制。"
+            return localized("图片超过 16 MiB、8,192 像素长边或 1,200 万像素限制。")
         case NoteImage.Failure.unsupported:
-            return "请选择可读取的 PNG 或 JPEG 图片。"
+            return localized("请选择可读取的 PNG 或 JPEG 图片。")
         case NoteImage.Failure.assetConflict:
-            return "相同标识的附件已存在且内容有差异。"
+            return localized("相同标识的附件已存在且内容有差异。")
         default:
-            return "无法保存图片附件。"
+            return localized("无法保存图片附件。")
         }
     }
 
