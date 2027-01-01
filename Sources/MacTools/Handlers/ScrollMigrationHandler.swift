@@ -78,12 +78,12 @@ final class ScrollMigrationHandler: ObservableObject {
             do {
                 let receipt = try await write()
                 if receipt.outcome != .alreadyApplied { self.didCommit() }
-                self.feedback = if receipt.needsJournalVerification { "设置已更新，迁移记录等待校验。" }
+                self.feedback = if receipt.needsJournalVerification { localized("设置已更新，迁移记录等待校验。") }
                 else {
                     switch receipt.outcome {
-                    case .applied: "已导入滚动规则。请前往「滚动」启用并试滚。"
-                    case .alreadyApplied: "这份滚动偏好已导入。"
-                    case .undone: "已恢复导入前的滚动设置。"
+                    case .applied: localized("已导入滚动规则。请前往「滚动」启用并试滚。")
+                    case .alreadyApplied: localized("这份滚动偏好已导入。")
+                    case .undone: localized("已恢复导入前的滚动设置。")
                     }
                 }
             } catch {
@@ -98,13 +98,13 @@ final class ScrollMigrationHandler: ObservableObject {
 
     private static func message(for error: any Error) -> String {
         switch error {
-        case ScrollMigrationPreview.Failure.unsupportedPreferences: "请选择包含 Scroll Reverser 规则的偏好副本。"
-        case ScrollMigrationPreview.Failure.invalidPreferences: "无法解析这个偏好文件。"
-        case ScrollMigrationPreview.Failure.sizeLimit, BoundedFileReader.Failure.sizeLimit: "偏好文件超过 2 MiB。"
-        case ScrollMigrationStore.Failure.stateChanged: "滚动设置已变更。请核对当前设置后重试。"
-        case ScrollMigrationStore.Failure.undoUnavailable: "这次迁移的撤销记录不可用。"
-        case ScrollMigrationStore.Failure.transactionPending: "请先处理上次未完成的撤销。"
-        default: "无法验证这份偏好或迁移记录。"
+        case ScrollMigrationPreview.Failure.unsupportedPreferences: localized("请选择包含 Scroll Reverser 规则的偏好副本。")
+        case ScrollMigrationPreview.Failure.invalidPreferences: localized("无法解析这个偏好文件。")
+        case ScrollMigrationPreview.Failure.sizeLimit, BoundedFileReader.Failure.sizeLimit: localized("偏好文件超过 2 MiB。")
+        case ScrollMigrationStore.Failure.stateChanged: localized("滚动设置已变更。请核对当前设置后重试。")
+        case ScrollMigrationStore.Failure.undoUnavailable: localized("这次迁移的撤销记录不可用。")
+        case ScrollMigrationStore.Failure.transactionPending: localized("请先处理上次未完成的撤销。")
+        default: localized("无法验证这份偏好或迁移记录。")
         }
     }
 }

@@ -123,11 +123,11 @@ final class MigrationHandler: ObservableObject {
                     self.didCommit()
                 }
                 switch receipt.outcome {
-                case .applied: self.notice = "已导入 Ice 设置。"
-                case .alreadyApplied: self.notice = "这份 Ice 偏好已导入。"
-                case .undone: self.notice = "已撤销 Ice 导入。"
+                case .applied: self.notice = localized("已导入 Ice 设置。")
+                case .alreadyApplied: self.notice = localized("这份 Ice 偏好已导入。")
+                case .undone: self.notice = localized("已撤销 Ice 导入。")
                 }
-                if receipt.needsJournalVerification { self.notice = "设置已更新，迁移记录等待校验。" }
+                if receipt.needsJournalVerification { self.notice = localized("设置已更新，迁移记录等待校验。") }
             } catch {
                 self.problem = self.previewMessage(error)
             }
@@ -141,29 +141,29 @@ final class MigrationHandler: ObservableObject {
     private func previewMessage(_ error: any Error) -> String {
         switch error {
         case IceMigrationPreview.Failure.invalidPreferences:
-            return "无法解析这个偏好文件。"
+            return localized("无法解析这个偏好文件。")
         case IceMigrationPreview.Failure.unsupportedPreferences:
-            return "请选择包含 Ice 配置的偏好副本。"
+            return localized("请选择包含 Ice 配置的偏好副本。")
         case IceMigrationPreview.Failure.sizeLimit, BoundedFileReader.Failure.sizeLimit:
-            return "文件超过 Ice 偏好的 2 MiB 限制。"
+            return localized("文件超过 Ice 偏好的 2 MiB 限制。")
         case IceMigrationStore.Failure.stateChanged:
-            return "菜单栏设置已发生变化，请核对当前设置和导入预览。"
+            return localized("菜单栏设置已发生变化，请核对当前设置和导入预览。")
         case IceMigrationStore.Failure.transactionPending:
-            return "迁移记录中有待完成的撤销，请先处理该记录。"
+            return localized("迁移记录中有待完成的撤销，请先处理该记录。")
         case IceMigrationStore.Failure.noChanges:
-            return "当前菜单栏设置已与预览一致。"
+            return localized("当前菜单栏设置已与预览一致。")
         case IceMigrationStore.Failure.undoUnavailable:
-            return "当前迁移记录无法撤销。"
+            return localized("当前迁移记录无法撤销。")
         case IceMigrationStore.Failure.unavailable, IceMigrationStore.Failure.invalidBatch, ExclusiveFileLease.Failure.occupied:
-            return "无法验证迁移记录，请稍后重试。"
+            return localized("无法验证迁移记录，请稍后重试。")
         default:
             if let conflict = error as? GlobalShortcutAdapter.Conflict {
-                return "快捷键已用于「\(conflict.title)」，请先处理冲突。"
+                return localized("快捷键已用于「%@」，请先处理冲突。", conflict.title)
             }
             if error is GlobalShortcutAdapter.RegistrationError {
-                return "系统拒绝注册导入的快捷键，请核对已占用的组合。"
+                return localized("系统拒绝注册导入的快捷键，请核对已占用的组合。")
             }
-            return "无法读取所选文件，请检查文件位置。"
+            return localized("无法读取所选文件，请检查文件位置。")
         }
     }
 }

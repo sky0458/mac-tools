@@ -61,7 +61,7 @@ final class GlobalShortcutAdapter {
             throw RegistrationError(status: OSStatus(eventNotHandledErr))
         }
         if let existing = active.first(where: { $0.value.shortcut.usesSameKeys(as: shortcut) }) {
-            throw Conflict(title: actions[existing.key]?.title ?? "其他操作")
+            throw Conflict(title: actions[existing.key]?.title ?? localized("其他操作"))
         }
         var ref: EventHotKeyRef?
         let id = nextID

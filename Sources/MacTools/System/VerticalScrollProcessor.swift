@@ -40,6 +40,9 @@ final class VerticalScrollProcessor: @unchecked Sendable {
     }
 
     private let reader = HIDScrollDevices()
+    private let mouseName = localized("鼠标")
+    private let trackpadName = localized("触控板")
+    private let unknownDeviceName = localized("未识别设备")
     private let applications: ScrollApplicationSources
     private let lock = NSLock()
     private let resolver: any DispatchSourceUserDataOr
@@ -157,9 +160,9 @@ final class VerticalScrollProcessor: @unchecked Sendable {
                     return slot?.variants?[precise]?.alias ?? slot?.rule?.alias ?? observation.name
                 }
                 return switch slot?.kind {
-                case .mouse: "鼠标"
-                case .trackpad: "触控板"
-                default: "未识别设备"
+                case .mouse: mouseName
+                case .trackpad: trackpadName
+                default: unknownDeviceName
                 }
             }
         }) { return name }
@@ -245,7 +248,7 @@ final class VerticalScrollProcessor: @unchecked Sendable {
             serialDigest: device.serialDigest, productName: device.productName
         ) else { return nil }
         let name = device.productName?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fallback = kind == .trackpad ? "触控板" : "鼠标"
+        let fallback = kind == .trackpad ? localized("触控板") : localized("鼠标")
         return DeviceObservation(identifier: identifier, name: name.flatMap { $0.isEmpty ? nil : $0 } ?? fallback, kind: kind)
     }
 }

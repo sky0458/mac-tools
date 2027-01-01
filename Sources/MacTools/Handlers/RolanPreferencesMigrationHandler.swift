@@ -47,7 +47,7 @@ final class RolanPreferencesMigrationHandler: ObservableObject {
                 let (settings, batch) = try await worker.value
                 try await self.stageSettings(settings, batch: batch)
             } catch {
-                self.feedback = "无法读取可导入的 Rolan 设置。"
+                self.feedback = localized("无法读取可导入的 Rolan 设置。")
             }
         }
     }
@@ -58,7 +58,7 @@ final class RolanPreferencesMigrationHandler: ObservableObject {
         feedback = nil
         defer { working = false }
         do { try await stageSettings(settings, batch: batch) }
-        catch { feedback = "无法核对当前启动器设置。" }
+        catch { feedback = localized("无法核对当前启动器设置。") }
     }
 
     func applyPanel() {
@@ -69,13 +69,13 @@ final class RolanPreferencesMigrationHandler: ObservableObject {
             Task { [weak self] in
                 guard let self else { return }
                 defer { self.working = false }
-                self.feedback = success ? "已导入启动器面板设置。" : self.launcher.problem
+                self.feedback = success ? localized("已导入启动器面板设置。") : self.launcher.problem
                 await self.refreshPanelPreview()
             }
         }
         if !started {
             working = false
-            feedback = "启动器正在保存，请稍后重试。"
+            feedback = localized("启动器正在保存，请稍后重试。")
         }
     }
 
@@ -113,14 +113,14 @@ final class RolanPreferencesMigrationHandler: ObservableObject {
                     self.shortcut.activate(candidate)
                     prepared = nil
                 }
-                self.feedback = if receipt.needsJournalVerification { "快捷键已更新，迁移记录等待校验。" }
-                else { receipt.outcome == .undone ? "已恢复导入前的呼出键。" : "已导入启动器呼出键。" }
+                self.feedback = if receipt.needsJournalVerification { localized("快捷键已更新，迁移记录等待校验。") }
+                else { receipt.outcome == .undone ? localized("已恢复导入前的呼出键。") : localized("已导入启动器呼出键。") }
             } catch let conflict as GlobalShortcutAdapter.Conflict {
-                self.feedback = "快捷键已用于「\(conflict.title)」。"
+                self.feedback = localized("快捷键已用于「%@」。", conflict.title)
             } catch is GlobalShortcutAdapter.RegistrationError {
-                self.feedback = "系统未注册呼出键，请检查占用。"
+                self.feedback = localized("系统未注册呼出键，请检查占用。")
             } catch {
-                self.feedback = "呼出键设置已变化或无法验证，请重新预览。"
+                self.feedback = localized("呼出键设置已变化或无法验证，请重新预览。")
             }
             await self.refreshShortcutHistory()
             if let binding = self.source?.shortcut, let batch = self.batchID {

@@ -14,7 +14,7 @@ extension Shortcut {
         let label: String
         if keyCode == 49 {
             label = localized("空格")
-        } else if keyLabel == "键\(keyCode)" {
+        } else if keyLabel == "键\(keyCode)" || keyLabel == "键 \(keyCode)" {
             label = localized("键 %@", keyCode.formatted())
         } else {
             return description

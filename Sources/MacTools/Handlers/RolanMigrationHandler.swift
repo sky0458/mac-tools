@@ -60,12 +60,12 @@ final class RolanMigrationHandler: ObservableObject {
                 if let settings = source.preview.preferences { await self.preferences.stage(settings, batch: source.batchID) }
             } catch {
                 self.problem = switch error {
-                case RolanMigrationPreview.Failure.invalidDocument: "无法读取 Rolan 数据或导出 JSON。"
-                case RolanMigrationPreview.Failure.unsupportedVersion: "当前支持 Rolan 的 v1 数据。"
-                case RolanMigrationPreview.Failure.invalidCSV: "CSV 编码或引号格式有误。"
-                case RolanMigrationPreview.Failure.sizeLimit, BoundedFileReader.Failure.sizeLimit: "所选文件超过 16 MiB。"
-                case LauncherLibrary.Failure.libraryChanged: "项目库已变化。请在「启动器」刷新后重试。"
-                default: "无法读取所选文件。"
+                case RolanMigrationPreview.Failure.invalidDocument: localized("无法读取 Rolan 数据或导出 JSON。")
+                case RolanMigrationPreview.Failure.unsupportedVersion: localized("当前支持 Rolan 的 v1 数据。")
+                case RolanMigrationPreview.Failure.invalidCSV: localized("CSV 编码或引号格式有误。")
+                case RolanMigrationPreview.Failure.sizeLimit, BoundedFileReader.Failure.sizeLimit: localized("所选文件超过 16 MiB。")
+                case LauncherLibrary.Failure.libraryChanged: localized("项目库已变化。请在「启动器」刷新后重试。")
+                default: localized("无法读取所选文件。")
                 }
             }
         }
@@ -89,7 +89,7 @@ final class RolanMigrationHandler: ObservableObject {
                 self.unmatchedIcons = icons.skipped
                 self.proposal = proposal
             } catch {
-                self.problem = "无法核对所选图标目录。"
+                self.problem = localized("无法核对所选图标目录。")
             }
         }
     }
@@ -106,13 +106,13 @@ final class RolanMigrationHandler: ObservableObject {
                 if success {
                     let identifiers = Set(source.groups.flatMap(\.items).map(\.id))
                     let conflicts = self.launcher.shortcutProblems.keys.filter(identifiers.contains).count
-                    if proposal.addedItems == 0, proposal.addedIcons > 0 { self.notice = "已导入 \(proposal.addedIcons) 个项目图标。" }
+                    if proposal.addedItems == 0, proposal.addedIcons > 0 { self.notice = localized("已导入 %@ 个项目图标。", proposal.addedIcons.formatted()) }
                     else {
-                        self.notice = conflicts == 0 ? "已导入启动器项目。" : "已导入项目，有 \(conflicts) 个快捷键需要重新录制。"
+                        self.notice = conflicts == 0 ? localized("已导入启动器项目。") : localized("已导入项目，有 %@ 个快捷键需要重新录制。", conflicts.formatted())
                     }
                     self.stagedIcons = [:]
                 } else {
-                    self.problem = self.launcher.problem ?? "无法验证导入前的快照。"
+                    self.problem = self.launcher.problem ?? localized("无法验证导入前的快照。")
                 }
                 self.proposal = try? await self.launcher.previewRolanImport(source.groups, batch: source.batchID, icons: self.stagedIcons)
                 if success { await self.preferences.refreshPanelPreview() }
@@ -120,7 +120,7 @@ final class RolanMigrationHandler: ObservableObject {
         }
         if !started {
             working = false
-            problem = "启动器正在保存，请稍后重试。"
+            problem = localized("启动器正在保存，请稍后重试。")
         }
     }
 }

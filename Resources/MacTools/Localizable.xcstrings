@@ -86,6 +86,23 @@
         }
       }
     },
+    "%@ 条": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ records"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 条"
+          }
+        }
+      }
+    },
     "%@ 次": {
       "extractionState": "manual",
       "localizations": {
@@ -150,6 +167,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 组 · %@ 张便签 · %@ 张图片"
+          }
+        }
+      }
+    },
+    "%@ 组 · %@ 项": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ groups · %@ items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 组 · %@ 项"
           }
         }
       }
@@ -222,6 +256,23 @@
         }
       }
     },
+    "CSV 编码或引号格式有误。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The CSV contains invalid encoding or quotation marks."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV 编码或引号格式有误。"
+          }
+        }
+      }
+    },
     "Markdown 正文": {
       "extractionState": "manual",
       "localizations": {
@@ -256,6 +307,23 @@
         }
       }
     },
+    "Option 与 Command 互换": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap Option and Command"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option 与 Command 互换"
+          }
+        }
+      }
+    },
     "PA 便签": {
       "extractionState": "manual",
       "localizations": {
@@ -269,6 +337,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "PA 便签"
+          }
+        }
+      }
+    },
+    "Rolan v1 导出": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rolan v1 Export"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rolan v1 导出"
+          }
+        }
+      }
+    },
+    "Rolan v1 数据": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rolan v1 Data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rolan v1 数据"
           }
         }
       }
@@ -320,6 +422,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "上移"
+          }
+        }
+      }
+    },
+    "下一次改键前，请在「键盘」手动选择外接设备。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select the external device in Keyboard before changing its mapping."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一次改键前，请在「键盘」手动选择外接设备。"
           }
         }
       }
@@ -392,6 +511,23 @@
         }
       }
     },
+    "交换": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交换"
+          }
+        }
+      }
+    },
     "交换右侧 Win 与 Alt": {
       "extractionState": "manual",
       "localizations": {
@@ -422,6 +558,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "交换左侧 Win 与 Alt"
+          }
+        }
+      }
+    },
+    "会话入口前端": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginning of Session Event Tap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会话入口前端"
+          }
+        }
+      }
+    },
+    "会话入口末端": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End of Session Event Tap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会话入口末端"
+          }
+        }
+      }
+    },
+    "会话映射": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session Mapping"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会话映射"
           }
         }
       }
@@ -732,6 +919,23 @@
         }
       }
     },
+    "保持原样": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Current"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持原样"
+          }
+        }
+      }
+    },
     "保持系统": {
       "extractionState": "manual",
       "localizations": {
@@ -745,6 +949,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "保持系统"
+          }
+        }
+      }
+    },
+    "保持系统方向": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use System Direction"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持系统方向"
+          }
+        }
+      }
+    },
+    "保持系统步长": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use System Scroll Step"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持系统步长"
           }
         }
       }
@@ -779,6 +1017,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "保留记录并退出"
+          }
+        }
+      }
+    },
+    "偏好文件超过 2 MiB。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The preferences file exceeds 2 MiB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏好文件超过 2 MiB。"
+          }
+        }
+      }
+    },
+    "偏好版本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preferences Version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏好版本"
           }
         }
       }
@@ -1089,6 +1361,40 @@
         }
       }
     },
+    "其他快捷键需要逐项确认。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review the remaining shortcuts individually."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他快捷键需要逐项确认。"
+          }
+        }
+      }
+    },
+    "其他操作": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another Action"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他操作"
+          }
+        }
+      }
+    },
     "准备收纳选中项…": {
       "extractionState": "manual",
       "localizations": {
@@ -1102,6 +1408,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "准备收纳选中项…"
+          }
+        }
+      }
+    },
+    "分区和位置以本机菜单栏识别结果为准。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify section placement against the items detected on this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分区和位置以本机菜单栏识别结果为准。"
           }
         }
       }
@@ -1153,6 +1476,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "分组已移除，请刷新。"
+          }
+        }
+      }
+    },
+    "切换模式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换模式"
           }
         }
       }
@@ -1514,6 +1854,23 @@
         }
       }
     },
+    "可导入来源": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importable Sources"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可导入来源"
+          }
+        }
+      }
+    },
     "可继续显示": {
       "extractionState": "manual",
       "localizations": {
@@ -1578,6 +1935,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "可选择一行后点击或按键盘，也可把项目拖到此处。"
+          }
+        }
+      }
+    },
+    "右侧 Win 与 Alt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right Win and Alt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右侧 Win 与 Alt"
+          }
+        }
+      }
+    },
+    "合并到启动器…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge Into Launcher…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并到启动器…"
           }
         }
       }
@@ -1820,6 +2211,23 @@
         }
       }
     },
+    "启动器正在保存，请稍后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher is saving. Try again in a moment."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动器正在保存，请稍后重试。"
+          }
+        }
+      }
+    },
     "启动器网格": {
       "extractionState": "manual",
       "localizations": {
@@ -1833,6 +2241,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "启动器网格"
+          }
+        }
+      }
+    },
+    "启动器设置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动器设置"
           }
         }
       }
@@ -1986,6 +2411,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "启用菜单栏管理"
+          }
+        }
+      }
+    },
+    "呼出键设置已变化或无法验证，请重新预览。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Launcher shortcut changed or could not be verified. Preview it again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "呼出键设置已变化或无法验证，请重新预览。"
           }
         }
       }
@@ -2279,6 +2721,57 @@
         }
       }
     },
+    "备份中有重复快捷键，需重新分配。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup contains duplicate shortcuts. Assign new shortcuts to those actions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份中有重复快捷键，需重新分配。"
+          }
+        }
+      }
+    },
+    "备份中的方案": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profiles in Backup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份中的方案"
+          }
+        }
+      }
+    },
+    "备份包含旧恢复记录。请先恢复旧版并核对键位。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup contains a recovery record. Restore in the previous app and verify the keys first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份包含旧恢复记录。请先恢复旧版并核对键位。"
+          }
+        }
+      }
+    },
     "备份工作区…": {
       "extractionState": "manual",
       "localizations": {
@@ -2326,6 +2819,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "外接键盘恢复尚未确认"
+          }
+        }
+      }
+    },
+    "失焦时收起": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide on Focus Loss"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失焦时收起"
           }
         }
       }
@@ -2415,6 +2925,40 @@
         }
       }
     },
+    "导入 Rolan 呼出键？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import the Rolan shortcut?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 Rolan 呼出键？"
+          }
+        }
+      }
+    },
+    "导入 Rolan 面板设置？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Rolan panel settings?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 Rolan 面板设置？"
+          }
+        }
+      }
+    },
     "导入为副本…": {
       "extractionState": "manual",
       "localizations": {
@@ -2428,6 +2972,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入为副本…"
+          }
+        }
+      }
+    },
+    "导入会关闭当前滚动修改。导入完成后，可在「滚动」检查来源、启用并试滚。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import pauses scrolling changes. Review your sources in Scrolling, then enable the rules and test them."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入会关闭当前滚动修改。导入完成后，可在「滚动」检查来源、启用并试滚。"
           }
         }
       }
@@ -2449,6 +3010,57 @@
         }
       }
     },
+    "导入前会创建项目库快照。导入的脚本和系统操作需在启动器逐项核验。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A snapshot is created before import. Review each imported script or system action in Launcher."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入前会创建项目库快照。导入的脚本和系统操作需在启动器逐项核验。"
+          }
+        }
+      }
+    },
+    "导入后会话保留默认输入状态，可在「键盘」核对后手动启用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review the imported session settings in Keyboard and turn them on when ready."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入后会话保留默认输入状态，可在「键盘」核对后手动启用。"
+          }
+        }
+      }
+    },
+    "导入呼出键…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Launcher Shortcut…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入呼出键…"
+          }
+        }
+      }
+    },
     "导入工作区…": {
       "extractionState": "manual",
       "localizations": {
@@ -2462,6 +3074,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入工作区…"
+          }
+        }
+      }
+    },
+    "导入已匹配图标…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Matched Icons…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入已匹配图标…"
+          }
+        }
+      }
+    },
+    "导入滚动设置…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Scrolling Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入滚动设置…"
           }
         }
       }
@@ -2483,6 +3129,108 @@
         }
       }
     },
+    "导入这些滚动规则？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import these scrolling rules?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入这些滚动规则？"
+          }
+        }
+      }
+    },
+    "导入这些设置…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import These Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入这些设置…"
+          }
+        }
+      }
+    },
+    "导入这些键盘设置？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import these keyboard settings?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入这些键盘设置？"
+          }
+        }
+      }
+    },
+    "导入这些项目图标？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import these item icons?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入这些项目图标？"
+          }
+        }
+      }
+    },
+    "导入键盘设置…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Keyboard Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入键盘设置…"
+          }
+        }
+      }
+    },
+    "导入面板设置…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Panel Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入面板设置…"
+          }
+        }
+      }
+    },
     "导入预览": {
       "extractionState": "manual",
       "localizations": {
@@ -2496,6 +3244,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入预览"
+          }
+        }
+      }
+    },
+    "导入预览中的 Ice 设置？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import the previewed Ice settings?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入预览中的 Ice 设置？"
           }
         }
       }
@@ -2517,6 +3282,57 @@
         }
       }
     },
+    "将恢复旧规则和导入前的启用状态。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the previous rules and their enabled state."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将恢复旧规则和导入前的启用状态。"
+          }
+        }
+      }
+    },
+    "将恢复该次导入之前的菜单栏收起选项和快捷键。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the menu bar collapse preferences and shortcuts from before this import."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将恢复该次导入之前的菜单栏收起选项和快捷键。"
+          }
+        }
+      }
+    },
+    "将恢复这次导入之前保存的呼出键。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the Launcher shortcut saved before the import."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将恢复这次导入之前保存的呼出键。"
+          }
+        }
+      }
+    },
     "将这些便签合并到新工作区？": {
       "extractionState": "manual",
       "localizations": {
@@ -2530,6 +3346,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "将这些便签合并到新工作区？"
+          }
+        }
+      }
+    },
+    "将这些记录加入启动器？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add these items to Launcher?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将这些记录加入启动器？"
           }
         }
       }
@@ -2581,6 +3414,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "展开或收起隐藏项目"
+          }
+        }
+      }
+    },
+    "展开隐藏项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Hidden Items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开隐藏项目"
           }
         }
       }
@@ -2738,6 +3588,40 @@
         }
       }
     },
+    "左侧 Win 与 Alt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left Win and Alt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左侧 Win 与 Alt"
+          }
+        }
+      }
+    },
+    "左右 Win／Alt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left and Right Win/Alt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左右 Win／Alt"
+          }
+        }
+      }
+    },
     "已保存": {
       "extractionState": "manual",
       "localizations": {
@@ -2891,6 +3775,57 @@
         }
       }
     },
+    "已导入 %@ 个项目图标。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item icons imported · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入 %@ 个项目图标。"
+          }
+        }
+      }
+    },
+    "已导入 Ice 设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ice settings imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入 Ice 设置。"
+          }
+        }
+      }
+    },
+    "已导入 KeySwitch 设置。请在「键盘」重新选择外接设备。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KeySwitch settings imported. Select the external device again in Keyboard settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入 KeySwitch 设置。请在「键盘」重新选择外接设备。"
+          }
+        }
+      }
+    },
     "已导入 Rolan 图标。": {
       "extractionState": "manual",
       "localizations": {
@@ -2925,6 +3860,108 @@
         }
       }
     },
+    "已导入会话设置。请在「键盘」核对配置后启用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session settings imported. Review and enable them in Keyboard settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入会话设置。请在「键盘」核对配置后启用。"
+          }
+        }
+      }
+    },
+    "已导入启动器呼出键。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher shortcut imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入启动器呼出键。"
+          }
+        }
+      }
+    },
+    "已导入启动器面板设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher panel settings imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入启动器面板设置。"
+          }
+        }
+      }
+    },
+    "已导入启动器项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher items imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入启动器项目。"
+          }
+        }
+      }
+    },
+    "已导入滚动规则。请前往「滚动」启用并试滚。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll rules imported. Enable them and test scrolling in Scrolling settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入滚动规则。请前往「滚动」启用并试滚。"
+          }
+        }
+      }
+    },
+    "已导入项目，有 %@ 个快捷键需要重新录制。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items imported. Record %@ shortcuts again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入项目，有 %@ 个快捷键需要重新录制。"
+          }
+        }
+      }
+    },
     "已应用 Rolan 设置。": {
       "extractionState": "manual",
       "localizations": {
@@ -2955,6 +3992,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "已恢复启动器快照。"
+          }
+        }
+      }
+    },
+    "已恢复导入前的呼出键。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous Launcher shortcut was restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复导入前的呼出键。"
+          }
+        }
+      }
+    },
+    "已恢复导入前的滚动设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrolling settings restored to their previous values."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复导入前的滚动设置。"
+          }
+        }
+      }
+    },
+    "已恢复导入前的键盘设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard settings restored to their previous values."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复导入前的键盘设置。"
           }
         }
       }
@@ -3040,6 +4128,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已授权"
+          }
+        }
+      }
+    },
+    "已撤销 Ice 导入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ice import undone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已撤销 Ice 导入。"
           }
         }
       }
@@ -3180,6 +4285,23 @@
         }
       }
     },
+    "已检查前 256 条来源记录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked the first 256 source records."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已检查前 256 条来源记录。"
+          }
+        }
+      }
+    },
     "已添加 %@ 项，跳过 %@ 项。": {
       "extractionState": "manual",
       "localizations": {
@@ -3265,6 +4387,40 @@
         }
       }
     },
+    "已识别应用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognized Apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已识别应用"
+          }
+        }
+      }
+    },
+    "已识别设备": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognized Devices"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已识别设备"
+          }
+        }
+      }
+    },
     "已读回：%@的项目顺序已更新。": {
       "extractionState": "manual",
       "localizations": {
@@ -3312,6 +4468,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已读回：选中项目移到%@。"
+          }
+        }
+      }
+    },
+    "已达单次预览的记录上限。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The preview reached its record limit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已达单次预览的记录上限。"
           }
         }
       }
@@ -3384,6 +4557,57 @@
         }
       }
     },
+    "应用会保留导入前的菜单栏设置，供稍后撤销。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current menu bar settings will be backed up for undo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用会保留导入前的菜单栏设置，供稍后撤销。"
+          }
+        }
+      }
+    },
+    "应用会先创建项目库快照，再保存已核对的图标。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher saves a library snapshot before adding the verified icons."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用会先创建项目库快照，再保存已核对的图标。"
+          }
+        }
+      }
+    },
+    "应用会创建导入前的启动器快照。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher saves a snapshot before import."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用会创建导入前的启动器快照。"
+          }
+        }
+      }
+    },
     "应用会把这个工作区及其内容移到本机恢复区。": {
       "extractionState": "manual",
       "localizations": {
@@ -3397,6 +4621,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "应用会把这个工作区及其内容移到本机恢复区。"
+          }
+        }
+      }
+    },
+    "应用会读取并恢复导入前的键盘设置及快捷键。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The keyboard settings and shortcuts from before the import will be restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用会读取并恢复导入前的键盘设置及快捷键。"
           }
         }
       }
@@ -3452,6 +4693,23 @@
         }
       }
     },
+    "应用投递层": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Application Event Delivery"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用投递层"
+          }
+        }
+      }
+    },
     "应用映射": {
       "extractionState": "manual",
       "localizations": {
@@ -3499,6 +4757,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "开发构建"
+          }
+        }
+      }
+    },
+    "开启": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启"
           }
         }
       }
@@ -3554,6 +4829,23 @@
         }
       }
     },
+    "当前支持 Rolan 的 v1 数据。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a Rolan v1 data file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前支持 Rolan 的 v1 数据。"
+          }
+        }
+      }
+    },
     "当前文件无法读取。恢复前会将原文件保存到 Recovery 目录。": {
       "extractionState": "manual",
       "localizations": {
@@ -3605,6 +4897,74 @@
         }
       }
     },
+    "当前菜单栏设置已与预览一致。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current menu bar settings match this preview."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前菜单栏设置已与预览一致。"
+          }
+        }
+      }
+    },
+    "当前设置与这份偏好一致。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current settings match these preferences."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前设置与这份偏好一致。"
+          }
+        }
+      }
+    },
+    "当前设置与这份配置一致。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current settings match this configuration."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前设置与这份配置一致。"
+          }
+        }
+      }
+    },
+    "当前迁移记录无法撤销。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This import record cannot be undone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前迁移记录无法撤销。"
+          }
+        }
+      }
+    },
     "录制快捷键…": {
       "extractionState": "manual",
       "localizations": {
@@ -3639,6 +4999,23 @@
         }
       }
     },
+    "待加入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To Add"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待加入"
+          }
+        }
+      }
+    },
     "待定位": {
       "extractionState": "manual",
       "localizations": {
@@ -3669,6 +5046,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "待定位的图片"
+          }
+        }
+      }
+    },
+    "待应用图标": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icons to Apply"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待应用图标"
+          }
+        }
+      }
+    },
+    "待核对": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review Required"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待核对"
+          }
+        }
+      }
+    },
+    "待核对旧方案": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Profile to Review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待核对旧方案"
           }
         }
       }
@@ -3737,6 +5165,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "快捷键…"
+          }
+        }
+      }
+    },
+    "快捷键已更新，迁移记录等待校验。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut updated. The import record needs verification."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键已更新，迁移记录等待校验。"
+          }
+        }
+      }
+    },
+    "快捷键已用于「%@」。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shortcut is already assigned to “%@”."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键已用于「%@」。"
+          }
+        }
+      }
+    },
+    "快捷键已用于「%@」，请先处理冲突。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shortcut is already assigned to “%@”. Resolve the conflict first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键已用于「%@」，请先处理冲突。"
           }
         }
       }
@@ -4047,6 +5526,57 @@
         }
       }
     },
+    "恢复默认": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Defaults"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复默认"
+          }
+        }
+      }
+    },
+    "悬停触发可在后续版本设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening on hover is planned for a later version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "悬停触发可在后续版本设置。"
+          }
+        }
+      }
+    },
+    "所选文件超过 16 MiB。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected file exceeds 16 MiB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选文件超过 16 MiB。"
+          }
+        }
+      }
+    },
     "所选目录属于另一个工作区。": {
       "extractionState": "manual",
       "localizations": {
@@ -4128,6 +5658,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开便签管理…"
+          }
+        }
+      }
+    },
+    "打开后收起": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide After Opening"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开后收起"
           }
         }
       }
@@ -4523,6 +6070,23 @@
         }
       }
     },
+    "控制项位置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control Item Positions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制项位置"
+          }
+        }
+      }
+    },
     "插入图片": {
       "extractionState": "manual",
       "localizations": {
@@ -4587,6 +6151,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索应用或菜单栏项目"
+          }
+        }
+      }
+    },
+    "搜索本机应用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Installed Apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索本机应用"
           }
         }
       }
@@ -4659,6 +6240,23 @@
         }
       }
     },
+    "撤销呼出键导入？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo the Launcher shortcut import?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销呼出键导入？"
+          }
+        }
+      }
+    },
     "撤销导入": {
       "extractionState": "manual",
       "localizations": {
@@ -4672,6 +6270,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "撤销导入"
+          }
+        }
+      }
+    },
+    "撤销最近的呼出键导入…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Latest Shortcut Import…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销最近的呼出键导入…"
           }
         }
       }
@@ -4710,6 +6325,23 @@
         }
       }
     },
+    "撤销这次 Ice 导入？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo this Ice import?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销这次 Ice 导入？"
+          }
+        }
+      }
+    },
     "撤销这次导入…": {
       "extractionState": "manual",
       "localizations": {
@@ -4727,6 +6359,40 @@
         }
       }
     },
+    "撤销这次滚动设置导入？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo this scrolling settings import?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销这次滚动设置导入？"
+          }
+        }
+      }
+    },
+    "撤销这次键盘设置导入？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo this keyboard settings import?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销这次键盘设置导入？"
+          }
+        }
+      }
+    },
     "收纳分隔线": {
       "extractionState": "manual",
       "localizations": {
@@ -4740,6 +6406,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "收纳分隔线"
+          }
+        }
+      }
+    },
+    "收起延时已调整到 2–30 秒范围。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The collapse delay was adjusted to the supported range of 2–30 seconds."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起延时已调整到 2–30 秒范围。"
           }
         }
       }
@@ -4808,6 +6491,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件或文件夹…"
+          }
+        }
+      }
+    },
+    "文件超过 Ice 偏好的 2 MiB 限制。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Ice preferences file exceeds 2 MiB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件超过 Ice 偏好的 2 MiB 限制。"
           }
         }
       }
@@ -5356,6 +7056,23 @@
         }
       }
     },
+    "无法核对当前启动器设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the current Launcher settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核对当前启动器设置。"
+          }
+        }
+      }
+    },
     "无法核对或复制工作区，请检查目录访问和存储空间。": {
       "extractionState": "manual",
       "localizations": {
@@ -5369,6 +7086,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法核对或复制工作区，请检查目录访问和存储空间。"
+          }
+        }
+      }
+    },
+    "无法核对所选图标目录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the selected icon folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核对所选图标目录。"
           }
         }
       }
@@ -5458,6 +7192,23 @@
         }
       }
     },
+    "无法解析这个偏好文件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read this preferences file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解析这个偏好文件。"
+          }
+        }
+      }
+    },
     "无法识别所选目标。此入口支持应用、普通文件和文件夹。": {
       "extractionState": "manual",
       "localizations": {
@@ -5471,6 +7222,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法识别所选目标。此入口支持应用、普通文件和文件夹。"
+          }
+        }
+      }
+    },
+    "无法读取 Rolan 数据或导出 JSON。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the Rolan data or export JSON."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取 Rolan 数据或导出 JSON。"
           }
         }
       }
@@ -5522,6 +7290,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取保存的设置。现有设置已保留。"
+          }
+        }
+      }
+    },
+    "无法读取可导入的 Rolan 设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not find compatible Rolan settings in this file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取可导入的 Rolan 设置。"
           }
         }
       }
@@ -5645,6 +7430,40 @@
         }
       }
     },
+    "无法读取所选文件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the selected file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取所选文件。"
+          }
+        }
+      }
+    },
+    "无法读取所选文件，请检查文件位置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the selected file. Check its location."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取所选文件，请检查文件位置。"
+          }
+        }
+      }
+    },
     "无法读取所选脚本。请检查格式或重新定位。": {
       "extractionState": "manual",
       "localizations": {
@@ -5764,6 +7583,23 @@
         }
       }
     },
+    "无法验证导入前的快照。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the snapshot taken before import."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证导入前的快照。"
+          }
+        }
+      }
+    },
     "无法验证所选快照，请刷新列表。": {
       "extractionState": "manual",
       "localizations": {
@@ -5777,6 +7613,210 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法验证所选快照，请刷新列表。"
+          }
+        }
+      }
+    },
+    "无法验证所选文件或迁移记录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the selected file or import record."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证所选文件或迁移记录。"
+          }
+        }
+      }
+    },
+    "无法验证迁移记录，请稍后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the import record. Try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证迁移记录，请稍后重试。"
+          }
+        }
+      }
+    },
+    "无法验证这份偏好或迁移记录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the preferences or import record."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证这份偏好或迁移记录。"
+          }
+        }
+      }
+    },
+    "旧事件位置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Event Tap Location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧事件位置"
+          }
+        }
+      }
+    },
+    "旧会话排列需要手动核对。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review the previous session arrangement manually."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧会话排列需要手动核对。"
+          }
+        }
+      }
+    },
+    "旧分区记录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Sections"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧分区记录"
+          }
+        }
+      }
+    },
+    "旧分区记录无法解析。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the previous section records."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧分区记录无法解析。"
+          }
+        }
+      }
+    },
+    "旧呼出键": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Launcher Shortcut"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧呼出键"
+          }
+        }
+      }
+    },
+    "旧外观、贴边和隐私锁设置需在对应版本配置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous appearance, edge, and privacy lock settings apply when those features become available."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧外观、贴边和隐私锁设置需在对应版本配置。"
+          }
+        }
+      }
+    },
+    "旧外观设置随对应功能迁移。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance settings can be imported when their features are available."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧外观设置随对应功能迁移。"
+          }
+        }
+      }
+    },
+    "旧持续修饰键兼容": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Held Modifier Compatibility"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧持续修饰键兼容"
+          }
+        }
+      }
+    },
+    "旧收起策略需要人工核对。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review the previous collapse strategy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧收起策略需要人工核对。"
           }
         }
       }
@@ -5879,6 +7919,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示器睡眠"
+          }
+        }
+      }
+    },
+    "显示始终隐藏项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Always Hidden Items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示始终隐藏项目"
           }
         }
       }
@@ -6036,6 +8093,57 @@
         }
       }
     },
+    "最近的 Ice 导入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most Recent Ice Import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近的 Ice 导入"
+          }
+        }
+      }
+    },
+    "最近的滚动设置导入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most Recent Scrolling Import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近的滚动设置导入"
+          }
+        }
+      }
+    },
+    "最近的键盘设置导入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most Recent Keyboard Import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近的键盘设置导入"
+          }
+        }
+      }
+    },
     "有 %@ 份快照无法读取，文件已保留。": {
       "extractionState": "manual",
       "localizations": {
@@ -6066,6 +8174,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "有可查看的恢复稿"
+          }
+        }
+      }
+    },
+    "有同名控制项，需在菜单栏确认。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiple controls share a name. Confirm the correct items in the menu bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有同名控制项，需在菜单栏确认。"
+          }
+        }
+      }
+    },
+    "有来源对应同一项规则，待手动确认。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some sources map to the same rule. Review them manually."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有来源对应同一项规则，待手动确认。"
+          }
+        }
+      }
+    },
+    "有格式不受支持的值。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some values use an unsupported format."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有格式不受支持的值。"
           }
         }
       }
@@ -6117,6 +8276,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "未找到可明确识别的 USB 或蓝牙外接键盘。"
+          }
+        }
+      }
+    },
+    "未找到或无法读取的图标": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing or Unreadable Icons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到或无法读取的图标"
           }
         }
       }
@@ -6240,6 +8416,23 @@
         }
       }
     },
+    "未识别设备": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown Device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未识别设备"
+          }
+        }
+      }
+    },
     "末尾": {
       "extractionState": "manual",
       "localizations": {
@@ -6253,6 +8446,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "末尾"
+          }
+        }
+      }
+    },
+    "本地 0.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local 0.1"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地 0.1"
+          }
+        }
+      }
+    },
+    "本地 0.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local 0.2"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地 0.2"
           }
         }
       }
@@ -6342,6 +8569,40 @@
         }
       }
     },
+    "本版会话转换使用会话入口末端。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session conversion uses the end of the session event tap."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本版会话转换使用会话入口末端。"
+          }
+        }
+      }
+    },
+    "本版使用内置的持续修饰键兼容设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The built-in held modifier behavior is used for this version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本版使用内置的持续修饰键兼容设置。"
+          }
+        }
+      }
+    },
     "权限": {
       "extractionState": "manual",
       "localizations": {
@@ -6393,6 +8654,57 @@
         }
       }
     },
+    "来源中有快捷键重复，需手动分配。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source contains duplicate shortcuts. Assign new shortcuts to those actions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源中有快捷键重复，需手动分配。"
+          }
+        }
+      }
+    },
+    "来源开关": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source Switch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源开关"
+          }
+        }
+      }
+    },
+    "来源格式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source Format"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源格式"
+          }
+        }
+      }
+    },
     "来源索引已发生变化，请重新预览。": {
       "extractionState": "manual",
       "localizations": {
@@ -6406,6 +8718,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "来源索引已发生变化，请重新预览。"
+          }
+        }
+      }
+    },
+    "来源记录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source Records"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源记录"
           }
         }
       }
@@ -6461,6 +8790,23 @@
         }
       }
     },
+    "查看启动器快照…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Launcher Snapshots…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看启动器快照…"
+          }
+        }
+      }
+    },
     "查看恢复稿": {
       "extractionState": "manual",
       "localizations": {
@@ -6508,6 +8854,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "标记为已核验"
+          }
+        }
+      }
+    },
+    "核对图标": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review Icons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对图标"
           }
         }
       }
@@ -7056,6 +9419,23 @@
         }
       }
     },
+    "正在读取偏好…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading preferences…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取偏好…"
+          }
+        }
+      }
+    },
     "正在读取快照…": {
       "extractionState": "manual",
       "localizations": {
@@ -7379,6 +9759,23 @@
         }
       }
     },
+    "没有需要应用的规则。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no new rules to apply."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有需要应用的规则。"
+          }
+        }
+      }
+    },
     "浅玫瑰": {
       "extractionState": "manual",
       "localizations": {
@@ -7566,6 +9963,57 @@
         }
       }
     },
+    "滚动触发可在后续版本设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening by scrolling is planned for a later version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滚动触发可在后续版本设置。"
+          }
+        }
+      }
+    },
+    "滚动设置已变更。请核对当前设置后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrolling settings changed. Review them and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滚动设置已变更。请核对当前设置后重试。"
+          }
+        }
+      }
+    },
+    "滚轮步长已调整至支持的范围。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scroll step was adjusted to the supported range."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滚轮步长已调整至支持的范围。"
+          }
+        }
+      }
+    },
     "物理设备": {
       "extractionState": "manual",
       "localizations": {
@@ -7596,6 +10044,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "状态"
+          }
+        }
+      }
+    },
+    "独立图标条可在后续版本设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The separate icon bar is planned for a later version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立图标条可在后续版本设置。"
           }
         }
       }
@@ -7753,6 +10218,23 @@
         }
       }
     },
+    "相对系统反转": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverse System Direction"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相对系统反转"
+          }
+        }
+      }
+    },
     "睡眠": {
       "extractionState": "manual",
       "localizations": {
@@ -7766,6 +10248,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "睡眠"
+          }
+        }
+      }
+    },
+    "确认": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认"
           }
         }
       }
@@ -8144,6 +10643,23 @@
         }
       }
     },
+    "空白点击触发可在后续版本设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening by clicking empty space is planned for a later version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空白点击触发可在后续版本设置。"
+          }
+        }
+      }
+    },
     "等待保存…": {
       "extractionState": "manual",
       "localizations": {
@@ -8314,6 +10830,23 @@
         }
       }
     },
+    "系统拒绝注册导入的快捷键，请核对已占用的组合。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS could not register the imported shortcut. Check for conflicts."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统拒绝注册导入的快捷键，请核对已占用的组合。"
+          }
+        }
+      }
+    },
     "系统拒绝注册快捷键": {
       "extractionState": "manual",
       "localizations": {
@@ -8450,6 +10983,40 @@
         }
       }
     },
+    "系统未注册呼出键，请检查占用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not register the Launcher shortcut. Check for conflicts."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统未注册呼出键，请检查占用。"
+          }
+        }
+      }
+    },
+    "系统未注册导入的快捷键，请检查占用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not register the imported shortcut. Check for conflicts."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统未注册导入的快捷键，请检查占用。"
+          }
+        }
+      }
+    },
     "系统滚动监听已停止。可检查权限后重试。": {
       "extractionState": "manual",
       "localizations": {
@@ -8531,6 +11098,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "纵向"
+          }
+        }
+      }
+    },
+    "纵向滚轮步长": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertical Wheel Step"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纵向滚轮步长"
           }
         }
       }
@@ -8824,6 +11408,23 @@
         }
       }
     },
+    "自定义图标引用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Icon References"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义图标引用"
+          }
+        }
+      }
+    },
     "自然": {
       "extractionState": "manual",
       "localizations": {
@@ -8905,6 +11506,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "菜单栏管理"
+          }
+        }
+      }
+    },
+    "菜单栏设置已发生变化，请核对当前设置和导入预览。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu bar settings changed. Review the current settings and the import preview."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏设置已发生变化，请核对当前设置和导入预览。"
           }
         }
       }
@@ -9011,6 +11629,40 @@
         }
       }
     },
+    "触控板横向": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad Horizontal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触控板横向"
+          }
+        }
+      }
+    },
+    "触控板纵向": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad Vertical"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触控板纵向"
+          }
+        }
+      }
+    },
     "许可证": {
       "extractionState": "manual",
       "localizations": {
@@ -9058,6 +11710,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置导航"
+          }
+        }
+      }
+    },
+    "设置已更新，迁移记录等待校验。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings updated. The import record needs verification."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置已更新，迁移记录等待校验。"
           }
         }
       }
@@ -9198,6 +11867,23 @@
         }
       }
     },
+    "请先处理上次未完成的撤销。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish undoing the previous import first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先处理上次未完成的撤销。"
+          }
+        }
+      }
+    },
     "请先完成本地键盘恢复，并检查应用数据目录。": {
       "extractionState": "manual",
       "localizations": {
@@ -9228,6 +11914,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "请先恢复未完成的键盘映射。"
+          }
+        }
+      }
+    },
+    "请先恢复键盘默认，再导入或撤销设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the default keyboard mapping before importing or undoing settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先恢复键盘默认，再导入或撤销设置。"
           }
         }
       }
@@ -9521,6 +12224,23 @@
         }
       }
     },
+    "请选择与入口对应的 KeySwitch 偏好、配置 JSON 或备份目录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the matching KeySwitch preferences, configuration JSON, or backup folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择与入口对应的 KeySwitch 偏好、配置 JSON 或备份目录。"
+          }
+        }
+      }
+    },
     "请选择使用 Shift 或 Control 的组合键，使两种键盘状态下均可使用。": {
       "extractionState": "manual",
       "localizations": {
@@ -9551,6 +12271,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "请选择分组"
+          }
+        }
+      }
+    },
+    "请选择包含 Ice 配置的偏好副本。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a copy of the Ice preferences."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择包含 Ice 配置的偏好副本。"
+          }
+        }
+      }
+    },
+    "请选择包含 Scroll Reverser 规则的偏好副本。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a copy of the Scroll Reverser preferences."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择包含 Scroll Reverser 规则的偏好副本。"
           }
         }
       }
@@ -9691,6 +12445,23 @@
         }
       }
     },
+    "跳过的记录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped Records"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过的记录"
+          }
+        }
+      }
+    },
     "转换状态": {
       "extractionState": "manual",
       "localizations": {
@@ -9793,6 +12564,40 @@
         }
       }
     },
+    "迁移来源": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Source"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "迁移来源"
+          }
+        }
+      }
+    },
+    "迁移记录中有待完成的撤销，请先处理该记录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish undoing the previous import first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "迁移记录中有待完成的撤销，请先处理该记录。"
+          }
+        }
+      }
+    },
     "运行中": {
       "extractionState": "manual",
       "localizations": {
@@ -9857,6 +12662,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个工作区已存在。请重新预览并选择处理方式。"
+          }
+        }
+      }
+    },
+    "这份 Ice 偏好已导入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These Ice preferences have already been imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份 Ice 偏好已导入。"
+          }
+        }
+      }
+    },
+    "这份 KeySwitch 配置已导入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This KeySwitch configuration has already been imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份 KeySwitch 配置已导入。"
+          }
+        }
+      }
+    },
+    "这份偏好已导入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These preferences have already been imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份偏好已导入。"
+          }
+        }
+      }
+    },
+    "这份滚动偏好已导入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These scrolling preferences have already been imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份滚动偏好已导入。"
+          }
+        }
+      }
+    },
+    "这份配置已导入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This configuration has already been imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份配置已导入。"
+          }
+        }
+      }
+    },
+    "这次迁移的撤销记录不可用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The undo record for this import is unavailable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次迁移的撤销记录不可用。"
+          }
+        }
+      }
+    },
+    "远程 0.2.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remote 0.2.3"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "远程 0.2.3"
           }
         }
       }
@@ -9997,6 +12921,40 @@
         }
       }
     },
+    "选择 Ice 偏好副本…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Ice Preferences Copy…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 Ice 偏好副本…"
+          }
+        }
+      }
+    },
+    "选择 JSON 或 CSV…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose JSON or CSV…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 JSON 或 CSV…"
+          }
+        }
+      }
+    },
     "选择 Markdown 文件…": {
       "extractionState": "manual",
       "localizations": {
@@ -10010,6 +12968,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择 Markdown 文件…"
+          }
+        }
+      }
+    },
+    "选择 Rolan 图标目录…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Rolan Icon Folder…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 Rolan 图标目录…"
+          }
+        }
+      }
+    },
+    "选择偏好副本…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Preferences Copy…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择偏好副本…"
           }
         }
       }
@@ -10099,6 +13091,23 @@
         }
       }
     },
+    "选择本地偏好、配置或备份目录…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Local Preferences, Configuration, or Backup…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择本地偏好、配置或备份目录…"
+          }
+        }
+      }
+    },
     "选择用于新建工作区的空文件夹": {
       "extractionState": "manual",
       "localizations": {
@@ -10112,6 +13121,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择用于新建工作区的空文件夹"
+          }
+        }
+      }
+    },
+    "选择设置 JSON…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Settings JSON…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择设置 JSON…"
+          }
+        }
+      }
+    },
+    "选择远程偏好…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Remote Preferences…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择远程偏好…"
           }
         }
       }
@@ -10133,6 +13176,142 @@
         }
       }
     },
+    "部分快捷键、书签或图标需要复核。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review shortcuts, bookmarks, or icons with flagged issues."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分快捷键、书签或图标需要复核。"
+          }
+        }
+      }
+    },
+    "部分快捷键需要重新录制。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record some shortcuts again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分快捷键需要重新录制。"
+          }
+        }
+      }
+    },
+    "部分来源超过设置容量。已有规则会保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some sources exceed the available rule capacity."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分来源超过设置容量。已有规则会保留。"
+          }
+        }
+      }
+    },
+    "部分目标需要在 Mac 上重新定位。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locate some targets again on this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分目标需要在 Mac 上重新定位。"
+          }
+        }
+      }
+    },
+    "部分记录标识重复。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some records have duplicate identifiers."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分记录标识重复。"
+          }
+        }
+      }
+    },
+    "部分记录格式或目标类型无法识别。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some records have unknown formats or target types."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分记录格式或目标类型无法识别。"
+          }
+        }
+      }
+    },
+    "部分设备或应用无法匹配本机可识别的来源。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some devices or apps have no matching source on this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分设备或应用无法匹配本机可识别的来源。"
+          }
+        }
+      }
+    },
+    "部分配置无法识别，请核对预览。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some settings were unreadable. Check the preview."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分配置无法识别，请核对预览。"
+          }
+        }
+      }
+    },
     "配置三区…": {
       "extractionState": "manual",
       "localizations": {
@@ -10146,6 +13325,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "配置三区…"
+          }
+        }
+      }
+    },
+    "配置损坏或包含无效的方案。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The configuration is damaged or contains invalid profiles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置损坏或包含无效的方案。"
+          }
+        }
+      }
+    },
+    "配置文件超过 2 MiB。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The configuration file exceeds 2 MiB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置文件超过 2 MiB。"
+          }
+        }
+      }
+    },
+    "配置版本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuration Version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置版本"
           }
         }
       }
@@ -10422,6 +13652,23 @@
         }
       }
     },
+    "键盘设置已变化，请核对当前设置和导入预览。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard settings changed. Review the current settings and the import preview."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键盘设置已变化，请核对当前设置和导入预览。"
+          }
+        }
+      }
+    },
     "附件已保存，可在当前光标处插入。": {
       "extractionState": "manual",
       "localizations": {
@@ -10524,6 +13771,40 @@
         }
       }
     },
+    "需要重新定位": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs Location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要重新定位"
+          }
+        }
+      }
+    },
+    "需要重新选择的设备": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devices to Select Again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要重新选择的设备"
+          }
+        }
+      }
+    },
     "靠上": {
       "extractionState": "manual",
       "localizations": {
@@ -10575,6 +13856,23 @@
         }
       }
     },
+    "项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目"
+          }
+        }
+      }
+    },
     "项目已移走或无法确认，请先刷新列表。": {
       "extractionState": "manual",
       "localizations": {
@@ -10588,6 +13886,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "项目已移走或无法确认，请先刷新列表。"
+          }
+        }
+      }
+    },
+    "项目库中已包含可导入的记录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The library already contains the importable records."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目库中已包含可导入的记录。"
+          }
+        }
+      }
+    },
+    "项目库已变化。请在「启动器」刷新后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The library changed. Refresh it in Launcher and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目库已变化。请在「启动器」刷新后重试。"
           }
         }
       }
@@ -10711,6 +14043,23 @@
         }
       }
     },
+    "预览 Markdown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview Markdown"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览 Markdown"
+          }
+        }
+      }
+    },
     "预览便签": {
       "extractionState": "manual",
       "localizations": {
@@ -10724,6 +14073,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "预览便签"
+          }
+        }
+      }
+    },
+    "预览偏好": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview Preferences"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览偏好"
           }
         }
       }
@@ -10745,6 +14111,40 @@
         }
       }
     },
+    "预览启动器设置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview Launcher Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览启动器设置"
+          }
+        }
+      }
+    },
+    "预览启动器项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview Launcher Items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览启动器项目"
+          }
+        }
+      }
+    },
     "预览此工作区的 Markdown 副本": {
       "extractionState": "manual",
       "localizations": {
@@ -10758,6 +14158,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "预览此工作区的 Markdown 副本"
+          }
+        }
+      }
+    },
+    "预览键盘设置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview Keyboard Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览键盘设置"
+          }
+        }
+      }
+    },
+    "高级方案": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced Profile"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高级方案"
+          }
+        }
+      }
+    },
+    "高级方案随本次导入归档，等待后续版本设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced profiles are archived for a later version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高级方案随本次导入归档，等待后续版本设置。"
           }
         }
       }
@@ -10792,6 +14243,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "鼠标 · 已识别"
+          }
+        }
+      }
+    },
+    "鼠标横向": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse Horizontal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标横向"
+          }
+        }
+      }
+    },
+    "鼠标纵向": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse Vertical"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标纵向"
           }
         }
       }
