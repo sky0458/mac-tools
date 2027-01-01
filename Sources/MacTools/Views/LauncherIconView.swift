@@ -20,9 +20,9 @@ final class LauncherIconView: NSImageView {
         pending = nil
         image = NSImage(systemSymbolName: placeholder, accessibilityDescription: nil)
         guard let loader else { return }
-        let target = result.item.target
+        let item = result.item
         pending = Task { [weak self] in
-            let icon = await loader.icon(for: target)
+            let icon = await loader.icon(for: item)
             guard let self, !Task.isCancelled else { return }
             if let icon { self.image = icon }
             self.pending = nil

@@ -161,14 +161,17 @@ final class LauncherHandler: ObservableObject {
     }
 
     func previewRolanImport(
-        _ groups: [LauncherGroup], batch: String, preferences: RolanMigrationPreview.Preferences? = nil
+        _ groups: [LauncherGroup], batch: String, preferences: RolanMigrationPreview.Preferences? = nil,
+        icons: [String: LauncherCustomIcon] = [:]
     ) async throws -> LauncherRolanImportProposal {
-        try await store.previewRolanImport(groups: groups, batchID: batch, preferences: preferences)
+        try await store.previewRolanImport(groups: groups, batchID: batch, preferences: preferences, icons: icons)
     }
 
     func mergeRolanImport(_ proposal: LauncherRolanImportProposal, finish: @escaping (Bool) -> Void) -> Bool {
         run(finish: finish) { store in
-            let notice = proposal.addedItems > 0 || proposal.addedGroups > 0 ? "已导入 Rolan 项目。" : "已应用 Rolan 设置。"
+            let notice = if proposal.addedItems > 0 || proposal.addedGroups > 0 { "已导入 Rolan 项目。" }
+            else if proposal.addedIcons > 0 { "已导入 Rolan 图标。" }
+            else { "已应用 Rolan 设置。" }
             return Update(library: try await store.mergeRolanImport(proposal), notice: notice)
         } != nil
     }
@@ -535,6 +538,10 @@ final class LauncherHandler: ObservableObject {
         switch error {
         case LauncherLibrary.Failure.importPreviewExpired:
             return "项目库已变化，请重新核对导入预览。"
+        case LauncherCustomIcon.Failure.directoryLimit:
+            return "启动器图标数量已达到上限。"
+        case LauncherCustomIcon.Failure.conflictingImage:
+            return "本地图标副本校验失败，项目库未提交。"
         case LauncherLibrary.Failure.libraryChanged:
             return "项目库已在另一处更新，请刷新后重试。"
         case LauncherLibrary.Failure.invalidName:

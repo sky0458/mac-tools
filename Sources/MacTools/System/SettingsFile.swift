@@ -9,8 +9,16 @@ enum SettingsFile {
     }
 
     static func launcherRepository() -> LauncherLibraryRepository? {
+        launcherDirectory().map { LauncherLibraryRepository(file: $0.appendingPathComponent("library.json")) }
+    }
+
+    static func launcherIconsDirectory() -> URL? {
+        launcherDirectory()?.appendingPathComponent("Icons", isDirectory: true)
+    }
+
+    private static func launcherDirectory() -> URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first.map { LauncherLibraryRepository(file: $0.appendingPathComponent("MacTools/Launcher/library.json")) }
+            .first?.appendingPathComponent("MacTools/Launcher", isDirectory: true)
     }
 
     static func notesDirectory() -> URL? {

@@ -86,6 +86,33 @@ public struct LauncherLibraryRepository: Sendable {
         guard try Data(contentsOf: archive) == bytes else { throw Failure.unavailable }
     }
 
+    func saveIcons(_ images: [LauncherCustomIcon]) throws {
+        guard !images.isEmpty else { return }
+        let folder = directory.appendingPathComponent("Icons", isDirectory: true)
+        try createDirectory(folder)
+        var pending: [String: Data] = [:]
+        for image in images {
+            if let earlier = pending[image.id], earlier != image.bytes { throw LauncherCustomIcon.Failure.conflictingImage }
+            pending[image.id] = image.bytes
+        }
+        let stored = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".png") })
+        let names = Set(pending.keys.map { "\($0).png" })
+        guard stored.union(names).count <= LauncherCustomIcon.maximumStored else { throw LauncherCustomIcon.Failure.directoryLimit }
+        for (id, bytes) in pending {
+            try Task.checkCancellation()
+            let name = "\(id).png"
+            let file = folder.appendingPathComponent(name)
+            if let existing = try BoundedFileReader.read(file, limit: LauncherCustomIcon.maximumBytes) {
+                guard existing == bytes else { throw LauncherCustomIcon.Failure.conflictingImage }
+            } else {
+                try bytes.write(to: file, options: .atomic)
+                guard try BoundedFileReader.read(file, limit: LauncherCustomIcon.maximumBytes) == bytes else {
+                    throw LauncherCustomIcon.Failure.conflictingImage
+                }
+            }
+        }
+    }
+
     private func snapshotFile(id: String) throws -> URL {
         guard Self.isSnapshotID(id) else { throw Failure.unavailable }
         return snapshots.appendingPathComponent(id, isDirectory: false).appendingPathExtension("json")

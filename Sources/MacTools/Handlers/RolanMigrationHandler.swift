@@ -17,9 +17,11 @@ final class RolanMigrationHandler: ObservableObject {
     @Published private(set) var working = false
     @Published private(set) var problem: String?
     @Published private(set) var notice: String?
+    @Published private(set) var unmatchedIcons: Int?
     let launcher: LauncherHandler
     let preferences: RolanPreferencesMigrationHandler
     private var source: Source?
+    private var stagedIcons: [String: LauncherCustomIcon] = [:]
 
     init(launcher: LauncherHandler, preferences: RolanPreferencesMigrationHandler) {
         self.launcher = launcher
@@ -34,6 +36,8 @@ final class RolanMigrationHandler: ObservableObject {
         preview = nil
         proposal = nil
         source = nil
+        stagedIcons = [:]
+        unmatchedIcons = nil
         let worker = Task.detached(priority: .userInitiated) {
             let raw = try MigrationSourceAdapter.file(url, limit: RolanMigrationPreview.maximumBytes)
             let preview = if url.pathExtension.lowercased() == "csv" {
@@ -67,6 +71,29 @@ final class RolanMigrationHandler: ObservableObject {
         }
     }
 
+    func inspectIcons(_ directory: URL) {
+        guard !working, !preferences.working, let source, source.preview.customIconCount > 0 else { return }
+        working = true
+        problem = nil
+        notice = nil
+        let worker = Task.detached(priority: .userInitiated) {
+            try LauncherCustomIconAdapter.inspect(directory, preview: source.preview, batch: source.batchID)
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.working = false }
+            do {
+                let icons = try await worker.value
+                let proposal = try await self.launcher.previewRolanImport(source.groups, batch: source.batchID, icons: icons.assets)
+                self.stagedIcons = icons.assets
+                self.unmatchedIcons = icons.skipped
+                self.proposal = proposal
+            } catch {
+                self.problem = "无法核对所选图标目录。"
+            }
+        }
+    }
+
     func apply() {
         guard !working, !preferences.working, let source, let proposal, proposal.hasChanges else { return }
         working = true
@@ -79,11 +106,15 @@ final class RolanMigrationHandler: ObservableObject {
                 if success {
                     let identifiers = Set(source.groups.flatMap(\.items).map(\.id))
                     let conflicts = self.launcher.shortcutProblems.keys.filter(identifiers.contains).count
-                    self.notice = conflicts == 0 ? "已导入启动器项目。" : "已导入项目，有 \(conflicts) 个快捷键需要重新录制。"
+                    if proposal.addedItems == 0, proposal.addedIcons > 0 { self.notice = "已导入 \(proposal.addedIcons) 个项目图标。" }
+                    else {
+                        self.notice = conflicts == 0 ? "已导入启动器项目。" : "已导入项目，有 \(conflicts) 个快捷键需要重新录制。"
+                    }
+                    self.stagedIcons = [:]
                 } else {
                     self.problem = self.launcher.problem ?? "无法验证导入前的快照。"
                 }
-                self.proposal = try? await self.launcher.previewRolanImport(source.groups, batch: source.batchID)
+                self.proposal = try? await self.launcher.previewRolanImport(source.groups, batch: source.batchID, icons: self.stagedIcons)
                 if success { await self.preferences.refreshPanelPreview() }
             }
         }

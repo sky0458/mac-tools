@@ -62,6 +62,7 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
     public internal(set) var aliases: [String]
     public internal(set) var target: Target
     public internal(set) var shortcut: Shortcut?
+    public internal(set) var customIconID: String?
     private var pinned: Bool?
     private var openCount: Int?
 
@@ -70,13 +71,14 @@ public struct LauncherItem: Identifiable, Codable, Equatable, Sendable {
 
     public init(
         id: String, name: String, aliases: [String] = [], target: Target, shortcut: Shortcut? = nil,
-        pinned: Bool = false, usageCount: Int = 0
+        pinned: Bool = false, usageCount: Int = 0, customIconID: String? = nil
     ) {
         self.id = id
         self.name = name
         self.aliases = aliases
         self.target = target
         self.shortcut = shortcut
+        self.customIconID = customIconID
         self.pinned = pinned ? true : nil
         openCount = usageCount > 0 ? usageCount : nil
     }

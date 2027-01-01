@@ -183,5 +183,14 @@ enum MigrationSourcePicker {
         panel.prompt = prompt
         return panel.runModal() == .OK ? panel.url : nil
     }
+
+    static func directory(prompt: String) -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = prompt
+        return panel.runModal() == .OK ? panel.url : nil
+    }
 }
 #endif

@@ -14,6 +14,7 @@ final class LauncherIconLoader {
     private let cache = NSCache<NSURL, NSImage>()
     private let generator = QLThumbnailGenerator.shared
     private let system = LauncherTargetSystem()
+    private let localIcons = SettingsFile.launcherIconsDirectory()
     private var active: [UUID: Request] = [:]
     private var tail: Task<Void, Never>?
     private var sequence: UInt64 = 0
@@ -24,8 +25,17 @@ final class LauncherIconLoader {
         cache.totalCostLimit = 2 * 1024 * 1024
     }
 
-    func icon(for target: LauncherItem.Target) async -> NSImage? {
-        guard !stopped, let url = system.iconLocation(for: target), url.isFileURL,
+    func icon(for item: LauncherItem) async -> NSImage? {
+        if let localIcons, let id = item.customIconID, LauncherCustomIcon.validID(id),
+           let prepared = await icon(at: localIcons.appendingPathComponent("\(id).png"), copied: true) {
+            return prepared
+        }
+        guard !Task.isCancelled, let url = system.iconLocation(for: item.target) else { return nil }
+        return await icon(at: url, copied: false)
+    }
+
+    private func icon(at url: URL, copied: Bool) async -> NSImage? {
+        guard !stopped, url.isFileURL,
               url.host.map({ $0.isEmpty || $0 == "localhost" }) ?? true else { return nil }
         let key = url.standardizedFileURL as NSURL
         if let hit = cache.object(forKey: key) { return hit }
@@ -35,6 +45,9 @@ final class LauncherIconLoader {
         let worker = Task<CGImage?, Never> { [weak self] in
             await preceding?.value
             guard let self, !Task.isCancelled, !self.stopped else { return nil }
+            if copied {
+                return await Task.detached(priority: .utility) { LauncherCustomIconAdapter.readStoredIcon(url) }.value
+            }
             let local = await Task.detached(priority: .utility) {
                 (try? url.resourceValues(forKeys: [.volumeIsLocalKey]).volumeIsLocal) == true
             }.value

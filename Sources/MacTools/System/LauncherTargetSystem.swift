@@ -82,7 +82,7 @@ struct LauncherTargetSystem: Sendable {
     }
 
     func prepareRolanImport(_ preview: RolanMigrationPreview, batch: String) throws -> [LauncherGroup] {
-        let prefix = preview.format == .csv ? "rolan-csv-\(batch)-" : "rolan-"
+        let prefix = Self.rolanPrefix(format: preview.format, batch: batch)
         return try preview.groups.map { group in
             let items = try group.items.map { item in
                 try Task.checkCancellation()
@@ -91,6 +91,10 @@ struct LauncherTargetSystem: Sendable {
             }
             return LauncherGroup(id: prefix + group.id, name: group.name, items: items, emoji: group.emoji)
         }
+    }
+
+    static func rolanPrefix(format: RolanMigrationPreview.Format, batch: String) -> String {
+        format == .csv ? "rolan-csv-\(batch)-" : "rolan-"
     }
 
     private func importedTarget(_ target: RolanMigrationPreview.Target) -> LauncherItem.Target {

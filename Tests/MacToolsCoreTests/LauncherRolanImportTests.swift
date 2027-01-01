@@ -107,6 +107,51 @@ struct LauncherRolanImportTests {
         #expect(try repository.read() == SavedSettings(menuBarEnabled: true))
     }
 
+    @Test func storesOneIconForMultipleItemsAndCanRestoreItsReferences() async throws {
+        let context = setup()
+        defer { try? FileManager.default.removeItem(at: context.root) }
+        let store = LauncherLibraryStore(repository: context.repository)
+        let importPlan = try await store.previewRolanImport(groups: try groups(), batchID: batchID)
+        let original = try await store.mergeRolanImport(importPlan)
+        let bytes = try fixtureIcon()
+        let icon = try LauncherCustomIcon(id: String(repeating: "1", count: 64), bytes: bytes)
+        let icons = ["rolan-website": icon, "rolan-file": icon]
+        let iconPlan = try await store.previewRolanImport(groups: [], batchID: batchID, icons: icons)
+        #expect(iconPlan.addedItems == 0)
+        #expect(iconPlan.addedIcons == 2)
+
+        let imported = try await store.mergeRolanImport(iconPlan, at: Date(timeIntervalSince1970: 2_000_000_000))
+        #expect(imported.item(id: "rolan-website")?.customIconID == icon.id)
+        #expect(imported.item(id: "rolan-file")?.customIconID == icon.id)
+        let directory = context.root.appendingPathComponent("Icons", isDirectory: true)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["\(icon.id).png"])
+        #expect(try Data(contentsOf: directory.appendingPathComponent("\(icon.id).png")) == bytes)
+        let restorePoint = try #require(try await store.snapshots().snapshots.first { $0.kind == .beforeImport })
+        let undo = try await store.previewRestore(id: restorePoint.id)
+        #expect(try await store.restore(undo) == original)
+    }
+
+    @Test func refusesConflictingIconBytesBeforeLinkingThemIntoTheLibrary() async throws {
+        let context = setup()
+        defer { try? FileManager.default.removeItem(at: context.root) }
+        let store = LauncherLibraryStore(repository: context.repository)
+        let icon = try LauncherCustomIcon(id: String(repeating: "2", count: 64), bytes: fixtureIcon())
+        let plan = try await store.previewRolanImport(groups: try groups(), batchID: batchID, icons: ["rolan-website": icon])
+        let directory = context.root.appendingPathComponent("Icons", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let replacement = Data("occupied".utf8)
+        let target = directory.appendingPathComponent("\(icon.id).png")
+        try replacement.write(to: target)
+
+        await #expect(throws: LauncherCustomIcon.Failure.conflictingImage) { try await store.mergeRolanImport(plan) }
+        #expect(try Data(contentsOf: target) == replacement)
+        #expect(try await store.load() == LauncherLibrary.initial)
+    }
+
+    private func fixtureIcon() throws -> Data {
+        try #require(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII="))
+    }
+
     private func setup() -> (root: URL, repository: LauncherLibraryRepository) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         return (root, LauncherLibraryRepository(file: root.appendingPathComponent("library.json")))

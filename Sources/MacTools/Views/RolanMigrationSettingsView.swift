@@ -34,7 +34,17 @@ struct RolanMigrationSettingsView: View {
                     LabeledContent("来源格式", value: format(preview.format))
                     LabeledContent("项目", value: "\(preview.itemCount) 项")
                     if preview.skippedRows > 0 { LabeledContent("跳过的记录", value: "\(preview.skippedRows) 条") }
-                    if preview.customIconCount > 0 { LabeledContent("自定义图标引用", value: "\(preview.customIconCount) 项") }
+                    if preview.customIconCount > 0 {
+                        LabeledContent("自定义图标引用", value: "\(preview.customIconCount) 项")
+                        Button("选择 Rolan 图标目录…") {
+                            if let directory = MigrationSourcePicker.directory(prompt: "核对图标") {
+                                migration.inspectIcons(directory)
+                            }
+                        }.disabled(migration.working || preferences.working)
+                        if let skipped = migration.unmatchedIcons, skipped > 0 {
+                            LabeledContent("未找到或无法读取的图标", value: "\(skipped) 项")
+                        }
+                    }
                     ForEach(preview.issues, id: \.rawValue) { Text(label($0)).foregroundStyle(.secondary) }
                     if let proposal = migration.proposal {
                         LabeledContent("待加入", value: "\(proposal.addedGroups) 组 · \(proposal.addedItems) 项")
@@ -42,7 +52,10 @@ struct RolanMigrationSettingsView: View {
                             LabeledContent("需要重新定位", value: "\(proposal.needsLocation) 项")
                         }
                         if proposal.hasChanges {
-                            Button("合并到启动器…", action: confirmImport).disabled(migration.working || preferences.working)
+                            if proposal.addedIcons > 0 { LabeledContent("待应用图标", value: "\(proposal.addedIcons) 项") }
+                            let iconsOnly = proposal.addedItems == 0 && proposal.addedIcons > 0
+                            Button(iconsOnly ? "导入已匹配图标…" : "合并到启动器…", action: confirmImport)
+                                .disabled(migration.working || preferences.working)
                         } else {
                             Text("项目库中已包含可导入的记录。")
                         }
@@ -66,9 +79,14 @@ struct RolanMigrationSettingsView: View {
 
     private func confirmImport() {
         let alert = NSAlert()
-        alert.messageText = "将这些记录加入启动器？"
-        alert.informativeText = "导入前会创建项目库快照。导入的脚本和系统操作需在启动器逐项核验。"
-        alert.addButton(withTitle: "合并项目")
+        if migration.proposal?.addedItems == 0, (migration.proposal?.addedIcons ?? 0) > 0 {
+            alert.messageText = "导入这些项目图标？"
+            alert.informativeText = "应用会先创建项目库快照，再保存已核对的图标。"
+        } else {
+            alert.messageText = "将这些记录加入启动器？"
+            alert.informativeText = "导入前会创建项目库快照。导入的脚本和系统操作需在启动器逐项核验。"
+        }
+        alert.addButton(withTitle: "导入")
         alert.addButton(withTitle: "取消")
         if alert.runModal() == .alertFirstButtonReturn { migration.apply() }
     }

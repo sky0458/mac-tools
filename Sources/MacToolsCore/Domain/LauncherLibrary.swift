@@ -298,7 +298,8 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
     }
 
     private static func validItem(_ item: LauncherItem) -> Bool {
-        guard validIdentifier(item.id), validName(item.name), item.usageCount >= 0 else { return false }
+        guard validIdentifier(item.id), validName(item.name), item.usageCount >= 0,
+              item.customIconID.map(LauncherCustomIcon.validID) != false else { return false }
         switch item.target {
         case .application(let identifier, let location):
             return validIdentifier(identifier) && location?.isFileURL != false
@@ -328,6 +329,20 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
                 groups.append(LauncherGroup(id: source.id, name: source.name, items: additions, emoji: source.emoji))
             }
         }
+    }
+
+    fileprivate mutating func attachRolanIcons(_ candidates: [String: LauncherCustomIcon]) -> [LauncherCustomIcon] {
+        guard !candidates.isEmpty else { return [] }
+        var attached: [LauncherCustomIcon] = []
+        for group in groups.indices {
+            for row in groups[group].items.indices {
+                let item = groups[group].items[row]
+                guard item.customIconID == nil, let image = candidates[item.id] else { continue }
+                groups[group].items[row].customIconID = image.id
+                attached.append(image)
+            }
+        }
+        return attached
     }
 }
 
@@ -387,7 +402,8 @@ public actor LauncherLibraryStore {
     }
 
     public func previewRolanImport(
-        groups: [LauncherGroup], batchID: String, preferences: RolanMigrationPreview.Preferences? = nil
+        groups: [LauncherGroup], batchID: String, preferences: RolanMigrationPreview.Preferences? = nil,
+        icons: [String: LauncherCustomIcon] = [:]
     ) throws -> LauncherRolanImportProposal {
         guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
         guard LauncherScript.validDigest(batchID) else { throw LauncherLibrary.Failure.invalidLibrary }
@@ -397,6 +413,7 @@ public actor LauncherLibraryStore {
         let original = Set(before.groups.flatMap(\.items).map(\.id))
         var after = before
         after.mergeRolanGroups(groups)
+        let attached = after.attachRolanIcons(icons)
         if let preferences {
             var options = before.panelOptions
             options.hidesOnFocusLoss = preferences.hideOnClickOutside ?? options.hidesOnFocusLoss
@@ -408,9 +425,9 @@ public actor LauncherLibraryStore {
         }
         try after.validate()
         let added = after.groups.flatMap(\.items).filter { !original.contains($0.id) }
-        return LauncherRolanImportProposal(batchID: batchID, before: before, after: after,
+        return LauncherRolanImportProposal(batchID: batchID, before: before, after: after, icons: attached,
                                            addedGroups: after.groups.count - before.groups.count, addedItems: added.count,
-                                           needsLocation: added.filter { $0.target.requiresLocation }.count)
+                                           needsLocation: added.filter { $0.target.requiresLocation }.count, addedIcons: attached.count)
     }
 
     /// Commits the confirmed merge after verifying the prior library snapshot.
@@ -435,6 +452,7 @@ public actor LauncherLibraryStore {
         } else {
             _ = try saveSnapshot(latest, as: .beforeImport, at: date, id: id, in: repository)
         }
+        try repository.saveIcons(proposal.icons)
         try repository.save(proposal.after)
         guard try repository.read() == proposal.after else { throw LauncherLibrary.Failure.invalidLibrary }
         current = proposal.after
