@@ -70,7 +70,7 @@ final class LauncherHandler: ObservableObject {
             enabled = try preferences.launcherEnabled()
         } catch {
             enabled = false
-            availabilityProblem = "无法读取启动器设置。"
+            availabilityProblem = localized("无法读取启动器设置。")
         }
     }
 
@@ -79,7 +79,7 @@ final class LauncherHandler: ObservableObject {
         guard enabled != self.enabled else { return true }
         availabilityProblem = nil
         guard openingDestinations == 0 else {
-            availabilityProblem = "正在打开项目，请稍后再关闭启动器。"
+            availabilityProblem = localized("正在打开项目，请稍后再关闭启动器。")
             return false
         }
         changingAvailability = true
@@ -87,7 +87,7 @@ final class LauncherHandler: ObservableObject {
         if !enabled {
             await finishWrites()?.value
             guard pendingOpens.isEmpty else {
-                availabilityProblem = "无法保存启动记录，请重试。"
+                availabilityProblem = localized("无法保存启动记录，请重试。")
                 return false
             }
         }
@@ -96,7 +96,7 @@ final class LauncherHandler: ObservableObject {
             self.enabled = enabled
             return true
         } catch {
-            availabilityProblem = "无法保存启动器开关。"
+            availabilityProblem = localized("无法保存启动器开关。")
             return false
         }
     }
@@ -146,7 +146,7 @@ final class LauncherHandler: ObservableObject {
         do {
             if let shortcut {
                 guard shortcut.isValid else {
-                    shortcutProblems[item.id] = "请使用带修饰键的组合。"
+                    shortcutProblems[item.id] = localized("请使用带修饰键的组合。")
                     return
                 }
                 if activeShortcuts[item.id]?.usesSameKeys(as: shortcut) == true {
@@ -170,7 +170,7 @@ final class LauncherHandler: ObservableObject {
                 if let candidate { shortcuts.discard(candidate) }
                 if let self {
                     if self.activeShortcuts[item.id] == nil { self.stopShortcut(id: item.id) }
-                    if !saved { self.shortcutProblems[item.id] = self.problem ?? "无法保存快捷键。" }
+                    if !saved { self.shortcutProblems[item.id] = self.problem ?? localized("无法保存快捷键。") }
                 }
                 return
             }
@@ -210,7 +210,7 @@ final class LauncherHandler: ObservableObject {
     func restoreSnapshot(_ preview: LauncherRestorePreview, finish: @escaping (Bool) -> Void) {
         run(finish: finish) { store in
             let saved = try await store.restore(preview)
-            return Update(library: saved, notice: "已恢复启动器快照。", restoredSnapshot: true)
+            return Update(library: saved, notice: localized("已恢复启动器快照。"), restoredSnapshot: true)
         }
     }
 
@@ -223,9 +223,9 @@ final class LauncherHandler: ObservableObject {
 
     func mergeRolanImport(_ proposal: LauncherRolanImportProposal, finish: @escaping (Bool) -> Void) -> Bool {
         run(finish: finish) { store in
-            let notice = if proposal.addedItems > 0 || proposal.addedGroups > 0 { "已导入 Rolan 项目。" }
-            else if proposal.addedIcons > 0 { "已导入 Rolan 图标。" }
-            else { "已应用 Rolan 设置。" }
+            let notice = if proposal.addedItems > 0 || proposal.addedGroups > 0 { localized("已导入 Rolan 项目。") }
+            else if proposal.addedIcons > 0 { localized("已导入 Rolan 图标。") }
+            else { localized("已应用 Rolan 设置。") }
             return Update(library: try await store.mergeRolanImport(proposal), notice: notice)
         } != nil
     }
@@ -233,13 +233,13 @@ final class LauncherHandler: ObservableObject {
     func snapshotMessage(_ error: any Error) -> String {
         switch error {
         case LauncherLibrary.Failure.snapshotPreviewExpired:
-            return "项目库或快照已变更，请重新预览。"
+            return localized("项目库或快照已变更，请重新预览。")
         case LauncherLibrary.Failure.invalidSnapshot:
-            return "无法验证所选快照，请刷新列表。"
+            return localized("无法验证所选快照，请刷新列表。")
         case LauncherLibrary.Failure.libraryChanged:
-            return "项目库已在另一处更新，请刷新后重试。"
+            return localized("项目库已在另一处更新，请刷新后重试。")
         default:
-            return "无法读取或验证备份，请检查启动器备份目录。"
+            return localized("无法读取或验证备份，请检查启动器备份目录。")
         }
     }
 
@@ -258,7 +258,7 @@ final class LauncherHandler: ObservableObject {
             guard !items.isEmpty else { throw Failure.unrecognizedTarget }
             let library = try await store.edit(.addItems(items, group: group))
             let skipped = urls.count - items.count
-            let notice = skipped > 0 ? "已添加 \(items.count) 项，跳过 \(skipped) 项。" : nil
+            let notice = skipped > 0 ? localized("已添加 %@ 项，跳过 %@ 项。", items.count.formatted(), skipped.formatted()) : nil
             return Update(library: library, notice: notice)
         }
         return true
@@ -266,7 +266,7 @@ final class LauncherHandler: ObservableObject {
 
     func addWebsite(_ address: String, group: String) {
         guard let website = LauncherItem.Target.websiteAddress(address) else {
-            problem = "请输入有效的 HTTP 或 HTTPS 地址。"
+            problem = localized("请输入有效的 HTTP 或 HTTPS 地址。")
             onCatalogChange?()
             return
         }
@@ -281,7 +281,7 @@ final class LauncherHandler: ObservableObject {
             }.value
             guard let candidate else { throw Failure.unrecognizedTarget }
             let library = try await store.edit(.rebindItem(id: item.id, target: candidate.target))
-            return Update(library: library, notice: "已更新「\(item.name)」的位置。", repairedItem: item.id)
+            return Update(library: library, notice: localized("已更新「%@」的位置。", item.name), repairedItem: item.id)
         }
     }
 
@@ -301,7 +301,7 @@ final class LauncherHandler: ObservableObject {
             let digest = await Task.detached(priority: .userInitiated) { system.digest(for: script) }.value
             guard let digest else { throw Failure.unreadableScript }
             let library = try await store.edit(.reviewScript(id: item.id, reference: script.reference, digest: digest))
-            return Update(library: library, notice: "已核验「\(item.name)」。", repairedItem: item.id)
+            return Update(library: library, notice: localized("已核验「%@」。", item.name), repairedItem: item.id)
         }
     }
 
@@ -442,7 +442,7 @@ final class LauncherHandler: ObservableObject {
         }
         unavailableItems.insert(item.id)
         if case .system(let action, _) = item.target, action.requiresAutomation {
-            problem = "系统操作未完成，请检查自动化权限。"
+            problem = localized("系统操作未完成，请检查自动化权限。")
             onCatalogChange?()
             return .automationUnavailable
         }
@@ -536,12 +536,12 @@ final class LauncherHandler: ObservableObject {
 
     private func shortcutMessage(_ error: any Error) -> String {
         if let conflict = error as? GlobalShortcutAdapter.Conflict {
-            return "此快捷键已用于「\(conflict.title)」。"
+            return localized("此快捷键已用于「%@」。", conflict.title)
         }
         if let registration = error as? GlobalShortcutAdapter.RegistrationError, registration.status == -9878 {
-            return "此快捷键已被系统或其他应用占用。"
+            return localized("此快捷键已被系统或其他应用占用。")
         }
-        return "无法注册此快捷键。"
+        return localized("无法注册此快捷键。")
     }
 
     @discardableResult
@@ -597,32 +597,32 @@ final class LauncherHandler: ObservableObject {
     private func editMessage(_ error: any Error) -> String {
         switch error {
         case LauncherLibrary.Failure.importPreviewExpired:
-            return "项目库已变化，请重新核对导入预览。"
+            return localized("项目库已变化，请重新核对导入预览。")
         case LauncherCustomIcon.Failure.directoryLimit:
-            return "启动器图标数量已达到上限。"
+            return localized("启动器图标数量已达到上限。")
         case LauncherCustomIcon.Failure.conflictingImage:
-            return "本地图标副本校验失败，项目库未提交。"
+            return localized("本地图标副本校验失败，项目库未提交。")
         case LauncherLibrary.Failure.libraryChanged:
-            return "项目库已在另一处更新，请刷新后重试。"
+            return localized("项目库已在另一处更新，请刷新后重试。")
         case LauncherLibrary.Failure.invalidName:
-            return "请填写有效名称。"
+            return localized("请填写有效名称。")
         case LauncherLibrary.Failure.incompatibleTarget:
-            return "请为此项目选择相同类型的目标。"
+            return localized("请为此项目选择相同类型的目标。")
         case LauncherLibrary.Failure.scriptChanged:
-            return "脚本位置已改变，请核对后重试。"
+            return localized("脚本位置已改变，请核对后重试。")
         case LauncherLibrary.Failure.systemActionChanged:
-            return "系统操作已变更，请核对后重试。"
+            return localized("系统操作已变更，请核对后重试。")
         case Failure.unrecognizedTarget:
-            return "无法识别所选目标。此入口支持应用、普通文件和文件夹。"
+            return localized("无法识别所选目标。此入口支持应用、普通文件和文件夹。")
         case Failure.unreadableScript:
-            return "无法读取所选脚本。请检查格式或重新定位。"
+            return localized("无法读取所选脚本。请检查格式或重新定位。")
         case LauncherLibrary.Failure.shortcutTaken:
-            return "此快捷键已保存到其他启动器项目。"
+            return localized("此快捷键已保存到其他启动器项目。")
         case LauncherLibrary.Failure.snapshotPreviewExpired, LauncherLibrary.Failure.invalidSnapshot,
              LauncherLibrary.Failure.snapshotUnavailable:
             return snapshotMessage(error)
         default:
-            return "无法读取或保存项目库。"
+            return localized("无法读取或保存项目库。")
         }
     }
 }

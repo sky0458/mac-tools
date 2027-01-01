@@ -40,21 +40,21 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
 
         search.controlSize = .large
         search.font = .systemFont(ofSize: 16)
-        search.placeholderString = "搜索项目"
+        search.placeholderString = localized("搜索项目")
         search.maximumRecents = 0
         search.delegate = self
-        search.setAccessibilityLabel("搜索启动器项目")
+        search.setAccessibilityLabel(localized("搜索启动器项目"))
         groupPicker.target = self
         groupPicker.action = #selector(changeGroup)
-        groupPicker.setAccessibilityLabel("按分组筛选")
+        groupPicker.setAccessibilityLabel(localized("按分组筛选"))
         groupPicker.setContentHuggingPriority(.defaultHigh, for: .horizontal)
         layoutPicker.segmentCount = 2
         layoutPicker.trackingMode = .selectOne
         layoutPicker.segmentStyle = .rounded
         layoutPicker.target = self
         layoutPicker.action = #selector(changeLayout)
-        layoutPicker.setAccessibilityLabel("结果布局")
-        for (index, symbol, title) in [(0, "square.grid.2x2", "网格"), (1, "list.bullet", "列表")] {
+        layoutPicker.setAccessibilityLabel(localized("结果布局"))
+        for (index, symbol, title) in [(0, "square.grid.2x2", localized("网格")), (1, "list.bullet", localized("列表"))] {
             layoutPicker.setImage(NSImage(systemSymbolName: symbol, accessibilityDescription: title), forSegment: index)
             layoutPicker.setToolTip(title, forSegment: index)
             layoutPicker.setWidth(27, forSegment: index)
@@ -75,7 +75,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         table.dataSource = self
         table.target = self
         table.doubleAction = #selector(openClicked)
-        table.setAccessibilityLabel("启动器搜索结果")
+        table.setAccessibilityLabel(localized("启动器搜索结果"))
         table.registerForDraggedTypes([.fileURL, .URL])
 
         listResults.documentView = table
@@ -120,7 +120,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
             styleMask: [.titled, .fullSizeContentView],
             backing: .buffered, defer: false
         )
-        panel.title = "启动器"
+        panel.title = localized("启动器")
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         panel.isFloatingPanel = true
@@ -302,12 +302,12 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         if rows.isEmpty {
             table.deselectAll(nil)
             let loading = handler.working || handler.indexing
-            footer.stringValue = handler.problem ?? handler.notice ?? (loading ? "正在准备搜索…" : "没有匹配的项目。")
+            footer.stringValue = handler.problem ?? handler.notice ?? (loading ? localized("正在准备搜索…") : localized("没有匹配的项目。"))
         } else {
             select(rows.firstIndex { $0.id == selection } ?? 0)
             let arrows = usingGrid && search.stringValue.isEmpty ? "← ↑ ↓ →" : "↑ ↓"
             footer.stringValue = handler.problem ?? handler.notice
-                ?? "\(arrows) 选择     ↩ 打开     ⌘1–9 快速打开     Esc 关闭"
+                ?? localized("%@ 选择     ↩ 打开     ⌘1–9 快速打开     Esc 关闭", arrows)
         }
     }
 
@@ -316,7 +316,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         if let panel = view.window as? NSPanel { applyPanelOptions(to: panel) }
         let selected = groupPicker.selectedItem?.representedObject as? String
         groupPicker.removeAllItems()
-        groupPicker.addItem(withTitle: "全部分组")
+        groupPicker.addItem(withTitle: localized("全部分组"))
         for group in handler.searchGroups {
             let item = NSMenuItem(title: group.name, action: nil, keyEquivalent: "")
             item.representedObject = group.id
@@ -377,18 +377,18 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
             if panelOptions.closesAfterOpen {
                 view.window?.orderOut(nil)
             } else {
-                footer.stringValue = "已打开「\(item.name)」。"
+                footer.stringValue = localized("已打开「%@」。", item.name)
             }
         case .unavailable:
-            footer.stringValue = "无法打开「\(item.name)」。"
+            footer.stringValue = localized("无法打开「%@」。", item.name)
         case .scriptNeedsReview:
-            footer.stringValue = "请先在启动器设置中核验脚本。"
+            footer.stringValue = localized("请先在启动器设置中核验脚本。")
         case .actionNeedsReview:
-            footer.stringValue = "请先在启动器设置中核验系统操作。"
+            footer.stringValue = localized("请先在启动器设置中核验系统操作。")
         case .confirmationRequired:
-            footer.stringValue = "需要确认才能执行此系统操作。"
+            footer.stringValue = localized("需要确认才能执行此系统操作。")
         case .automationUnavailable:
-            footer.stringValue = "系统操作未完成，请检查自动化权限。"
+            footer.stringValue = localized("系统操作未完成，请检查自动化权限。")
         }
     }
 
@@ -398,7 +398,7 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "\(action.title)？"
-        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: localized("取消"))
         alert.addButton(withTitle: action.title)
         return alert.runModal() == .alertSecondButtonReturn
     }
@@ -458,7 +458,7 @@ private final class LauncherResultCell: NSTableCellView {
         alias.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         pin.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10, weight: .medium)
         pin.contentTintColor = .secondaryLabelColor
-        pin.image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: "已置顶")
+        pin.image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: localized("已置顶"))
         let heading = NSStackView(views: [title, pin])
         heading.alignment = .centerY
         heading.spacing = 4
@@ -502,19 +502,19 @@ struct LauncherResultAppearance {
         let source: String?
         switch item.target {
         case .folder(let reference):
-            (kind, symbol, source) = ("文件夹", "folder", reference.location.path)
+            (kind, symbol, source) = (localized("文件夹"), "folder", reference.location.path)
         case .file(let reference):
-            (kind, symbol, source) = ("文件", "doc", reference.location.path)
+            (kind, symbol, source) = (localized("文件"), "doc", reference.location.path)
         case .website(let address):
-            (kind, symbol, source) = ("网址", "globe", address.absoluteString)
+            (kind, symbol, source) = (localized("网址"), "globe", address.absoluteString)
         case .script(let script):
-            (kind, symbol, source) = ("脚本", "terminal", script.reference.location.path)
+            (kind, symbol, source) = (localized("脚本"), "terminal", script.reference.location.path)
         case .system(let action, _):
-            (kind, symbol, source) = ("系统操作", "gearshape", action.title)
+            (kind, symbol, source) = (localized("系统操作"), "gearshape", action.title)
         case .needsLocation(_, let original):
-            (kind, symbol, source) = ("待定位", "questionmark.folder", original)
+            (kind, symbol, source) = (localized("待定位"), "questionmark.folder", original)
         case .application(let identifier, let location):
-            kind = "应用"
+            kind = localized("应用")
             source = location?.path ?? item.aliases.first ?? identifier
             symbol = switch item.id {
             case "com.apple.finder": "folder"

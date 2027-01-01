@@ -34,7 +34,7 @@ final class LauncherGridView: NSScrollView, NSCollectionViewDataSource, NSCollec
         collection.isSelectable = true
         collection.dataSource = self
         collection.delegate = self
-        collection.setAccessibilityLabel("启动器网格")
+        collection.setAccessibilityLabel(localized("启动器网格"))
         collection.register(LauncherGridItem.self, forItemWithIdentifier: Self.cardIdentifier)
         collection.registerForDraggedTypes([.fileURL, .URL])
         documentView = collection
@@ -164,7 +164,7 @@ private final class LauncherGridItem: NSCollectionViewItem {
         icon.show(result, placeholder: appearance.symbol, using: icons)
         card.toolTip = appearance.details
         pin.isHidden = !result.item.isPinned
-        let pinnedText = result.item.isPinned ? "，已置顶" : ""
+        let pinnedText = result.item.isPinned ? localized("，已置顶") : ""
         card.setAccessibilityLabel("\(result.item.name)，\(appearance.details)\(pinnedText)")
     }
 

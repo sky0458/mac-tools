@@ -19,11 +19,11 @@ struct LauncherSnapshotsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("启动器快照").font(.title3.weight(.semibold))
+                Text(localized("启动器快照")).font(.title3.weight(.semibold))
                 Spacer()
-                Button("刷新", systemImage: "arrow.clockwise") { Task { await update(.refresh) } }
+                Button(localized("刷新"), systemImage: "arrow.clockwise") { Task { await update(.refresh) } }
                     .labelStyle(.iconOnly)
-                Button("创建快照") { Task { await update(.create) } }
+                Button(localized("创建快照")) { Task { await update(.create) } }
             }
             .disabled(updating || launcher.working)
 
@@ -37,8 +37,8 @@ struct LauncherSnapshotsSheet: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button("预览") { Task { await update(.preview(snapshot.id)) } }
-                            .accessibilityLabel("预览 \(snapshot.date.formatted()) 的快照")
+                        Button(localized("预览")) { Task { await update(.preview(snapshot.id)) } }
+                            .accessibilityLabel(localized("预览 %@ 的快照", snapshot.date.formatted()))
                             .disabled(updating || launcher.working)
                     }
                     .padding(.vertical, 3)
@@ -46,24 +46,24 @@ struct LauncherSnapshotsSheet: View {
                 .listStyle(.inset)
                 .frame(height: 205)
             } else if updating {
-                ProgressView("正在读取快照…").controlSize(.small)
+                ProgressView(localized("正在读取快照…")).controlSize(.small)
                     .frame(maxWidth: .infinity, minHeight: 86)
             } else if listing != nil {
-                ContentUnavailableView("暂无快照", systemImage: "clock.arrow.circlepath")
+                ContentUnavailableView(localized("暂无快照"), systemImage: "clock.arrow.circlepath")
                     .frame(minHeight: 96)
             }
 
             if let preview { restoreDetails(preview) }
             if let count = listing?.unreadableCount, count > 0 {
-                Text("有 \(count) 份快照无法读取，文件已保留。").font(.caption).foregroundStyle(.secondary)
+                Text(localized("有 %@ 份快照无法读取，文件已保留。", count.formatted())).font(.caption).foregroundStyle(.secondary)
             }
             if let problem { Text(problem).foregroundStyle(.secondary) }
 
             HStack {
                 Spacer()
-                Button("关闭") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(localized("关闭快照")) { dismiss() }.keyboardShortcut(.cancelAction)
                 if let preview {
-                    Button("恢复此快照", role: .destructive) {
+                    Button(localized("恢复此快照"), role: .destructive) {
                         launcher.restoreSnapshot(preview) { success in
                             self.preview = nil
                             if success {
@@ -84,23 +84,25 @@ struct LauncherSnapshotsSheet: View {
 
     private func restoreDetails(_ preview: LauncherRestorePreview) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("恢复预览").font(.headline)
+            Text(localized("恢复预览")).font(.headline)
             if preview.currentFileIsDamaged {
-                Text("当前文件无法读取。恢复前会将原文件保存到 Recovery 目录。")
+                Text(localized("当前文件无法读取。恢复前会将原文件保存到 Recovery 目录。"))
             } else if preview.hasChanges {
-                Text("新增 \(preview.addedItems) 项，移除 \(preview.removedItems) 项，更新 \(preview.changedItems) 项。")
+                Text(localized("新增 %@ 项，移除 %@ 项，更新 %@ 项。",
+                               preview.addedItems.formatted(), preview.removedItems.formatted(), preview.changedItems.formatted()))
                 if preview.changesGroupLayout {
-                    Text("恢复分组和顺序（\(preview.currentGroupCount ?? 0) → \(preview.snapshot.groupCount) 组）。")
+                    Text(localized("恢复分组和顺序（%@ → %@ 组）。",
+                                   (preview.currentGroupCount ?? 0).formatted(), preview.snapshot.groupCount.formatted()))
                 }
                 if preview.changesPanelLayout {
-                    Text(preview.restoredLayout == .grid ? "结果切换为网格。" : "结果切换为列表。")
+                    Text(preview.restoredLayout == .grid ? localized("结果切换为网格。") : localized("结果切换为列表。"))
                 }
-                if preview.changesSort { Text("排序切换为「\(preview.restoredSort.title)」。") }
-                if preview.changesPanelOptions { Text("应用快照中的面板位置和显隐设置。") }
-                if preview.changesApplicationDirectory { Text("应用快照中的应用目录搜索设置。") }
-                Text("恢复前会保存当前项目库。")
+                if preview.changesSort { Text(localized("排序切换为「%@」。", preview.restoredSort.title)) }
+                if preview.changesPanelOptions { Text(localized("应用快照中的面板位置和显隐设置。")) }
+                if preview.changesApplicationDirectory { Text(localized("应用快照中的应用目录搜索设置。")) }
+                Text(localized("恢复前会保存当前项目库。"))
             } else {
-                Text("此快照与当前项目库一致。")
+                Text(localized("此快照与当前项目库一致。"))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -110,12 +112,12 @@ struct LauncherSnapshotsSheet: View {
 
     private func details(_ snapshot: LauncherSnapshot) -> String {
         let label = switch snapshot.kind {
-        case .daily: "每日基线"
-        case .manual: "手动"
-        case .beforeRestore: "恢复前"
-        case .beforeImport: "导入前"
+        case .daily: localized("每日基线")
+        case .manual: localized("手动")
+        case .beforeRestore: localized("恢复前")
+        case .beforeImport: localized("导入前")
         }
-        return "\(label) · \(snapshot.groupCount) 组 · \(snapshot.itemCount) 项"
+        return localized("%@ · %@ 组 · %@ 项", label, snapshot.groupCount.formatted(), snapshot.itemCount.formatted())
     }
 
     private func update(_ action: Action) async {

@@ -18,16 +18,16 @@ struct LauncherItemShortcutSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(item.name).font(.headline)
-            LabeledContent("已保存", value: saved?.description ?? "无")
-            LabeledContent("当前生效", value: active?.description ?? "无")
+            LabeledContent(localized("已保存"), value: saved?.description ?? localized("无"))
+            LabeledContent(localized("当前生效"), value: active?.description ?? localized("无"))
             if let candidate {
-                LabeledContent("待保存", value: candidate.description)
+                LabeledContent(localized("待保存"), value: candidate.description)
             }
             if let problem = captureProblem ?? launcher.shortcutProblems[item.id] {
                 Text(problem).foregroundStyle(.secondary)
             }
             HStack {
-                Button(recording ? "取消录制" : "录制快捷键…") {
+                Button(recording ? localized("取消录制") : localized("录制快捷键…")) {
                     if recording {
                         recorder.stop()
                         recording = false
@@ -36,14 +36,14 @@ struct LauncherItemShortcutSheet: View {
                     }
                 }
                 .disabled(launcher.working)
-                Button("移除") {
+                Button(localized("移除")) {
                     candidate = nil
                     launcher.setShortcut(nil, for: item)
                 }
                 .disabled((saved == nil && active == nil) || launcher.working || recording)
                 Spacer()
-                Button("完成") { dismiss() }
-                Button("保存") {
+                Button(localized("完成")) { dismiss() }
+                Button(localized("保存")) {
                     if let candidate { launcher.setShortcut(candidate, for: item) }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -67,11 +67,11 @@ struct LauncherItemShortcutSheet: View {
                 if shortcut.isValid {
                     candidate = shortcut
                 } else {
-                    captureProblem = "请按住修饰键，再按一个键。"
+                    captureProblem = localized("请按住修饰键，再按一个键。")
                 }
             }
         }
-        if !recording { captureProblem = "无法开始录制。" }
+        if !recording { captureProblem = localized("无法开始录制。") }
     }
 }
 #endif
