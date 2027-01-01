@@ -141,7 +141,9 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         guard !loading else { return }
         loading = true
         feedback.stringValue = localized("正在读取…")
+        let trace = PerformanceTrace.begin("Menu Bar Inventory")
         Task { [weak self] in
+            defer { PerformanceTrace.end("Menu Bar Inventory", trace) }
             guard let self else { return }
             await handler.reload()
             loading = false

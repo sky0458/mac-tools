@@ -30,6 +30,7 @@ struct HostSettingsView: View {
     @ObservedObject var rolanMigration: RolanMigrationHandler
     @ObservedObject var rolanPreferencesMigration: RolanPreferencesMigrationHandler
     @ObservedObject var notesMigration: NotesWorkspaceImportHandler
+    @State private var diagnosticReport: String?
 
     private let modulePages: [SettingsPage] = [.menuBar, .scroll, .keyboard, .launcher, .notes]
 
@@ -190,8 +191,32 @@ struct HostSettingsView: View {
                     Link(localized("查看项目与源码"), destination: project)
                 }
             }
+            Section(localized("诊断")) {
+                Button(localized("生成诊断报告")) { diagnosticReport = makeDiagnosticReport() }
+                if let diagnosticReport {
+                    Text(diagnosticReport)
+                        .font(.system(.callout, design: .monospaced))
+                        .textSelection(.enabled)
+                    Button(localized("拷贝报告")) {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(diagnosticReport, forType: .string)
+                    }
+                }
+            }
         }
         .formStyle(.grouped)
+    }
+
+    private func makeDiagnosticReport() -> String {
+        let usage = ProcessUsage.sample()
+        let number = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(2))
+        let memory = usage.footprintBytes.map { (Double($0) / 1_048_576).formatted(number) } ?? localized("不可用")
+        let cpu = usage.cpuSeconds.map { $0.formatted(number) } ?? localized("不可用")
+        let moduleStates = modulePages.map { "\($0.title) · \(moduleStatus(for: $0).title)" }
+        return [
+            "MacTools \(version ?? localized("开发构建"))", ProcessInfo.processInfo.operatingSystemVersionString,
+            localized("物理内存占用 · %@ MiB", memory), localized("累计 CPU 时间 · %@ 秒", cpu),
+        ].joined(separator: "\n") + "\n\n" + moduleStates.joined(separator: "\n")
     }
 
     private var shortcutSettings: some View {

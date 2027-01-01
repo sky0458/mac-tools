@@ -156,7 +156,11 @@ final class LauncherPanelController: NSViewController, NSWindowDelegate, NSSearc
         view.window?.orderOut(nil)
     }
 
-    func controlTextDidChange(_ notification: Notification) { reloadResults(keepingSelection: false) }
+    func controlTextDidChange(_ notification: Notification) {
+        let trace = PerformanceTrace.begin("Launcher Query")
+        defer { PerformanceTrace.end("Launcher Query", trace) }
+        reloadResults(keepingSelection: false)
+    }
 
     @objc private func changeGroup() { reloadResults(keepingSelection: false) }
 

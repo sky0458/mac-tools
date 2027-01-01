@@ -6002,6 +6002,23 @@
         }
       }
     },
+    "拷贝报告": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝报告"
+          }
+        }
+      }
+    },
     "按下组合键，或按 Esc 取消。": {
       "extractionState": "manual",
       "localizations": {
@@ -10133,6 +10150,23 @@
         }
       }
     },
+    "物理内存占用 · %@ MiB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Physical Footprint · %@ MiB"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "物理内存占用 · %@ MiB"
+          }
+        }
+      }
+    },
     "物理设备": {
       "extractionState": "manual",
       "localizations": {
@@ -10231,6 +10265,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "现有工作区"
+          }
+        }
+      }
+    },
+    "生成诊断报告": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generate Diagnostic Report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成诊断报告"
           }
         }
       }
@@ -11204,6 +11255,23 @@
         }
       }
     },
+    "累计 CPU 时间 · %@ 秒": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total CPU Time · %@ sec"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累计 CPU 时间 · %@ 秒"
+          }
+        }
+      }
+    },
     "纵向": {
       "extractionState": "manual",
       "localizations": {
@@ -11846,6 +11914,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置已更新，迁移记录等待校验。"
+          }
+        }
+      }
+    },
+    "诊断": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "诊断"
           }
         }
       }

@@ -351,10 +351,12 @@ final class LauncherHandler: ObservableObject {
         searchLibrary = snapshot
         searchWork?.cancel()
         let previous = searchIndex
+        let trace = PerformanceTrace.begin("Launcher Index")
         let worker = Task.detached(priority: .userInitiated) {
             try LauncherSearchIndex(library: snapshot, reusing: previous)
         }
         searchWork = Task { [weak self] in
+            defer { PerformanceTrace.end("Launcher Index", trace) }
             let next = await withTaskCancellationHandler {
                 try? await worker.value
             } onCancel: {

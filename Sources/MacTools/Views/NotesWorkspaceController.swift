@@ -139,6 +139,8 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     func toggle(in panel: NSPanel) {
+        let trace = PerformanceTrace.begin("Toggle Note Windows")
+        defer { PerformanceTrace.end("Toggle Note Windows", trace) }
         if panel.isVisible || editors.values.contains(where: \.isVisible) {
             lastFocusedEditor = editors.first { $0.value === NSApp.keyWindow }?.key
             session.setPresented(false)
@@ -301,7 +303,9 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             return
         }
         guard start(localized("正在打开…")) else { return }
+        let trace = PerformanceTrace.begin("Open Note")
         Task { [weak self] in
+            defer { PerformanceTrace.end("Open Note", trace) }
             guard let self else { return }
             defer { self.finish() }
             do {

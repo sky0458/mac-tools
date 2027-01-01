@@ -63,6 +63,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         workspace.addObserver(
             self, selector: #selector(sessionDeactivated), name: NSWorkspace.sessionDidResignActiveNotification, object: nil
         )
+        PerformanceTrace.mark("Menu Bar Ready")
     }
 
     @discardableResult
