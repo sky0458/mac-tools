@@ -48,8 +48,29 @@ if [[ "$product" == MacTools ]]; then
 fi
 
 plutil -lint "$app/Contents/Info.plist"
-codesign --force --sign - --timestamp=none "$app"
+notarize=0
+if [[ "$product" == MacTools && "${MAC_TOOLS_NOTARIZE:-0}" == 1 ]]; then
+    notarize=1
+    plutil -lint "$repo_root/Scripts/MacTools.entitlements"
+    codesign --force --sign "$MAC_TOOLS_RELEASE_IDENTITY" --keychain "$MAC_TOOLS_RELEASE_KEYCHAIN" \
+        --timestamp --options runtime --entitlements "$repo_root/Scripts/MacTools.entitlements" "$app"
+else
+    codesign --force --sign - --timestamp=none "$app"
+fi
 ditto -c -k --sequesterRsrc --keepParent "$app" "$staging/$zip_name"
+if (( notarize )); then
+    xcrun notarytool submit "$staging/$zip_name" --wait --output-format json \
+        --key "$MAC_TOOLS_NOTARY_KEY_FILE" --key-id "$MAC_TOOLS_NOTARY_KEY_ID" --issuer "$MAC_TOOLS_NOTARY_ISSUER" \
+        > "$staging/notary.json"
+    status="$(jq -er '.status' "$staging/notary.json")"
+    if [[ "$status" != Accepted ]]; then
+        printf '::error::Apple notarization status %s\n' "$status" >&2
+        exit 1
+    fi
+    xcrun stapler staple "$app"
+    rm -- "$staging/$zip_name"
+    ditto -c -k --sequesterRsrc --keepParent "$app" "$staging/$zip_name"
+fi
 (
     cd "$staging"
     shasum -a 256 "$zip_name" > "$checksum_name"
@@ -60,6 +81,10 @@ ditto -x -k "$staging/$zip_name" "$staging/unpacked"
 unpacked_app="$staging/unpacked/$product.app"
 unpacked_executable="$unpacked_app/Contents/MacOS/$product"
 codesign --verify --deep --strict "$unpacked_app"
+if (( notarize )); then
+    xcrun stapler validate "$unpacked_app"
+    spctl --assess --type execute --verbose=2 "$unpacked_app"
+fi
 test -x "$unpacked_executable"
 test "$(xcrun lipo -archs "$unpacked_executable")" = arm64
 if [[ -d "$catalog_directory" ]]; then

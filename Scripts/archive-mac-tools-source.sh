@@ -32,6 +32,11 @@ done
 {
     printf 'Product %s\nBundle ID %s\nRevision %s\n' "$label" "$identity" "$revision"
     printf 'Architecture arm64\nMinimum macOS %s\nInput timing build %s\n' "$minimum_os" "${MAC_TOOLS_MEASURE_INPUT:-0}"
+    if [[ "${MAC_TOOLS_NOTARIZE:-0}" == 1 ]]; then
+        printf 'Distribution Developer ID Application, notarized by Apple\n'
+    else
+        printf 'Distribution Ad hoc signed CI candidate\n'
+    fi
     if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
         printf 'GitHub Actions %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
     fi
