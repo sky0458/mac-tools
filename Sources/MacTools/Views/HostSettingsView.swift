@@ -219,7 +219,7 @@ struct HostSettingsView: View {
                 if notes.enabled { Button(localized("打开便签管理…"), action: showNotes).disabled(notes.changingAvailability) }
             }
             Section(localized("快捷键")) {
-                LabeledContent(localized("当前生效"), value: notesShortcut.active?.description ?? localized("未设置"))
+                LabeledContent(localized("当前生效"), value: notesShortcut.active?.displayDescription ?? localized("未设置"))
             }
         }
         .formStyle(.grouped)
@@ -288,12 +288,12 @@ private struct ShortcutPreferenceSection: View {
 
     var body: some View {
         Section(binding.title) {
-            LabeledContent(localized("当前生效"), value: binding.active?.description ?? localized("未设置"))
+            LabeledContent(localized("当前生效"), value: binding.active?.displayDescription ?? localized("未设置"))
             if let saved = binding.saved, binding.active == nil {
-                LabeledContent(localized("已选择"), value: saved.description)
+                LabeledContent(localized("已选择"), value: saved.displayDescription)
             }
             if let candidate = binding.proposed {
-                LabeledContent(localized("拟分配"), value: candidate.description)
+                LabeledContent(localized("拟分配"), value: candidate.displayDescription)
             }
             if binding.recording {
                 Button(localized("取消录制")) { binding.cancelRecording() }

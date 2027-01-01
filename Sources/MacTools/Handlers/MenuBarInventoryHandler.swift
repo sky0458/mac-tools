@@ -21,16 +21,16 @@ final class MenuBarInventoryHandler {
     }
 
     func open(_ selected: MenuBarTextItem) async -> String {
-        guard accessibility.granted else { return "请先授予辅助功能权限，或从菜单栏打开项目。" }
+        guard accessibility.granted else { return localized("请先授予辅助功能权限，或从菜单栏打开项目。") }
         guard let current = await system.inventory(),
               let matching = current.first(where: { selected.matchesVisibleActivation($0) }),
               let application = NSRunningApplication(processIdentifier: matching.pid),
               application.launchDate == matching.ownerStartedAt, application.bundleIdentifier == matching.bundleID,
               let point = placement.activationPoint(for: matching) else {
-            return "项目已移走或无法确认，请先刷新列表。"
+            return localized("项目已移走或无法确认，请先刷新列表。")
         }
         return MenuBarItemActivation.press(at: point, ownedBy: matching.pid)
-            ? "已向选中项目发送打开请求。" : "此项目未响应辅助功能打开，可在菜单栏直接打开。"
+            ? localized("已向选中项目发送打开请求。") : localized("此项目未响应辅助功能打开，可在菜单栏直接打开。")
     }
 }
 #endif

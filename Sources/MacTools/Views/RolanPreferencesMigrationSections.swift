@@ -36,15 +36,15 @@ struct RolanPreferencesMigrationSections: View {
                 }
                 if let preference = preferences.shortcut {
                     switch preference {
-                    case .assigned(let key): LabeledContent("旧呼出键", value: key.description)
+                    case .assigned(let key): LabeledContent("旧呼出键", value: key.displayDescription)
                     case .disabled: LabeledContent("旧呼出键", value: "关闭")
                     }
                 }
                 if let proposal = migration.shortcutProposal {
                     if proposal.hasChanges, !proposal.alreadyApplied {
                         Button("导入呼出键…") {
-                            let before = proposal.before.effectiveShortcut?.description ?? "关闭"
-                            let after = proposal.after.effectiveShortcut?.description ?? "关闭"
+                            let before = proposal.before.effectiveShortcut?.displayDescription ?? "关闭"
+                            let after = proposal.after.effectiveShortcut?.displayDescription ?? "关闭"
                             confirm("导入 Rolan 呼出键？", details: "\(before) → \(after)", action: migration.applyShortcut)
                         }
                         .disabled(migration.working)

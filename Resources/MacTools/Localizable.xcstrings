@@ -69,6 +69,23 @@
         }
       }
     },
+    "%@ 待恢复": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ needs recovery"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 待恢复"
+          }
+        }
+      }
+    },
     "%@ 次": {
       "extractionState": "manual",
       "localizations": {
@@ -133,6 +150,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 组 · %@ 张便签 · %@ 张图片"
+          }
+        }
+      }
+    },
+    "%@ 行": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lines · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 行"
           }
         }
       }
@@ -239,6 +273,40 @@
         }
       }
     },
+    "Win 与 Alt 交换": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap Win and Alt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 与 Alt 交换"
+          }
+        }
+      }
+    },
+    "上次启动的恢复记录已归档。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recovery record from the previous boot is archived."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次启动的恢复记录已归档。"
+          }
+        }
+      }
+    },
     "上移": {
       "extractionState": "manual",
       "localizations": {
@@ -307,6 +375,91 @@
         }
       }
     },
+    "主入口未核验。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the MacTools menu bar item."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主入口未核验。"
+          }
+        }
+      }
+    },
+    "交换右侧 Win 与 Alt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap Right Win and Alt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交换右侧 Win 与 Alt"
+          }
+        }
+      }
+    },
+    "交换左侧 Win 与 Alt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap Left Win and Alt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交换左侧 Win 与 Alt"
+          }
+        }
+      }
+    },
+    "会话暂停": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session Paused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会话暂停"
+          }
+        }
+      }
+    },
+    "传统": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traditional"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "传统"
+          }
+        }
+      }
+    },
     "使用现有工作区": {
       "extractionState": "manual",
       "localizations": {
@@ -320,6 +473,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用现有工作区"
+          }
+        }
+      }
+    },
+    "使用类别设置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Device Category Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用类别设置"
           }
         }
       }
@@ -545,6 +715,40 @@
         }
       }
     },
+    "保存规则": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Rule"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存规则"
+          }
+        }
+      }
+    },
+    "保持系统": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持系统"
+          }
+        }
+      }
+    },
     "保留本机的同一便签": {
       "extractionState": "manual",
       "localizations": {
@@ -579,6 +783,23 @@
         }
       }
     },
+    "停止会话转换": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Session Conversion"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止会话转换"
+          }
+        }
+      }
+    },
     "先切换到其他工作区，再撤销当前工作区的导入。": {
       "extractionState": "manual",
       "localizations": {
@@ -592,6 +813,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "先切换到其他工作区，再撤销当前工作区的导入。"
+          }
+        }
+      }
+    },
+    "先在菜单栏项目窗口配置并确认三区。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up and confirm the sections in Menu Bar Items first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先在菜单栏项目窗口配置并确认三区。"
+          }
+        }
+      }
+    },
+    "先恢复三区，再使用单项收纳。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore visibility before hiding one item."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先恢复三区，再使用单项收纳。"
+          }
+        }
+      }
+    },
+    "先恢复或取消上一次收纳。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore or cancel the previous hide first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先恢复或取消上一次收纳。"
+          }
+        }
+      }
+    },
+    "先选择要打开的菜单栏项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select the menu bar item you want to open."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先选择要打开的菜单栏项目。"
+          }
+        }
+      }
+    },
+    "先选择要收纳的第三方菜单栏项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select an item from another app to hide it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先选择要收纳的第三方菜单栏项目。"
+          }
+        }
+      }
+    },
+    "先选择要移动的项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select an item to move."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先选择要移动的项目。"
+          }
+        }
+      }
+    },
+    "先选择要调整顺序的项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select an item to reorder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先选择要调整顺序的项目。"
           }
         }
       }
@@ -745,6 +1085,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "其中的便签会移到未分组。"
+          }
+        }
+      }
+    },
+    "准备收纳选中项…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepare to Hide Item…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备收纳选中项…"
           }
         }
       }
@@ -919,6 +1276,40 @@
         }
       }
     },
+    "刷新设备": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh Devices"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新设备"
+          }
+        }
+      }
+    },
+    "刷新设备状态": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh Device Status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新设备状态"
+          }
+        }
+      }
+    },
     "刷新项目库": {
       "extractionState": "manual",
       "localizations": {
@@ -936,6 +1327,23 @@
         }
       }
     },
+    "前移": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Earlier"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前移"
+          }
+        }
+      }
+    },
     "匹配的旧恢复稿": {
       "extractionState": "manual",
       "localizations": {
@@ -949,6 +1357,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "匹配的旧恢复稿"
+          }
+        }
+      }
+    },
+    "单独设置离散步长": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a Separate Discrete Scroll Step"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单独设置离散步长"
+          }
+        }
+      }
+    },
+    "原始映射已确认恢复。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original keyboard mapping restored and verified."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原始映射已确认恢复。"
+          }
+        }
+      }
+    },
+    "反转": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverse"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反转"
           }
         }
       }
@@ -1021,6 +1480,23 @@
         }
       }
     },
+    "另一个桌面工具箱实例正在使用键盘模式。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another MacTools instance is using the keyboard mode."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一个桌面工具箱实例正在使用键盘模式。"
+          }
+        }
+      }
+    },
     "另存为…": {
       "extractionState": "manual",
       "localizations": {
@@ -1051,6 +1527,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "可继续显示"
+          }
+        }
+      }
+    },
+    "可见候选 %@ 项。此列表可能省略部分项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visible items found · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可见候选 %@ 项。此列表可能省略部分项目。"
+          }
+        }
+      }
+    },
+    "可见区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visible"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可见区"
+          }
+        }
+      }
+    },
+    "可选择一行后点击或按键盘，也可把项目拖到此处。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select an item and activate Move, or drag the item here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选择一行后点击或按键盘，也可把项目拖到此处。"
           }
         }
       }
@@ -1191,6 +1718,23 @@
         }
       }
     },
+    "后移": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后移"
+          }
+        }
+      }
+    },
     "启动器": {
       "extractionState": "manual",
       "localizations": {
@@ -1293,6 +1837,23 @@
         }
       }
     },
+    "启用会话转换": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Session Conversion"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用会话转换"
+          }
+        }
+      }
+    },
     "启用便签": {
       "extractionState": "manual",
       "localizations": {
@@ -1357,6 +1918,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "启用并打开启动器…"
+          }
+        }
+      }
+    },
+    "启用滚动修改": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Scrolling Changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用滚动修改"
+          }
+        }
+      }
+    },
+    "启用滚动修改后，发出滚动事件的应用会出现在这里。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps that generate scroll events appear here after scrolling changes are enabled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用滚动修改后，发出滚动事件的应用会出现在这里。"
+          }
+        }
+      }
+    },
+    "启用滚动修改并滚动一次，即可发现设备。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable scrolling changes and scroll to discover devices."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用滚动修改并滚动一次，即可发现设备。"
           }
         }
       }
@@ -1480,6 +2092,74 @@
         }
       }
     },
+    "在当前 macOS 登录会话交换 Option 与 Command，本地键盘也会受到影响。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap Option and Command in the current macOS login session, including on local keyboards."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在当前 macOS 登录会话交换 Option 与 Command，本地键盘也会受到影响。"
+          }
+        }
+      }
+    },
+    "在当前区前移选中项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Selected Item Earlier in This Section"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在当前区前移选中项目"
+          }
+        }
+      }
+    },
+    "在当前区后移选中项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Selected Item Later in This Section"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在当前区后移选中项目"
+          }
+        }
+      }
+    },
+    "在此处滚动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll Here"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此处滚动"
+          }
+        }
+      }
+    },
     "在访达中显示": {
       "extractionState": "manual",
       "localizations": {
@@ -1548,6 +2228,40 @@
         }
       }
     },
+    "在默认状态下启用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode to Enable from Default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在默认状态下启用"
+          }
+        }
+      }
+    },
+    "型号相同且没有可识别序列号的设备可能共用规则。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identical devices may share rules when macOS reports no distinct serial numbers."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "型号相同且没有可识别序列号的设备可能共用规则。"
+          }
+        }
+      }
+    },
     "备份": {
       "extractionState": "manual",
       "localizations": {
@@ -1582,6 +2296,23 @@
         }
       }
     },
+    "外接键盘": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External Keyboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外接键盘"
+          }
+        }
+      }
+    },
     "外接键盘恢复尚未确认": {
       "extractionState": "manual",
       "localizations": {
@@ -1595,6 +2326,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "外接键盘恢复尚未确认"
+          }
+        }
+      }
+    },
+    "始终隐藏分隔线": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always Hidden Divider"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终隐藏分隔线"
+          }
+        }
+      }
+    },
+    "始终隐藏区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always Hidden"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终隐藏区"
           }
         }
       }
@@ -1731,6 +2496,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入预览"
+          }
+        }
+      }
+    },
+    "将已选项目移到此分隔线左侧": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the selected item to the left of this divider"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将已选项目移到此分隔线左侧"
           }
         }
       }
@@ -1990,6 +2772,23 @@
         }
       }
     },
+    "已保存设备": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Devices"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存设备"
+          }
+        }
+      }
+    },
     "已关闭": {
       "extractionState": "manual",
       "localizations": {
@@ -2024,6 +2823,23 @@
         }
       }
     },
+    "已向选中项目发送打开请求。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open request sent to the selected item."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已向选中项目发送打开请求。"
+          }
+        }
+      }
+    },
     "已启用": {
       "extractionState": "manual",
       "localizations": {
@@ -2037,6 +2853,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已启用"
+          }
+        }
+      }
+    },
+    "已在 %@ 应用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在 %@ 应用"
           }
         }
       }
@@ -2262,6 +3095,23 @@
         }
       }
     },
+    "已核对原始键位": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I Verified the Original Keys"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已核对原始键位"
+          }
+        }
+      }
+    },
     "已核验「%@」。": {
       "extractionState": "manual",
       "localizations": {
@@ -2275,6 +3125,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "已核验「%@」。"
+          }
+        }
+      }
+    },
+    "已核验选中项目收纳；可使用「恢复显示」。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected item is hidden. Use Restore Visibility to show it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已核验选中项目收纳；可使用「恢复显示」。"
+          }
+        }
+      }
+    },
+    "已核验选中项目重新显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected item is visible again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已核验选中项目重新显示。"
+          }
+        }
+      }
+    },
+    "已核验：可见 %@，隐藏 %@，始终隐藏 %@。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visible %@ · Hidden %@ · Always Hidden %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已核验：可见 %@，隐藏 %@，始终隐藏 %@。"
           }
         }
       }
@@ -2296,6 +3197,40 @@
         }
       }
     },
+    "已移除两个分隔线并恢复显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both dividers were removed and visibility was restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除两个分隔线并恢复显示。"
+          }
+        }
+      }
+    },
+    "已移除收纳分隔线，但暂未读回原项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The divider was removed. Check the menu bar for the original item."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除收纳分隔线，但暂未读回原项目。"
+          }
+        }
+      }
+    },
     "已置顶": {
       "extractionState": "manual",
       "localizations": {
@@ -2313,6 +3248,74 @@
         }
       }
     },
+    "已识别": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognized"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已识别"
+          }
+        }
+      }
+    },
+    "已读回：%@的项目顺序已更新。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified the new item order in %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已读回：%@的项目顺序已更新。"
+          }
+        }
+      }
+    },
+    "已读回：恢复了移动前的项目顺序。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original item order was restored and verified."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已读回：恢复了移动前的项目顺序。"
+          }
+        }
+      }
+    },
+    "已读回：选中项目移到%@。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified the selected item moved to %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已读回：选中项目移到%@。"
+          }
+        }
+      }
+    },
     "已选择": {
       "extractionState": "manual",
       "localizations": {
@@ -2326,6 +3329,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已选择"
+          }
+        }
+      }
+    },
+    "平滑滚动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smooth Scrolling"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平滑滚动"
           }
         }
       }
@@ -2432,6 +3452,40 @@
         }
       }
     },
+    "应用映射": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply Mapping"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用映射"
+          }
+        }
+      }
+    },
+    "应用滚动来源": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Scroll Sources"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用滚动来源"
+          }
+        }
+      }
+    },
     "开发构建": {
       "extractionState": "manual",
       "localizations": {
@@ -2449,6 +3503,57 @@
         }
       }
     },
+    "开头": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "first position"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开头"
+          }
+        }
+      }
+    },
+    "当前会话已暂停。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current session is paused."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前会话已暂停。"
+          }
+        }
+      }
+    },
+    "当前会话没有可撤销的移动。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no moves to undo in this session."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前会话没有可撤销的移动。"
+          }
+        }
+      }
+    },
     "当前文件无法读取。恢复前会将原文件保存到 Recovery 目录。": {
       "extractionState": "manual",
       "localizations": {
@@ -2462,6 +3567,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前文件无法读取。恢复前会将原文件保存到 Recovery 目录。"
+          }
+        }
+      }
+    },
+    "当前映射已符合选择，或系统映射数据无法使用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chosen mapping is already in effect or the system mapping is unavailable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前映射已符合选择，或系统映射数据无法使用。"
           }
         }
       }
@@ -2564,6 +3686,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "待核验"
+          }
+        }
+      }
+    },
+    "待检查恢复记录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review recovery record"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待检查恢复记录"
           }
         }
       }
@@ -2704,6 +3843,23 @@
         }
       }
     },
+    "恢复原始映射": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Original Mapping"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复原始映射"
+          }
+        }
+      }
+    },
     "恢复文件": {
       "extractionState": "manual",
       "localizations": {
@@ -2721,6 +3877,40 @@
         }
       }
     },
+    "恢复文件暂时不可用。请检查是否有另一个桌面工具箱实例。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recovery file is temporarily unavailable. Check for another MacTools instance."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复文件暂时不可用。请检查是否有另一个桌面工具箱实例。"
+          }
+        }
+      }
+    },
+    "恢复显示": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Visibility"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复显示"
+          }
+        }
+      }
+    },
     "恢复此快照": {
       "extractionState": "manual",
       "localizations": {
@@ -2734,6 +3924,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复此快照"
+          }
+        }
+      }
+    },
+    "恢复滚动修改": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume Scrolling Changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复滚动修改"
           }
         }
       }
@@ -2768,6 +3975,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复菜单栏显示"
+          }
+        }
+      }
+    },
+    "恢复记录属于其他启动会话。请核验原设备的系统映射。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This recovery record is from another boot. Verify the original keyboard’s system mapping."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复记录属于其他启动会话。请核验原设备的系统映射。"
+          }
+        }
+      }
+    },
+    "恢复记录无法验证，请保留记录以供排查。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the recovery record. Keep it for troubleshooting."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复记录无法验证，请保留记录以供排查。"
           }
         }
       }
@@ -3044,6 +4285,23 @@
         }
       }
     },
+    "打开选中的菜单栏项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Selected Menu Bar Item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开选中的菜单栏项目"
+          }
+        }
+      }
+    },
     "打开项目后收起": {
       "extractionState": "manual",
       "localizations": {
@@ -3078,6 +4336,23 @@
         }
       }
     },
+    "拖动的两个项目需要在同一区内。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag items within the same section."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动的两个项目需要在同一区内。"
+          }
+        }
+      }
+    },
     "拟分配": {
       "extractionState": "manual",
       "localizations": {
@@ -3108,6 +4383,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "按下组合键，或按 Esc 取消。"
+          }
+        }
+      }
+    },
+    "按住 ⌘ 将选中项目拖到分隔线左侧，再点「确认收纳」。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold Command and drag the item to the left of the divider. Click Confirm Hide."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住 ⌘ 将选中项目拖到分隔线左侧，再点「确认收纳」。"
+          }
+        }
+      }
+    },
+    "按住 ⌘ 调整分隔线。自左至右为 A、H、主入口。将项目放入三区，再确认分区。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold Command and drag the dividers. Arrange A, H, and MacTools from left to right. Place your items and confirm the sections."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住 ⌘ 调整分隔线。自左至右为 A、H、主入口。将项目放入三区，再确认分区。"
           }
         }
       }
@@ -3163,6 +4472,23 @@
         }
       }
     },
+    "授权或目标已变化，已移除分隔线。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permission or the selected item changed. The divider was removed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授权或目标已变化，已移除分隔线。"
+          }
+        }
+      }
+    },
     "排序切换为「%@」。": {
       "extractionState": "manual",
       "localizations": {
@@ -3176,6 +4502,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "排序切换为「%@」。"
+          }
+        }
+      }
+    },
+    "控制中心": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control Center"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制中心"
           }
         }
       }
@@ -3227,6 +4570,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索启动器项目"
+          }
+        }
+      }
+    },
+    "搜索应用或菜单栏项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Apps or Menu Bar Items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索应用或菜单栏项目"
           }
         }
       }
@@ -3333,6 +4693,23 @@
         }
       }
     },
+    "撤销移动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Move"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销移动"
+          }
+        }
+      }
+    },
     "撤销这次导入…": {
       "extractionState": "manual",
       "localizations": {
@@ -3346,6 +4723,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "撤销这次导入…"
+          }
+        }
+      }
+    },
+    "收纳分隔线": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single Item Divider"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收纳分隔线"
           }
         }
       }
@@ -3622,6 +5016,91 @@
         }
       }
     },
+    "无法保存此来源规则。最多可保留 16 条应用规则。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can save scrolling rules for up to 16 apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存此来源规则。最多可保留 16 条应用规则。"
+          }
+        }
+      }
+    },
+    "无法保存此设备的规则。最多可保留 16 条设备规则。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can save scrolling rules for up to 16 devices."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存此设备的规则。最多可保留 16 条设备规则。"
+          }
+        }
+      }
+    },
+    "无法保存滚动规则。原设置已保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the scrolling rules. Try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存滚动规则。原设置已保留。"
+          }
+        }
+      }
+    },
+    "无法保存菜单栏设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save menu bar settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存菜单栏设置。"
+          }
+        }
+      }
+    },
+    "无法保存键盘设置。请稍后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save keyboard settings. Try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存键盘设置。请稍后重试。"
+          }
+        }
+      }
+    },
     "无法写入副本，请选择其他位置。": {
       "extractionState": "manual",
       "localizations": {
@@ -3635,6 +5114,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法写入副本，请选择其他位置。"
+          }
+        }
+      }
+    },
+    "无法创建会话输入来源。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not create a session input source."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法创建会话输入来源。"
           }
         }
       }
@@ -3673,6 +5169,40 @@
         }
       }
     },
+    "无法在同一显示器核实选中项目与恢复入口。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify that the item and the restore control are on the same display."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法在同一显示器核实选中项目与恢复入口。"
+          }
+        }
+      }
+    },
+    "无法在当前显示器的菜单栏核实主入口。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the MacTools item on the current display."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法在当前显示器的菜单栏核实主入口。"
+          }
+        }
+      }
+    },
     "无法开始录制。": {
       "extractionState": "manual",
       "localizations": {
@@ -3707,6 +5237,23 @@
         }
       }
     },
+    "无法打开系统设置。可手动前往「隐私与安全性 → 辅助功能」。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Accessibility in the Privacy & Security pane of System Settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开系统设置。可手动前往「隐私与安全性 → 辅助功能」。"
+          }
+        }
+      }
+    },
     "无法打开系统设置。请前往「隐私与安全性」。": {
       "extractionState": "manual",
       "localizations": {
@@ -3720,6 +5267,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法打开系统设置。请前往「隐私与安全性」。"
+          }
+        }
+      }
+    },
+    "无法打开系统设置，请在「隐私与安全性」中检查辅助功能。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Accessibility in Privacy & Security to check permission."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开系统设置，请在「隐私与安全性」中检查辅助功能。"
+          }
+        }
+      }
+    },
+    "无法核实三区。请确认分隔线顺序和需要收起的项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the sections. Check the divider order and the items you want to hide."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核实三区。请确认分隔线顺序和需要收起的项目。"
+          }
+        }
+      }
+    },
+    "无法核实目标分区。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the destination section."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核实目标分区。"
+          }
+        }
+      }
+    },
+    "无法核实移动位置。未发送事件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the move destination."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核实移动位置。未发送事件。"
+          }
+        }
+      }
+    },
+    "无法核实选中项目、分隔线或输入状态。未发送事件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the selected item, dividers, or input state."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核实选中项目、分隔线或输入状态。未发送事件。"
           }
         }
       }
@@ -3754,6 +5386,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法注册此快捷键。"
+          }
+        }
+      }
+    },
+    "无法确认写入结果，恢复记录已保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the mapping. Review the recovery record."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认写入结果，恢复记录已保留。"
+          }
+        }
+      }
+    },
+    "无法确认分隔线左侧只有选中项目。未执行收纳。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place only the selected item to the left of the divider."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认分隔线左侧只有选中项目。未执行收纳。"
+          }
+        }
+      }
+    },
+    "无法确认原外接键盘。请检查连接及输入监控权限。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the original external keyboard. Check its connection and Input Monitoring permission."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认原外接键盘。请检查连接及输入监控权限。"
+          }
+        }
+      }
+    },
+    "无法继续投递修饰键。转换已停止，请松开修饰键。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier-key conversion stopped. Release all modifier keys."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法继续投递修饰键。转换已停止，请松开修饰键。"
           }
         }
       }
@@ -3809,6 +5509,23 @@
         }
       }
     },
+    "无法读取保存的设置。现有设置已保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the saved settings. Review the settings file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取保存的设置。现有设置已保留。"
+          }
+        }
+      }
+    },
     "无法读取启动器设置。": {
       "extractionState": "manual",
       "localizations": {
@@ -3822,6 +5539,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取启动器设置。"
+          }
+        }
+      }
+    },
+    "无法读取外接键盘。请检查连接和输入监控权限。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the external keyboard. Check its connection and Input Monitoring permission."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取外接键盘。请检查连接和输入监控权限。"
           }
         }
       }
@@ -3928,6 +5662,23 @@
         }
       }
     },
+    "无法读取滚动设置。现有设置已保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read saved scrolling settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取滚动设置。现有设置已保留。"
+          }
+        }
+      }
+    },
     "无法读取的便签": {
       "extractionState": "manual",
       "localizations": {
@@ -3945,6 +5696,23 @@
         }
       }
     },
+    "无法读取窗口元数据，可稍后刷新。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read menu bar items. Try refreshing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取窗口元数据，可稍后刷新。"
+          }
+        }
+      }
+    },
     "无法读取配对的恢复稿。": {
       "extractionState": "manual",
       "localizations": {
@@ -3958,6 +5726,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取配对的恢复稿。"
+          }
+        }
+      }
+    },
+    "无法读取键盘设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read keyboard settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取键盘设置。"
           }
         }
       }
@@ -3992,6 +5777,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法验证所选快照，请刷新列表。"
+          }
+        }
+      }
+    },
+    "旧版 KeySwitch 恢复": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous KeySwitch Recovery"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧版 KeySwitch 恢复"
+          }
+        }
+      }
+    },
+    "时钟": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时钟"
+          }
+        }
+      }
+    },
+    "映射状态": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapping Status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "映射状态"
+          }
+        }
+      }
+    },
+    "显示名称": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示名称"
           }
         }
       }
@@ -4098,6 +5951,23 @@
         }
       }
     },
+    "暂时无法确认原键盘服务，恢复记录已保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the original keyboard service. Use the recovery record to continue."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法确认原键盘服务，恢复记录已保留。"
+          }
+        }
+      }
+    },
     "暖黄": {
       "extractionState": "manual",
       "localizations": {
@@ -4111,6 +5981,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "暖黄"
+          }
+        }
+      }
+    },
+    "最后收到的事件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last Event"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最后收到的事件"
           }
         }
       }
@@ -4200,6 +6087,40 @@
         }
       }
     },
+    "未应用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inactive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未应用"
+          }
+        }
+      }
+    },
+    "未找到可明确识别的 USB 或蓝牙外接键盘。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No identifiable USB or Bluetooth external keyboard was found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到可明确识别的 USB 或蓝牙外接键盘。"
+          }
+        }
+      }
+    },
     "未授权": {
       "extractionState": "manual",
       "localizations": {
@@ -4217,6 +6138,57 @@
         }
       }
     },
+    "未知应用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown App"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知应用"
+          }
+        }
+      }
+    },
+    "未知状态项": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown Item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知状态项"
+          }
+        }
+      }
+    },
+    "未能核验移动。已停止并移除分隔线，请检查项目当前位置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the move. Check the item’s position after removing the dividers."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能核验移动。已停止并移除分隔线，请检查项目当前位置。"
+          }
+        }
+      }
+    },
     "未设置": {
       "extractionState": "manual",
       "localizations": {
@@ -4230,6 +6202,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "未设置"
+          }
+        }
+      }
+    },
+    "未识别": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未识别"
+          }
+        }
+      }
+    },
+    "未识别来源": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown Source"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未识别来源"
+          }
+        }
+      }
+    },
+    "末尾": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last position"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "末尾"
           }
         }
       }
@@ -4268,6 +6291,40 @@
         }
       }
     },
+    "本地外接键盘": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local External Keyboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地外接键盘"
+          }
+        }
+      }
+    },
+    "本地键盘": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local Keyboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地键盘"
+          }
+        }
+      }
+    },
     "本机已有同一工作区。": {
       "extractionState": "manual",
       "localizations": {
@@ -4302,6 +6359,40 @@
         }
       }
     },
+    "权限或项目布局已变化，已恢复显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permission or layout changed. Menu bar items are visible again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "权限或项目布局已变化，已恢复显示。"
+          }
+        }
+      }
+    },
+    "来源": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源"
+          }
+        }
+      }
+    },
     "来源索引已发生变化，请重新预览。": {
       "extractionState": "manual",
       "localizations": {
@@ -4315,6 +6406,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "来源索引已发生变化，请重新预览。"
+          }
+        }
+      }
+    },
+    "来自 Scroll Reverser · 平滑": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Scroll Reverser · Smooth"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 Scroll Reverser · 平滑"
+          }
+        }
+      }
+    },
+    "来自 Scroll Reverser · 平滑与离散": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Scroll Reverser · Smooth and Discrete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 Scroll Reverser · 平滑与离散"
+          }
+        }
+      }
+    },
+    "来自 Scroll Reverser · 离散": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Scroll Reverser · Discrete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 Scroll Reverser · 离散"
           }
         }
       }
@@ -4506,6 +6648,23 @@
         }
       }
     },
+    "检测到其他映射改动，恢复记录已保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another keyboard mapping change was detected. Review the recovery record."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测到其他映射改动，恢复记录已保留。"
+          }
+        }
+      }
+    },
     "模块": {
       "extractionState": "manual",
       "localizations": {
@@ -4536,6 +6695,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "模块状态"
+          }
+        }
+      }
+    },
+    "横向": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横向"
+          }
+        }
+      }
+    },
+    "横向和纵向的滚动结果会显示在这里。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal and vertical scrolling results appear here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横向和纵向的滚动结果会显示在这里。"
           }
         }
       }
@@ -4625,6 +6818,23 @@
         }
       }
     },
+    "正在启用…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabling…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在启用…"
+          }
+        }
+      }
+    },
     "正在处理…": {
       "extractionState": "manual",
       "localizations": {
@@ -4655,6 +6865,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在备份工作区…"
+          }
+        }
+      }
+    },
+    "正在恢复…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在恢复…"
           }
         }
       }
@@ -4727,6 +6954,57 @@
         }
       }
     },
+    "正在核对上一次操作。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the previous operation."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在核对上一次操作。"
+          }
+        }
+      }
+    },
+    "正在核对上一次收纳。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the previous hide."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在核对上一次收纳。"
+          }
+        }
+      }
+    },
+    "正在核验并应用…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifying and applying…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在核验并应用…"
+          }
+        }
+      }
+    },
     "正在管理": {
       "extractionState": "manual",
       "localizations": {
@@ -4740,6 +7018,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在管理"
+          }
+        }
+      }
+    },
+    "正在读取…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取…"
           }
         }
       }
@@ -4774,6 +7069,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在读取快照…"
+          }
+        }
+      }
+    },
+    "正在读取键盘…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading keyboards…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取键盘…"
           }
         }
       }
@@ -4897,6 +7209,23 @@
         }
       }
     },
+    "此项目未响应辅助功能打开，可在菜单栏直接打开。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open this item directly from the menu bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此项目未响应辅助功能打开，可在菜单栏直接打开。"
+          }
+        }
+      }
+    },
     "每日基线": {
       "extractionState": "manual",
       "localizations": {
@@ -4910,6 +7239,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "每日基线"
+          }
+        }
+      }
+    },
+    "每格滚动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per Notch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每格滚动"
+          }
+        }
+      }
+    },
+    "每格纵向滚动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertical Lines per Notch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每格纵向滚动"
           }
         }
       }
@@ -4948,6 +7311,23 @@
         }
       }
     },
+    "没有匹配的菜单栏项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching menu bar items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的菜单栏项目。"
+          }
+        }
+      }
+    },
     "没有匹配的项目。": {
       "extractionState": "manual",
       "localizations": {
@@ -4961,6 +7341,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有匹配的项目。"
+          }
+        }
+      }
+    },
+    "没有找到可见候选项。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No visible menu bar items found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有找到可见候选项。"
+          }
+        }
+      }
+    },
+    "没有本应用创建的收纳分隔线。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no active MacTools divider."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有本应用创建的收纳分隔线。"
           }
         }
       }
@@ -4995,6 +7409,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "浅绿"
+          }
+        }
+      }
+    },
+    "测试滚动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll Test"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测试滚动"
           }
         }
       }
@@ -5114,6 +7545,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "滚动"
+          }
+        }
+      }
+    },
+    "滚动方向": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrolling Direction"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滚动方向"
+          }
+        }
+      }
+    },
+    "物理设备": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Physical Devices"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "物理设备"
+          }
+        }
+      }
+    },
+    "状态": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态"
+          }
+        }
+      }
+    },
+    "环境已变化，分区操作已取消。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The menu bar changed. The operation was canceled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "环境已变化，分区操作已取消。"
+          }
+        }
+      }
+    },
+    "环境或权限已变化，收纳已取消。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The menu bar or permissions changed. The operation was canceled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "环境或权限已变化，收纳已取消。"
           }
         }
       }
@@ -5254,6 +7770,40 @@
         }
       }
     },
+    "确认三区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm Sections"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认三区"
+          }
+        }
+      }
+    },
+    "确认收纳": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm Hide"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认收纳"
+          }
+        }
+      }
+    },
     "磁盘正文": {
       "extractionState": "manual",
       "localizations": {
@@ -5305,6 +7855,40 @@
         }
       }
     },
+    "离散滚动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discrete Scrolling"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离散滚动"
+          }
+        }
+      }
+    },
+    "离线": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线"
+          }
+        }
+      }
+    },
     "移到回收区": {
       "extractionState": "manual",
       "localizations": {
@@ -5322,6 +7906,23 @@
         }
       }
     },
+    "移动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动"
+          }
+        }
+      }
+    },
     "移动到": {
       "extractionState": "manual",
       "localizations": {
@@ -5335,6 +7936,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "移动到"
+          }
+        }
+      }
+    },
+    "移动能力未核验": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Support Unverified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动能力未核验"
+          }
+        }
+      }
+    },
+    "移动通道或目标已变化。已停止重排，请检查项目当前位置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The move was interrupted. Check the item’s current position."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动通道或目标已变化。已停止重排，请检查项目当前位置。"
           }
         }
       }
@@ -5458,6 +8093,23 @@
         }
       }
     },
+    "移除来源的导入规则": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Imported Rules for This Source"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除来源的导入规则"
+          }
+        }
+      }
+    },
     "移除项目…": {
       "extractionState": "manual",
       "localizations": {
@@ -5471,6 +8123,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除项目…"
+          }
+        }
+      }
+    },
+    "空格": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空格"
           }
         }
       }
@@ -5505,6 +8174,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "等待授权"
+          }
+        }
+      }
+    },
+    "等待远程会话转换关闭": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for remote session conversion to stop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待远程会话转换关闭"
           }
         }
       }
@@ -5573,6 +8259,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "管理启动器快照…"
+          }
+        }
+      }
+    },
+    "系统已停止会话输入转换，请松开修饰键后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS stopped input conversion. Release the modifier keys and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统已停止会话输入转换，请松开修饰键后重试。"
+          }
+        }
+      }
+    },
+    "系统已移除原键盘服务，恢复记录已归档。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The keyboard service was removed. The recovery record is archived."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统已移除原键盘服务，恢复记录已归档。"
           }
         }
       }
@@ -5662,6 +8382,40 @@
         }
       }
     },
+    "系统未允许会话输入转换。请检查辅助功能权限。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS denied session input conversion. Check Accessibility permission."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统未允许会话输入转换。请检查辅助功能权限。"
+          }
+        }
+      }
+    },
+    "系统未建立移动通道，可继续手动拖动。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the item in the menu bar to move it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统未建立移动通道，可继续手动拖动。"
+          }
+        }
+      }
+    },
     "系统未找到此应用的登录项": {
       "extractionState": "manual",
       "localizations": {
@@ -5679,6 +8433,40 @@
         }
       }
     },
+    "系统未提供可用的滚动来源识别。滚动保持原样。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll source identification is unavailable on this system."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统未提供可用的滚动来源识别。滚动保持原样。"
+          }
+        }
+      }
+    },
+    "系统滚动监听已停止。可检查权限后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll monitoring stopped. Check permissions and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统滚动监听已停止。可检查权限后重试。"
+          }
+        }
+      }
+    },
     "系统状态未知": {
       "extractionState": "manual",
       "localizations": {
@@ -5692,6 +8480,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "系统状态未知"
+          }
+        }
+      }
+    },
+    "系统锁定": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked by macOS"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统锁定"
+          }
+        }
+      }
+    },
+    "系统项目和本应用的入口不能收纳。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an item from another app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统项目和本应用的入口不能收纳。"
+          }
+        }
+      }
+    },
+    "纵向": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertical"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纵向"
           }
         }
       }
@@ -5985,6 +8824,23 @@
         }
       }
     },
+    "自然": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natural"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自然"
+          }
+        }
+      }
+    },
     "菜单栏": {
       "extractionState": "manual",
       "localizations": {
@@ -5998,6 +8854,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "菜单栏"
+          }
+        }
+      }
+    },
+    "菜单栏候选列表": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu Bar Items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏候选列表"
+          }
+        }
+      }
+    },
+    "菜单栏已变化，请重新核对移动记录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The menu bar changed. Review the move history."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏已变化，请重新核对移动记录。"
           }
         }
       }
@@ -6049,6 +8939,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "菜单栏项目…"
+          }
+        }
+      }
+    },
+    "菜单栏项目移动目标": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu Bar Move Destination"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏项目移动目标"
+          }
+        }
+      }
+    },
+    "菜单栏顺序已变化，无法核实撤销位置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The menu bar order changed. Could not verify where to undo this move."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏顺序已变化，无法核实撤销位置。"
+          }
+        }
+      }
+    },
+    "触控板": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触控板"
+          }
+        }
+      }
+    },
+    "触控板 · 已识别": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad · Recognized"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触控板 · 已识别"
           }
         }
       }
@@ -6172,6 +9130,23 @@
         }
       }
     },
+    "请先启用菜单栏管理并授权辅助功能。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Menu Bar Management and grant Accessibility permission first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先启用菜单栏管理并授权辅助功能。"
+          }
+        }
+      }
+    },
     "请先在启动器设置中核验系统操作。": {
       "extractionState": "manual",
       "localizations": {
@@ -6202,6 +9177,193 @@
           "stringUnit": {
             "state": "translated",
             "value": "请先在启动器设置中核验脚本。"
+          }
+        }
+      }
+    },
+    "请先在设置中授权辅助功能。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grant Accessibility permission in System Settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在设置中授权辅助功能。"
+          }
+        }
+      }
+    },
+    "请先完成本地键盘恢复，并检查应用数据目录。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish local keyboard recovery and check the MacTools data folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先完成本地键盘恢复，并检查应用数据目录。"
+          }
+        }
+      }
+    },
+    "请先恢复未完成的键盘映射。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the pending keyboard mapping first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先恢复未完成的键盘映射。"
+          }
+        }
+      }
+    },
+    "请先授予辅助功能权限。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grant Accessibility permission first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先授予辅助功能权限。"
+          }
+        }
+      }
+    },
+    "请先授予辅助功能权限，或从菜单栏打开项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grant Accessibility permission or open the item directly from the menu bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先授予辅助功能权限，或从菜单栏打开项目。"
+          }
+        }
+      }
+    },
+    "请先确认三区并显示全部项目，同时检查辅助功能权限。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm the sections and show all items. Check Accessibility permission before moving items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先确认三区并显示全部项目，同时检查辅助功能权限。"
+          }
+        }
+      }
+    },
+    "请在「键盘」选择已授权的外接设备和交换方向。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an authorized external keyboard and the keys to swap in Keyboard settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在「键盘」选择已授权的外接设备和交换方向。"
+          }
+        }
+      }
+    },
+    "请在「隐私与安全性 → 辅助功能」中检查授权。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Accessibility in Privacy & Security."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在「隐私与安全性 → 辅助功能」中检查授权。"
+          }
+        }
+      }
+    },
+    "请在「隐私与安全性 → 输入监控」中检查授权。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Input Monitoring in Privacy & Security."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在「隐私与安全性 → 输入监控」中检查授权。"
+          }
+        }
+      }
+    },
+    "请在旧版恢复并退出，或重启后核对原始键位，再启用键盘转换。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the keyboard in the previous app and quit it, or restart and verify the original keys before enabling conversion."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在旧版恢复并退出，或重启后核对原始键位，再启用键盘转换。"
+          }
+        }
+      }
+    },
+    "请在设置中启用菜单栏管理。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Menu Bar Management in Settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在设置中启用菜单栏管理。"
           }
         }
       }
@@ -6257,6 +9419,74 @@
         }
       }
     },
+    "请松开 Command、Option、Control 和 Shift，再重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release Command, Option, Control, and Shift, then try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请松开 Command、Option、Control 和 Shift，再重试。"
+          }
+        }
+      }
+    },
+    "请松开修饰键后再启用转换。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release the modifier keys before starting conversion."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请松开修饰键后再启用转换。"
+          }
+        }
+      }
+    },
+    "请松开修饰键后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release the modifier keys and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请松开修饰键后重试。"
+          }
+        }
+      }
+    },
+    "请求输入监控权限…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Input Monitoring Permission…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求输入监控权限…"
+          }
+        }
+      }
+    },
     "请输入有效的 HTTP 或 HTTPS 地址。": {
       "extractionState": "manual",
       "localizations": {
@@ -6270,6 +9500,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "请输入有效的 HTTP 或 HTTPS 地址。"
+          }
+        }
+      }
+    },
+    "请选择": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a Keyboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择"
           }
         }
       }
@@ -6342,6 +9589,91 @@
         }
       }
     },
+    "读回不能确认三区，已恢复显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the sections. Menu bar items are visible again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读回不能确认三区，已恢复显示。"
+          }
+        }
+      }
+    },
+    "读回未能验证单项收纳，已恢复显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the hide. Menu bar items are visible again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读回未能验证单项收纳，已恢复显示。"
+          }
+        }
+      }
+    },
+    "调整离散步长": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust Discrete Scroll Step"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整离散步长"
+          }
+        }
+      }
+    },
+    "跟随纵向": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow Vertical"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随纵向"
+          }
+        }
+      }
+    },
+    "跟随设备纵向": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow Device’s Vertical Direction"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随设备纵向"
+          }
+        }
+      }
+    },
     "跳过的文件或引用": {
       "extractionState": "manual",
       "localizations": {
@@ -6355,6 +9687,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "跳过的文件或引用"
+          }
+        }
+      }
+    },
+    "转换状态": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversion Status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转换状态"
           }
         }
       }
@@ -6389,6 +9738,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "辅助功能权限"
+          }
+        }
+      }
+    },
+    "辅助功能权限已撤回。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibility permission was revoked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助功能权限已撤回。"
+          }
+        }
+      }
+    },
+    "辅助功能权限已撤回。转换已停止，请松开修饰键。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibility permission was revoked. Release all modifier keys."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助功能权限已撤回。转换已停止，请松开修饰键。"
           }
         }
       }
@@ -6478,6 +9861,40 @@
         }
       }
     },
+    "远程会话": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remote Session"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "远程会话"
+          }
+        }
+      }
+    },
+    "连接方式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接方式"
+          }
+        }
+      }
+    },
     "退出桌面工具箱": {
       "extractionState": "manual",
       "localizations": {
@@ -6508,6 +9925,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出登录"
+          }
+        }
+      }
+    },
+    "选中项目已到%@的%@。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected item moved to %@, %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选中项目已到%@的%@。"
+          }
+        }
+      }
+    },
+    "选中项目已在目标位置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected item is already in that position."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选中项目已在目标位置。"
+          }
+        }
+      }
+    },
+    "选中项目已收纳，可恢复显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected item is hidden. Use Restore Visibility to show it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选中项目已收纳，可恢复显示。"
           }
         }
       }
@@ -6661,6 +10129,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "通用"
+          }
+        }
+      }
+    },
+    "配置三区…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up Sections…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置三区…"
           }
         }
       }
@@ -6852,6 +10337,40 @@
         }
       }
     },
+    "重置规则": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Rule"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置规则"
+          }
+        }
+      }
+    },
+    "键 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键 %@"
+          }
+        }
+      }
+    },
     "键盘": {
       "extractionState": "manual",
       "localizations": {
@@ -6869,6 +10388,40 @@
         }
       }
     },
+    "键盘操作未完成。请检查权限、连接及恢复状态。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The keyboard operation could not finish. Check permissions, connection, and recovery status."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键盘操作未完成。请检查权限、连接及恢复状态。"
+          }
+        }
+      }
+    },
+    "键盘模式快捷键": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard Mode Shortcut"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键盘模式快捷键"
+          }
+        }
+      }
+    },
     "附件已保存，可在当前光标处插入。": {
       "extractionState": "manual",
       "localizations": {
@@ -6882,6 +10435,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "附件已保存，可在当前光标处插入。"
+          }
+        }
+      }
+    },
+    "隐藏分隔线": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden Divider"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏分隔线"
+          }
+        }
+      }
+    },
+    "隐藏区": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏区"
           }
         }
       }
@@ -6984,6 +10571,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "面板失焦时收起"
+          }
+        }
+      }
+    },
+    "项目已移走或无法确认，请先刷新列表。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The item moved or could not be verified. Refresh the list."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目已移走或无法确认，请先刷新列表。"
           }
         }
       }
@@ -7154,6 +10758,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "预览此工作区的 Markdown 副本"
+          }
+        }
+      }
+    },
+    "鼠标": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标"
+          }
+        }
+      }
+    },
+    "鼠标 · 已识别": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse · Recognized"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标 · 已识别"
           }
         }
       }

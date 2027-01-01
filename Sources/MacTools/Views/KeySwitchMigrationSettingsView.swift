@@ -75,7 +75,7 @@ struct KeySwitchMigrationSettingsView: View {
 
     private func describe(_ shortcut: ShortcutPreference) -> String {
         switch shortcut {
-        case .assigned(let value): value.description
+        case .assigned(let value): value.displayDescription
         case .disabled: "关闭"
         }
     }

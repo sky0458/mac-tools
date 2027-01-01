@@ -21,33 +21,33 @@ final class MenuBarShelvingHandler {
     var onShelvingChanged: ((Bool) -> Void)?
 
     func prepare(_ item: MenuBarTextItem) -> String {
-        guard divider == nil else { return "先恢复或取消上一次收纳。" }
-        guard enabledByUser else { return "请在设置中启用菜单栏管理。" }
-        guard accessibility.granted else { return "请先在设置中授权辅助功能。" }
+        guard divider == nil else { return localized("先恢复或取消上一次收纳。") }
+        guard enabledByUser else { return localized("请在设置中启用菜单栏管理。") }
+        guard accessibility.granted else { return localized("请先在设置中授权辅助功能。") }
         guard !item.isKnownLocked, item.pid != getpid(), !isSystemItem(item.bundleID) else {
-            return "系统项目和本应用的入口不能收纳。"
+            return localized("系统项目和本应用的入口不能收纳。")
         }
         guard let snapshot = reader.read(on: item.displayID), verifiedTarget(item, in: snapshot) != nil,
               let entranceID = windowID(entrance),
               snapshot.visible.contains(where: { $0.id == entranceID && $0.pid == getpid() }) else {
-            return "无法在同一显示器核实选中项目与恢复入口。"
+            return localized("无法在同一显示器核实选中项目与恢复入口。")
         }
         let marker = NSStatusBar.system.statusItem(withLength: 20)
         marker.button?.title = "│"
-        marker.button?.toolTip = "将已选项目移到此分隔线左侧"
-        marker.button?.setAccessibilityLabel("收纳分隔线")
+        marker.button?.toolTip = localized("将已选项目移到此分隔线左侧")
+        marker.button?.setAccessibilityLabel(localized("收纳分隔线"))
         target = item
         divider = marker
         observeEnvironment()
-        return "按住 ⌘ 将选中项目拖到分隔线左侧，再点「确认收纳」。"
+        return localized("按住 ⌘ 将选中项目拖到分隔线左侧，再点「确认收纳」。")
     }
 
     func shelve() async -> String {
-        guard !applying else { return "正在核对上一次收纳。" }
-        if shelved { return "选中项目已收纳，可恢复显示。" }
+        guard !applying else { return localized("正在核对上一次收纳。") }
+        if shelved { return localized("选中项目已收纳，可恢复显示。") }
         guard let divider, let target, enabledByUser, accessibility.granted else {
             restore()
-            return "授权或目标已变化，已移除分隔线。"
+            return localized("授权或目标已变化，已移除分隔线。")
         }
         guard let snapshot = reader.read(on: target.displayID), let item = verifiedTarget(target, in: snapshot),
               let dividerID = windowID(divider), let entranceID = windowID(entrance),
@@ -55,7 +55,7 @@ final class MenuBarShelvingHandler {
               let recovery = snapshot.visible.first(where: { $0.id == entranceID && $0.pid == getpid() }),
               let plan = SingleItemShelving(target: item, divider: separator, entrance: recovery,
                                             visible: snapshot.visible, membership: snapshot.membership) else {
-            return "无法确认分隔线左侧只有选中项目。未执行收纳。"
+            return localized("无法确认分隔线左侧只有选中项目。未执行收纳。")
         }
         applying = true
         defer { applying = false }
@@ -66,29 +66,29 @@ final class MenuBarShelvingHandler {
             try? await Task.sleep(for: .milliseconds(150))
             guard transaction == generation, !Task.isCancelled, accessibility.granted else {
                 if transaction == generation { restore() }
-                return "环境或权限已变化，收纳已取消。"
+                return localized("环境或权限已变化，收纳已取消。")
             }
             if let snapshot = reader.read(on: target.displayID), plan.isShelved(visible: snapshot.visible, membership: snapshot.membership) {
                 shelved = true
                 onShelvingChanged?(true)
-                return "已核验选中项目收纳；可使用「恢复显示」。"
+                return localized("已核验选中项目收纳；可使用「恢复显示」。")
             }
         }
         restore()
-        return "读回未能验证单项收纳，已恢复显示。"
+        return localized("读回未能验证单项收纳，已恢复显示。")
     }
 
     func restoreChecked() async -> String {
         let item = target
         restore()
-        guard let item else { return "没有本应用创建的收纳分隔线。" }
+        guard let item else { return localized("没有本应用创建的收纳分隔线。") }
         for _ in 0..<2 {
             try? await Task.sleep(for: .milliseconds(150))
             if let snapshot = reader.read(on: item.displayID), verifiedTarget(item, in: snapshot) != nil {
-                return "已核验选中项目重新显示。"
+                return localized("已核验选中项目重新显示。")
             }
         }
-        return "已移除收纳分隔线，但暂未读回原项目。"
+        return localized("已移除收纳分隔线，但暂未读回原项目。")
     }
 
     func recheckPermission() {

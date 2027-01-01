@@ -10,7 +10,7 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
     public let ownerStartedAt: Date?
 
     private let appName: String?
-    private let title: String?
+    fileprivate let title: String?
 
     public init(
         id: UInt32, pid: Int32, appName: String?, title: String?, bundleID: String?,
@@ -72,6 +72,7 @@ public enum MenuBarTextList {
             return term.isEmpty
                 || item.name.range(of: term, options: options, locale: .current) != nil
                 || item.applicationName.range(of: term, options: options, locale: .current) != nil
+                || item.title?.range(of: term, options: options, locale: .current) != nil
         }.sorted { lhs, rhs in
             let lhsX = lhs.minX.isFinite ? lhs.minX : Double.infinity
             let rhsX = rhs.minX.isFinite ? rhs.minX : Double.infinity

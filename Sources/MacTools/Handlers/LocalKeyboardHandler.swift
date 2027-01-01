@@ -144,7 +144,7 @@ final class LocalKeyboardHandler: ObservableObject {
                 }
             case .failure:
                 self.selection.replace(with: [])
-                self.problem = "无法读取外接键盘。请检查连接和输入监控权限。"
+                self.problem = localized("无法读取外接键盘。请检查连接和输入监控权限。")
                 self.noteUnconfirmedDevice()
             }
         }
@@ -215,7 +215,7 @@ final class LocalKeyboardHandler: ObservableObject {
 
     func openPrivacySettings() {
         if !keyboard.openPrivacySettings() {
-            problem = "请在「隐私与安全性 → 输入监控」中检查授权。"
+            problem = localized("请在「隐私与安全性 → 输入监控」中检查授权。")
         }
     }
 
@@ -281,9 +281,9 @@ final class LocalKeyboardHandler: ObservableObject {
     private func completeRecovery(_ result: LocalKeyboardMapping.Recovery) {
         let message: String? = switch result {
         case .nothingPending: nil
-        case .alreadyRestored, .restored: "原始映射已确认恢复。"
-        case .removedServiceArchived: "系统已移除原键盘服务，恢复记录已归档。"
-        case .previousBootArchived: "上次启动的恢复记录已归档。"
+        case .alreadyRestored, .restored: localized("原始映射已确认恢复。")
+        case .removedServiceArchived: localized("系统已移除原键盘服务，恢复记录已归档。")
+        case .previousBootArchived: localized("上次启动的恢复记录已归档。")
         }
         if result == .removedServiceArchived {
             cancelRefresh()
@@ -296,23 +296,23 @@ final class LocalKeyboardHandler: ObservableObject {
     private func noteUnconfirmedDevice() {
         guard case .active(let name) = mappingState else { return }
         mappingState = .needsRecovery(name)
-        mappingMessage = "暂时无法确认原键盘服务，恢复记录已保留。"
+        mappingMessage = localized("暂时无法确认原键盘服务，恢复记录已保留。")
     }
 
     private static func text(for error: any Error) -> String {
         if error is LocalKeyboardMappingWorker.Failure || error is ExclusiveFileLease.Failure {
-            return "恢复文件暂时不可用。请检查是否有另一个桌面工具箱实例。"
+            return localized("恢复文件暂时不可用。请检查是否有另一个桌面工具箱实例。")
         }
         return switch error as? LocalKeyboardMapping.Failure {
-        case .deviceUnavailable: "无法确认原外接键盘。请检查连接及输入监控权限。"
-        case .differentBoot: "恢复记录属于其他启动会话。请核验原设备的系统映射。"
-        case .modifiersHeld: "请松开 Command、Option、Control 和 Shift，再重试。"
-        case .mappingChanged: "检测到其他映射改动，恢复记录已保留。"
-        case .verificationFailed: "无法确认写入结果，恢复记录已保留。"
-        case .invalidOrUnchangedMapping: "当前映射已符合选择，或系统映射数据无法使用。"
-        case .recoveryPending: "请先恢复未完成的键盘映射。"
-        case .invalidRecord: "恢复记录无法验证，请保留记录以供排查。"
-        case nil: "键盘操作未完成。请检查权限、连接及恢复状态。"
+        case .deviceUnavailable: localized("无法确认原外接键盘。请检查连接及输入监控权限。")
+        case .differentBoot: localized("恢复记录属于其他启动会话。请核验原设备的系统映射。")
+        case .modifiersHeld: localized("请松开 Command、Option、Control 和 Shift，再重试。")
+        case .mappingChanged: localized("检测到其他映射改动，恢复记录已保留。")
+        case .verificationFailed: localized("无法确认写入结果，恢复记录已保留。")
+        case .invalidOrUnchangedMapping: localized("当前映射已符合选择，或系统映射数据无法使用。")
+        case .recoveryPending: localized("请先恢复未完成的键盘映射。")
+        case .invalidRecord: localized("恢复记录无法验证，请保留记录以供排查。")
+        case nil: localized("键盘操作未完成。请检查权限、连接及恢复状态。")
         }
     }
 }

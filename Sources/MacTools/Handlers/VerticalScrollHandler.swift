@@ -76,7 +76,7 @@ final class VerticalScrollHandler: ObservableObject {
             authorized = accessibility.granted
             synchronize(retry: true)
         } catch {
-            problem = "无法保存滚动规则。原设置已保留。"
+            problem = localized("无法保存滚动规则。原设置已保留。")
         }
     }
 
@@ -101,7 +101,7 @@ final class VerticalScrollHandler: ObservableObject {
     func setApplicationRule(_ rule: ScrollApplicationRule, for identifier: String) {
         var updated = settings
         guard updated.setApplicationRule(rule, for: identifier) else {
-            problem = "无法保存此来源规则。最多可保留 16 条应用规则。"
+            problem = localized("无法保存此来源规则。最多可保留 16 条应用规则。")
             return
         }
         update { $0.applications = updated.applications }
@@ -112,7 +112,7 @@ final class VerticalScrollHandler: ObservableObject {
         var prepared = rule
         prepared.reportedName = deviceSources.first { $0.id == identifier }?.name ?? prepared.reportedName
         guard updated.setDeviceRule(prepared, for: identifier) else {
-            problem = "无法保存此设备的规则。最多可保留 16 条设备规则。"
+            problem = localized("无法保存此设备的规则。最多可保留 16 条设备规则。")
             return
         }
         update { $0.devices = updated.devices }
@@ -138,7 +138,7 @@ final class VerticalScrollHandler: ObservableObject {
 
     func openPrivacySettings() {
         if !accessibility.openPrivacySettings() {
-            problem = "无法打开系统设置，请在「隐私与安全性」中检查辅助功能。"
+            problem = localized("无法打开系统设置，请在「隐私与安全性」中检查辅助功能。")
         }
     }
 
@@ -150,7 +150,7 @@ final class VerticalScrollHandler: ObservableObject {
             loaded = true
             return true
         } catch {
-            problem = "无法读取滚动设置。现有设置已保留。"
+            problem = localized("无法读取滚动设置。现有设置已保留。")
             runtime = .needsAttention
             return false
         }
@@ -181,7 +181,7 @@ final class VerticalScrollHandler: ObservableObject {
             }
         )
         guard processor.senderAvailable else {
-            problem = "系统未提供可用的滚动来源识别。滚动保持原样。"
+            problem = localized("系统未提供可用的滚动来源识别。滚动保持原样。")
             runtime = .needsAttention
             return
         }
@@ -205,7 +205,7 @@ final class VerticalScrollHandler: ObservableObject {
             stopTap()
             authorized = accessibility.granted
             runtime = authorized ? .needsAttention : .idle
-            problem = "系统滚动监听已停止。可检查权限后重试。"
+            problem = localized("系统滚动监听已停止。可检查权限后重试。")
         }
     }
 

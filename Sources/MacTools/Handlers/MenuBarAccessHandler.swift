@@ -37,7 +37,7 @@ final class MenuBarAccessHandler: ObservableObject {
             problem = nil
         } catch {
             recoveryNeeded = true
-            problem = "无法读取保存的设置。现有设置已保留。"
+            problem = localized("无法读取保存的设置。现有设置已保留。")
         }
     }
 
@@ -73,14 +73,14 @@ final class MenuBarAccessHandler: ObservableObject {
             return true
         } catch {
             recoveryNeeded = true
-            problem = "无法保存菜单栏设置。"
+            problem = localized("无法保存菜单栏设置。")
             return false
         }
     }
 
     func openPrivacySettings() {
         if !accessibility.openPrivacySettings() {
-            problem = "无法打开系统设置。可手动前往「隐私与安全性 → 辅助功能」。"
+            problem = localized("无法打开系统设置。可手动前往「隐私与安全性 → 辅助功能」。")
         }
     }
 }

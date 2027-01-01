@@ -51,24 +51,24 @@ final class MenuBarSectionsHandler {
     private var undoMoves: [CompletedMove] = []
 
     func prepare() -> Feedback {
-        guard enabled else { return failure("请先启用菜单栏管理并授权辅助功能。") }
+        guard enabled else { return failure(localized("请先启用菜单栏管理并授权辅助功能。")) }
         guard let display = MenuBarDisplays.identifier(for: self.entrance?.button?.window?.screen),
               let snapshot = reader.read(on: display), let entrance = ownPosition(self.entrance, in: snapshot) else {
-            return failure("无法在当前显示器的菜单栏核实主入口。")
+            return failure(localized("无法在当前显示器的菜单栏核实主入口。"))
         }
-        guard entrance.pid == getpid() else { return failure("主入口未核验。") }
+        guard entrance.pid == getpid() else { return failure(localized("主入口未核验。")) }
         restore()
         displayID = display
-        alwaysDivider = makeDivider("A", label: "始终隐藏分隔线")
-        hiddenDivider = makeDivider("H", label: "隐藏分隔线")
+        alwaysDivider = makeDivider("A", label: localized("始终隐藏分隔线"))
+        hiddenDivider = makeDivider("H", label: localized("隐藏分隔线"))
         observeEnvironment()
-        return success("按住 ⌘ 调整分隔线。自左至右为 A、H、主入口。将项目放入三区，再确认分区。")
+        return success(localized("按住 ⌘ 调整分隔线。自左至右为 A、H、主入口。将项目放入三区，再确认分区。"))
     }
 
     func confirm() async -> Feedback {
-        guard !changing else { return failure("正在核对上一次操作。") }
+        guard !changing else { return failure(localized("正在核对上一次操作。")) }
         guard enabled, layout == nil, let snapshot = readLayout(),
-              let verified = captureLayout(in: snapshot) else { return failure("无法核实三区。请确认分隔线顺序和需要收起的项目。") }
+              let verified = captureLayout(in: snapshot) else { return failure(localized("无法核实三区。请确认分隔线顺序和需要收起的项目。")) }
 
         layout = verified
         exposure = .all
@@ -103,13 +103,13 @@ final class MenuBarSectionsHandler {
     }
 
     func undoLastMove() async -> Feedback {
-        guard !changing, let last = undoMoves.last else { return failure("当前会话没有可撤销的移动。") }
+        guard !changing, let last = undoMoves.last else { return failure(localized("当前会话没有可撤销的移动。")) }
         let previousExposure = exposure
         if previousExposure != .all {
             let revealed = await change(to: .all)
             guard revealed.succeeded else { return revealed }
         }
-        guard undoMoves.last?.id == last.id else { return failure("菜单栏已变化，请重新核对移动记录。") }
+        guard undoMoves.last?.id == last.id else { return failure(localized("菜单栏已变化，请重新核对移动记录。")) }
         let outcome = await move(last.selection, target: .undo(last))
         if previousExposure != .all && layout != nil {
             let restored = await change(to: previousExposure)
@@ -135,7 +135,7 @@ final class MenuBarSectionsHandler {
 
     private func move(_ selection: MenuBarTextItem, target: MoveTarget) async -> Feedback {
         guard !changing, exposure == .all, let layout, enabled, MenuBarMoveTransport.canPost else {
-            return failure("请先确认三区并显示全部项目，同时检查辅助功能权限。")
+            return failure(localized("请先确认三区并显示全部项目，同时检查辅助功能权限。"))
         }
         guard inputAvailable, !selection.isKnownLocked,
               let application = NSRunningApplication(processIdentifier: selection.pid),
@@ -145,7 +145,7 @@ final class MenuBarSectionsHandler {
               layout.verifies(.all, visible: before.visible, membership: before.membership),
               let original = before.visible.first(where: { $0.id == selection.id && $0.pid == selection.pid }),
               let live = captureLayout(in: before), let section = live.section(of: original.id)
-        else { return failure("无法核实选中项目、分隔线或输入状态。未发送事件。") }
+        else { return failure(localized("无法核实选中项目、分隔线或输入状态。未发送事件。")) }
         let boundary: MenuBarPosition
         let edge: MenuBarRelocation.Edge
         let message: String
@@ -153,49 +153,50 @@ final class MenuBarSectionsHandler {
         let originalMove: MenuBarRelocation?
         switch target {
         case .section(let destination):
-            guard let anchor = ownPosition(self.anchor(for: destination), in: before) else { return failure("无法核实目标分区。") }
+            guard let anchor = ownPosition(self.anchor(for: destination), in: before) else { return failure(localized("无法核实目标分区。")) }
             boundary = anchor
             edge = .before
-            message = "已读回：选中项目移到\(destination.name)。"
+            message = localized("已读回：选中项目移到%@。", destination.name)
             sameOwnerIsVerified = false
             originalMove = nil
         case .adjacent(let direction):
             let controls = Set(before.visible.filter { $0.pid == getpid() }.map(\.id))
             guard let id = live.adjacent(to: original.id, edge: direction, ignoring: controls),
                   let anchor = before.visible.first(where: { $0.id == id }) else {
-                return success("选中项目已到\(section.name)的\(direction == .before ? "开头" : "末尾")。")
+                let edge = direction == .before ? localized("开头") : localized("末尾")
+                return success(localized("选中项目已到%@的%@。", section.name, edge))
             }
             boundary = anchor
             edge = direction
-            message = "已读回：\(section.name)的项目顺序已更新。"
+            message = localized("已读回：%@的项目顺序已更新。", section.name)
             sameOwnerIsVerified = true
             originalMove = nil
         case .beside(let requested, let direction):
             guard original.id != requested.id, requested.displayID == before.displayID, live.section(of: requested.id) == section,
                   let anchor = before.visible.first(where: { $0.id == requested.id && $0.pid == requested.pid }) else {
-                return failure("拖动的两个项目需要在同一区内。")
+                return failure(localized("拖动的两个项目需要在同一区内。"))
             }
             boundary = anchor
             edge = direction
-            message = "已读回：\(section.name)的项目顺序已更新。"
+            message = localized("已读回：%@的项目顺序已更新。", section.name)
             sameOwnerIsVerified = true
             originalMove = nil
         case .undo(let prior):
             guard launched == prior.launched,
                   let reversal = prior.relocation.reversal(visible: before.visible, membership: before.membership) else {
-                return failure("菜单栏顺序已变化，无法核实撤销位置。")
+                return failure(localized("菜单栏顺序已变化，无法核实撤销位置。"))
             }
             boundary = reversal.boundary
             edge = reversal.edge
-            message = "已读回：恢复了移动前的项目顺序。"
+            message = localized("已读回：恢复了移动前的项目顺序。")
             sameOwnerIsVerified = true
             originalMove = prior.relocation
         }
         guard let relocation = MenuBarRelocation(target: original, boundary: boundary, visible: before.visible,
                                                   membership: before.membership, edge: edge, allowSameOwner: sameOwnerIsVerified) else {
-            return failure("无法核实移动位置。未发送事件。")
+            return failure(localized("无法核实移动位置。未发送事件。"))
         }
-        if relocation.alreadyInPlace { return success("选中项目已在目标位置。") }
+        if relocation.alreadyInPlace { return success(localized("选中项目已在目标位置。")) }
 
         let transaction = generation
         changing = true
@@ -205,7 +206,7 @@ final class MenuBarSectionsHandler {
         let down = await MenuBarMoveTransport.send(
             .leftMouseDown, to: original.pid, windowID: original.id, point: CGPoint(x: 20_000, y: 20_000)
         ) { self.generation == transaction }
-        guard down.emitted else { return failure("系统未建立移动通道，可继续手动拖动。") }
+        guard down.emitted else { return failure(localized("系统未建立移动通道，可继续手动拖动。")) }
         guard down.acknowledged, transaction == generation, MenuBarMoveTransport.canPost,
               sameApplication(pid: original.pid, bundle: bundle, launched: launched),
               let intermediate = readLayout(), intermediate.membership == before.membership,
@@ -213,7 +214,7 @@ final class MenuBarSectionsHandler {
               let newRect = reader.bounds(of: newBoundary) else {
             await balanceDown(for: original, bundle: bundle, launched: launched)
             if transaction == generation { restore() }
-            return failure("移动通道或目标已变化。已停止重排，请检查项目当前位置。")
+            return failure(localized("移动通道或目标已变化。已停止重排，请检查项目当前位置。"))
         }
         let up = await MenuBarMoveTransport.send(
             .leftMouseUp, to: original.pid, windowID: newBoundary.id,
@@ -241,7 +242,7 @@ final class MenuBarSectionsHandler {
             }
         }
         if transaction == generation { restore() }
-        return failure("未能核验移动。已停止并移除分隔线，请检查项目当前位置。")
+        return failure(localized("未能核验移动。已停止并移除分隔线，请检查项目当前位置。"))
     }
 
     private func readLayout() -> MenuBarPlacementReader.Snapshot? {
@@ -293,13 +294,13 @@ final class MenuBarSectionsHandler {
     }
 
     private func change(to next: MenuBarExposure) async -> Feedback {
-        guard !changing else { return failure("正在核对上一次操作。") }
-        guard let layout else { return failure("先在菜单栏项目窗口配置并确认三区。") }
+        guard !changing else { return failure(localized("正在核对上一次操作。")) }
+        guard let layout else { return failure(localized("先在菜单栏项目窗口配置并确认三区。")) }
         guard enabled, let always = alwaysDivider, let hidden = hiddenDivider,
               let before = readLayout(),
               layout.verifies(exposure, visible: before.visible, membership: before.membership) else {
             restore()
-            return failure("权限或项目布局已变化，已恢复显示。")
+            return failure(localized("权限或项目布局已变化，已恢复显示。"))
         }
         collapseTask?.cancel()
         collapseTask = nil
@@ -321,18 +322,19 @@ final class MenuBarSectionsHandler {
             try? await Task.sleep(for: .milliseconds(150))
             guard transaction == generation, enabled, !Task.isCancelled else {
                 if transaction == generation { restore() }
-                return failure("环境已变化，分区操作已取消。")
+                return failure(localized("环境已变化，分区操作已取消。"))
             }
             if let after = readLayout(),
                layout.verifies(next, visible: after.visible, membership: after.membership) {
                 exposure = next
                 onStateChanged?(true)
                 updateCollapseTimer()
-                return success("已核验：可见 \(layout.visibleCount)，隐藏 \(layout.hiddenCount)，始终隐藏 \(layout.alwaysHiddenCount)。")
+                return success(localized("已核验：可见 %@，隐藏 %@，始终隐藏 %@。", layout.visibleCount.formatted(),
+                                         layout.hiddenCount.formatted(), layout.alwaysHiddenCount.formatted()))
             }
         }
         restore()
-        return failure("读回不能确认三区，已恢复显示。")
+        return failure(localized("读回不能确认三区，已恢复显示。"))
     }
 
     func refreshCollapsePreference() { updateCollapseTimer() }
@@ -419,9 +421,9 @@ final class MenuBarSectionsHandler {
 extension MenuBarSectionLayout.Section {
     var name: String {
         switch self {
-        case .visible: "可见区"
-        case .hidden: "隐藏区"
-        case .alwaysHidden: "始终隐藏区"
+        case .visible: localized("可见区")
+        case .hidden: localized("隐藏区")
+        case .alwaysHidden: localized("始终隐藏区")
         }
     }
 }

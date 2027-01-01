@@ -228,7 +228,7 @@ struct LauncherSettingsView: View {
                 } else if launcher.unavailableItems.contains(item.id) {
                     Text(localized("不可用")).foregroundStyle(.secondary)
                 } else if let shortcut = launcher.activeShortcuts[item.id] {
-                    Text(shortcut.description).foregroundStyle(.secondary)
+                    Text(shortcut.displayDescription).foregroundStyle(.secondary)
                 }
                 if launcher.library?.sort == .usage {
                     Text(localized("%@ 次", item.usageCount.formatted())).monospacedDigit().foregroundStyle(.secondary)

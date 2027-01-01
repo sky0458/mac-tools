@@ -40,7 +40,7 @@ final class RemoteKeyboardHandler: ObservableObject {
     func refresh() {
         authorized = accessibility.granted
         if !authorized && active {
-            fail("辅助功能权限已撤回。转换已停止，请松开修饰键。")
+            fail(localized("辅助功能权限已撤回。转换已停止，请松开修饰键。"))
         }
     }
 
@@ -53,11 +53,11 @@ final class RemoteKeyboardHandler: ObservableObject {
         guard !active, startup == nil, sessionAvailable else { return }
         authorized = accessibility.granted
         guard authorized else {
-            problem = "请先授予辅助功能权限。"
+            problem = localized("请先授予辅助功能权限。")
             return
         }
         guard RemoteKeyboardProcessor.modifiersReleased() else {
-            problem = "请松开修饰键后再启用转换。"
+            problem = localized("请松开修饰键后再启用转换。")
             return
         }
         generation &+= 1
@@ -83,28 +83,28 @@ final class RemoteKeyboardHandler: ObservableObject {
             guard current == generation else { return }
             state = .needsAttention
             if let failure = error as? ExclusiveFileLease.Failure, failure == .occupied {
-                problem = "另一个桌面工具箱实例正在使用键盘模式。"
+                problem = localized("另一个桌面工具箱实例正在使用键盘模式。")
             } else {
-                problem = "请先完成本地键盘恢复，并检查应用数据目录。"
+                problem = localized("请先完成本地键盘恢复，并检查应用数据目录。")
             }
             return
         }
         authorized = accessibility.granted
         guard authorized else {
-            fail("辅助功能权限已撤回。")
+            fail(localized("辅助功能权限已撤回。"))
             return
         }
         guard RemoteKeyboardProcessor.modifiersReleased() else {
-            fail("请松开修饰键后再启用转换。")
+            fail(localized("请松开修饰键后再启用转换。"))
             return
         }
         guard let processor = RemoteKeyboardProcessor(fault: { [weak self] in
             Task { @MainActor in
                 guard let self, self.generation == current else { return }
-                self.fail("无法继续投递修饰键。转换已停止，请松开修饰键。")
+                self.fail(localized("无法继续投递修饰键。转换已停止，请松开修饰键。"))
             }
         }) else {
-            fail("无法创建会话输入来源。")
+            fail(localized("无法创建会话输入来源。"))
             return
         }
         self.processor = processor
@@ -118,9 +118,9 @@ final class RemoteKeyboardHandler: ObservableObject {
             case .running:
                 self.state = .running
             case .unavailable:
-                self.fail("系统未允许会话输入转换。请检查辅助功能权限。")
+                self.fail(localized("系统未允许会话输入转换。请检查辅助功能权限。"))
             case .stoppedBySystem:
-                self.fail("系统已停止会话输入转换，请松开修饰键后重试。")
+                self.fail(localized("系统已停止会话输入转换，请松开修饰键后重试。"))
             }
         })
     }
@@ -155,7 +155,7 @@ final class RemoteKeyboardHandler: ObservableObject {
 
     func openPrivacySettings() {
         if !accessibility.openPrivacySettings() {
-            problem = "请在「隐私与安全性 → 辅助功能」中检查授权。"
+            problem = localized("请在「隐私与安全性 → 辅助功能」中检查授权。")
         }
     }
 

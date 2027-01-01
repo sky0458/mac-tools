@@ -57,6 +57,7 @@ struct MenuBarTextListTests {
         #expect(MenuBarTextList.visibleItems(candidates, matching: "  METEO \n") == [weather])
         #expect(MenuBarTextList.visibleItems(candidates, matching: "cafe") == [weather])
         #expect(MenuBarTextList.visibleItems(candidates, matching: "时钟") == [clock])
+        #expect(MenuBarTextList.visibleItems(candidates, matching: "clock") == [clock])
         #expect(MenuBarTextList.visibleItems(candidates, matching: "BentoBox").isEmpty)
     }
 

@@ -25,7 +25,7 @@ final class KeyboardCommandHandler: ObservableObject {
             preferences = try repository?.read().keyboard ?? KeyboardPreferences()
             local.updatePreferences(preferences)
         } catch {
-            problem = "无法读取键盘设置。"
+            problem = localized("无法读取键盘设置。")
         }
     }
 
@@ -41,7 +41,7 @@ final class KeyboardCommandHandler: ObservableObject {
             local.updatePreferences(preferences)
             problem = nil
         } catch {
-            problem = "无法保存键盘设置。请稍后重试。"
+            problem = localized("无法保存键盘设置。请稍后重试。")
         }
     }
 
@@ -64,13 +64,13 @@ final class KeyboardCommandHandler: ObservableObject {
         switch preferences.shortcutTarget {
         case .local:
             guard local.canApply else {
-                problem = "请在「键盘」选择已授权的外接设备和交换方向。"
+                problem = localized("请在「键盘」选择已授权的外接设备和交换方向。")
                 return
             }
             local.apply()
         case .remote:
             guard remote.sessionAvailable else {
-                problem = "当前会话已暂停。"
+                problem = localized("当前会话已暂停。")
                 return
             }
             switchRemoteAfterRelease(start: true)
@@ -111,7 +111,7 @@ final class KeyboardCommandHandler: ObservableObject {
             }
             guard !Task.isCancelled else { return }
             guard RemoteKeyboardProcessor.modifiersReleased() else {
-                self.problem = "请松开修饰键后重试。"
+                self.problem = localized("请松开修饰键后重试。")
                 return
             }
             if start {

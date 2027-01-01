@@ -18,10 +18,10 @@ struct LauncherItemShortcutSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(item.name).font(.headline)
-            LabeledContent(localized("已保存"), value: saved?.description ?? localized("无"))
-            LabeledContent(localized("当前生效"), value: active?.description ?? localized("无"))
+            LabeledContent(localized("已保存"), value: saved?.displayDescription ?? localized("无"))
+            LabeledContent(localized("当前生效"), value: active?.displayDescription ?? localized("无"))
             if let candidate {
-                LabeledContent(localized("待保存"), value: candidate.description)
+                LabeledContent(localized("待保存"), value: candidate.displayDescription)
             }
             if let problem = captureProblem ?? launcher.shortcutProblems[item.id] {
                 Text(problem).foregroundStyle(.secondary)

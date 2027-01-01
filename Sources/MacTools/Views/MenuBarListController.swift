@@ -8,7 +8,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     private let handler = MenuBarInventoryHandler()
     private let search = NSSearchField()
     private let table = NSTableView()
-    private let feedback = NSTextField(labelWithString: "正在读取…")
+    private let feedback = NSTextField(labelWithString: localized("正在读取…"))
     private let actionFeedback = NSTextField(wrappingLabelWithString: "")
     private let destination = NSPopUpButton()
     private let shelving: MenuBarShelvingHandler
@@ -26,20 +26,20 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
 
     override func loadView() {
         view = NSView(frame: NSRect(x: 0, y: 0, width: 460, height: 390))
-        search.placeholderString = "搜索应用或菜单栏项目"
-        search.setAccessibilityLabel("搜索菜单栏项目")
+        search.placeholderString = localized("搜索应用或菜单栏项目")
+        search.setAccessibilityLabel(localized("搜索菜单栏项目"))
         search.delegate = self
         feedback.textColor = .secondaryLabelColor
         feedback.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
 
-        let refresh = NSButton(title: "刷新", target: self, action: #selector(reload))
-        let open = NSButton(title: "打开", target: self, action: #selector(openSelectedItem))
+        let refresh = NSButton(title: localized("刷新"), target: self, action: #selector(reload))
+        let open = NSButton(title: localized("打开"), target: self, action: #selector(openSelectedItem))
         open.keyEquivalent = "\r"
-        open.setAccessibilityLabel("打开选中的菜单栏项目")
-        let earlier = NSButton(title: "前移", target: self, action: #selector(moveEarlier))
-        let later = NSButton(title: "后移", target: self, action: #selector(moveLater))
-        earlier.setAccessibilityLabel("在当前区前移选中项目")
-        later.setAccessibilityLabel("在当前区后移选中项目")
+        open.setAccessibilityLabel(localized("打开选中的菜单栏项目"))
+        let earlier = NSButton(title: localized("前移"), target: self, action: #selector(moveEarlier))
+        let later = NSButton(title: localized("后移"), target: self, action: #selector(moveLater))
+        earlier.setAccessibilityLabel(localized("在当前区前移选中项目"))
+        later.setAccessibilityLabel(localized("在当前区后移选中项目"))
         let tools = NSStackView(views: [search, refresh, open, earlier, later])
         tools.spacing = 10
         tools.orientation = .horizontal
@@ -54,7 +54,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         table.delegate = self
         table.target = self
         table.doubleAction = #selector(openSelectedItem)
-        table.setAccessibilityLabel("菜单栏候选列表")
+        table.setAccessibilityLabel(localized("菜单栏候选列表"))
         table.setDraggingSourceOperationMask(.move, forLocal: true)
         table.registerForDraggedTypes([Self.rowDragType])
 
@@ -65,18 +65,18 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         scroll.borderType = .bezelBorder
 
         let actions = NSStackView(views: [
-            NSButton(title: "准备收纳选中项…", target: self, action: #selector(prepareShelving)),
-            NSButton(title: "确认收纳", target: self, action: #selector(confirmShelving)),
-            NSButton(title: "恢复显示", target: self, action: #selector(restoreShelving)),
-            NSButton(title: "撤销移动", target: self, action: #selector(undoMove)),
+            NSButton(title: localized("准备收纳选中项…"), target: self, action: #selector(prepareShelving)),
+            NSButton(title: localized("确认收纳"), target: self, action: #selector(confirmShelving)),
+            NSButton(title: localized("恢复显示"), target: self, action: #selector(restoreShelving)),
+            NSButton(title: localized("撤销移动"), target: self, action: #selector(undoMove)),
         ])
         actions.orientation = .horizontal
         actions.spacing = 10
         destination.addItems(withTitles: MenuBarSectionsHandler.Destination.allCases.map(\.name))
         destination.selectItem(at: MenuBarSectionsHandler.Destination.hidden.rawValue)
-        destination.setAccessibilityLabel("菜单栏项目移动目标")
-        let move = ItemMoveButton(title: "移动", target: self, action: #selector(moveSelectedItem))
-        move.toolTip = "可选择一行后点击或按键盘，也可把项目拖到此处。"
+        destination.setAccessibilityLabel(localized("菜单栏项目移动目标"))
+        let move = ItemMoveButton(title: localized("移动"), target: self, action: #selector(moveSelectedItem))
+        move.toolTip = localized("可选择一行后点击或按键盘，也可把项目拖到此处。")
         move.registerForDraggedTypes([Self.rowDragType])
         move.acceptsDrop = { [weak self] sender in self?.draggedItem(from: sender) != nil }
         move.submitDrop = { [weak self] sender in
@@ -85,8 +85,8 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
             return true
         }
         let sectionActions = NSStackView(views: [
-            NSButton(title: "配置三区…", target: self, action: #selector(prepareSections)),
-            NSButton(title: "确认三区", target: self, action: #selector(confirmSections)),
+            NSButton(title: localized("配置三区…"), target: self, action: #selector(prepareSections)),
+            NSButton(title: localized("确认三区"), target: self, action: #selector(confirmSections)),
             destination,
             move,
         ])
@@ -140,7 +140,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     @objc private func reload() {
         guard !loading else { return }
         loading = true
-        feedback.stringValue = "正在读取…"
+        feedback.stringValue = localized("正在读取…")
         Task { [weak self] in
             guard let self else { return }
             await handler.reload()
@@ -156,7 +156,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     @objc private func openSelectedItem() {
         guard !opening else { return }
         guard rows.indices.contains(table.selectedRow) else {
-            showFeedback("先选择要打开的菜单栏项目。")
+            showFeedback(localized("先选择要打开的菜单栏项目。"))
             return
         }
         let selected = rows[table.selectedRow]
@@ -170,11 +170,11 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
 
     @objc private func prepareShelving() {
         guard !sections.hasDividers else {
-            actionFeedback.stringValue = "先恢复三区，再使用单项收纳。"
+            actionFeedback.stringValue = localized("先恢复三区，再使用单项收纳。")
             return
         }
         guard rows.indices.contains(table.selectedRow) else {
-            actionFeedback.stringValue = "先选择要收纳的第三方菜单栏项目。"
+            actionFeedback.stringValue = localized("先选择要收纳的第三方菜单栏项目。")
             return
         }
         actionFeedback.stringValue = shelving.prepare(rows[table.selectedRow])
@@ -191,7 +191,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     @objc private func restoreShelving() {
         if sections.hasDividers {
             sections.restore()
-            actionFeedback.stringValue = "已移除两个分隔线并恢复显示。"
+            actionFeedback.stringValue = localized("已移除两个分隔线并恢复显示。")
             reload()
             return
         }
@@ -217,7 +217,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
 
     @objc private func moveSelectedItem() {
         guard rows.indices.contains(table.selectedRow) else {
-            showFeedback("先选择要移动的项目。")
+            showFeedback(localized("先选择要移动的项目。"))
             return
         }
         moveItem(rows[table.selectedRow])
@@ -245,7 +245,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
 
     private func reorderSelected(_ edge: MenuBarRelocation.Edge) {
         guard rows.indices.contains(table.selectedRow) else {
-            showFeedback("先选择要调整顺序的项目。")
+            showFeedback(localized("先选择要调整顺序的项目。"))
             return
         }
         let selection = rows[table.selectedRow]
@@ -305,12 +305,12 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         }
         if loading { return }
         if !handler.available {
-            feedback.stringValue = "无法读取窗口元数据，可稍后刷新。"
+            feedback.stringValue = localized("无法读取窗口元数据，可稍后刷新。")
         } else if rows.isEmpty {
             feedback.stringValue = search.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? "没有找到可见候选项。" : "没有匹配的菜单栏项目。"
+                ? localized("没有找到可见候选项。") : localized("没有匹配的菜单栏项目。")
         } else {
-            feedback.stringValue = "可见候选 \(rows.count) 项。此列表可能省略部分项目。"
+            feedback.stringValue = localized("可见候选 %@ 项。此列表可能省略部分项目。", rows.count.formatted())
         }
     }
 
@@ -319,10 +319,13 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let item = rows[row]
         let cell = NSTableCellView()
-        let title = NSTextField(labelWithString: item.name)
+        let name = item.name
+        let title = NSTextField(labelWithString: item.isKnownLocked || name == "未知状态项" ? localized(name) : name)
         title.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
         title.lineBreakMode = .byTruncatingTail
-        var details = [item.applicationName, item.isKnownLocked ? "系统锁定" : "移动能力未核验"]
+        let application = item.applicationName
+        var details = [application == "未知应用" ? localized(application) : application,
+                       item.isKnownLocked ? localized("系统锁定") : localized("移动能力未核验")]
         if let section = sections.section(of: item.id) { details.insert(section.name, at: 1) }
         let detail = NSTextField(labelWithString: details.joined(separator: " · "))
         detail.font = .systemFont(ofSize: NSFont.smallSystemFontSize)

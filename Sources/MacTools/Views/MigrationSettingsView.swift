@@ -89,7 +89,7 @@ private struct IceMigrationSettingsView: View {
             }
             ForEach(IceMigrationPreview.Action.allCases, id: \.self) { action in
                 if let shortcut = preview.shortcuts[action] {
-                    let current = migration.proposal.map { $0.before.shortcut(for: action)?.description ?? "未设置" }
+                    let current = migration.proposal.map { $0.before.shortcut(for: action)?.displayDescription ?? "未设置" }
                     LabeledContent(label(action), value: transition(current, description(shortcut)))
                 }
             }
@@ -142,7 +142,7 @@ private struct IceMigrationSettingsView: View {
 
     private func description(_ preference: ShortcutPreference) -> String {
         switch preference {
-        case .assigned(let shortcut): shortcut.description
+        case .assigned(let shortcut): shortcut.displayDescription
         case .disabled: "关闭"
         }
     }

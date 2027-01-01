@@ -9,29 +9,29 @@ struct VerticalScrollSettingsView: View {
 
     var body: some View {
         Form {
-            Section("滚动方向") {
-                Toggle("启用滚动修改", isOn: Binding(
+            Section(localized("滚动方向")) {
+                Toggle(localized("启用滚动修改"), isOn: Binding(
                     get: { scroll.settings.enabled },
                     set: { enabled in scroll.update { $0.enabled = enabled } }
                 ))
             }
-            Section("鼠标") {
+            Section(localized("鼠标")) {
                 directionPicker(keyPath: \.mouse)
                 horizontalPicker(keyPath: \.mouseHorizontal)
                 stepControls(keyPath: \.mouseStep, current: scroll.settings.effectiveMouseStep)
             }
-            Section("触控板") {
+            Section(localized("触控板")) {
                 directionPicker(keyPath: \.trackpad)
                 horizontalPicker(keyPath: \.trackpadHorizontal)
                 stepControls(keyPath: \.trackpadStep, current: scroll.settings.effectiveTrackpadStep)
             }
             ScrollDeviceSettingsView(scroll: scroll)
             ScrollApplicationSettingsView(scroll: scroll)
-            Section("测试滚动") {
+            Section(localized("测试滚动")) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
                         .fill(.quaternary.opacity(0.65))
-                    Label("在此处滚动", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+                    Label(localized("在此处滚动"), systemImage: "arrow.up.and.down.and.arrow.left.and.right")
                         .font(.callout.weight(.medium))
                         .foregroundStyle(.secondary)
                     ScrollTrialSurface(sourceName: scroll.sourceName(of:)) { reading = $0 }
@@ -39,21 +39,21 @@ struct VerticalScrollSettingsView: View {
                 }
                 .frame(height: 62)
                 if let reading {
-                    LabeledContent("来源", value: reading.source ?? "未识别")
-                    LabeledContent("最后收到的事件", value: reading.precise ? "平滑滚动" : "离散滚动")
-                    LabeledContent("横向", value: reading.horizontal.formatted(.number.precision(.fractionLength(0...2))))
-                    LabeledContent("纵向", value: reading.vertical.formatted(.number.precision(.fractionLength(0...2))))
+                    LabeledContent(localized("来源"), value: reading.source ?? localized("未识别"))
+                    LabeledContent(localized("最后收到的事件"), value: reading.precise ? localized("平滑滚动") : localized("离散滚动"))
+                    LabeledContent(localized("横向"), value: reading.horizontal.formatted(.number.precision(.fractionLength(0...2))))
+                    LabeledContent(localized("纵向"), value: reading.vertical.formatted(.number.precision(.fractionLength(0...2))))
                 } else {
-                    Text("横向和纵向的滚动结果会显示在这里。").foregroundStyle(.secondary)
+                    Text(localized("横向和纵向的滚动结果会显示在这里。")).foregroundStyle(.secondary)
                 }
             }
-            Section("状态") {
-                LabeledContent("辅助功能", value: scroll.authorized ? "已授权" : "未授权")
-                LabeledContent("运行状态", value: statusText)
+            Section(localized("状态")) {
+                LabeledContent(localized("辅助功能"), value: scroll.authorized ? localized("已授权") : localized("未授权"))
+                LabeledContent(localized("运行状态"), value: statusText)
                 if !scroll.authorized {
-                    Button("打开系统权限设置…") { scroll.openPrivacySettings() }
+                    Button(localized("打开系统权限设置…")) { scroll.openPrivacySettings() }
                 } else if scroll.status == .paused || scroll.status == .needsAttention {
-                    Button("恢复滚动修改") { scroll.resume() }
+                    Button(localized("恢复滚动修改")) { scroll.resume() }
                 }
                 if let problem = scroll.problem {
                     Text(problem).foregroundStyle(.secondary)
@@ -64,27 +64,27 @@ struct VerticalScrollSettingsView: View {
     }
 
     private func directionPicker(keyPath: WritableKeyPath<VerticalScrollSettings, ScrollDirection>) -> some View {
-        Picker("纵向", selection: Binding(
+        Picker(localized("纵向"), selection: Binding(
             get: { scroll.settings[keyPath: keyPath] },
             set: { direction in scroll.update { $0[keyPath: keyPath] = direction } }
         )) {
-            Text("保持系统").tag(ScrollDirection.system)
-            Text("自然").tag(ScrollDirection.natural)
-            Text("传统").tag(ScrollDirection.traditional)
-            Text("反转").tag(ScrollDirection.reversed)
+            Text(localized("保持系统")).tag(ScrollDirection.system)
+            Text(localized("自然")).tag(ScrollDirection.natural)
+            Text(localized("传统")).tag(ScrollDirection.traditional)
+            Text(localized("反转")).tag(ScrollDirection.reversed)
         }
     }
 
     private func horizontalPicker(keyPath: WritableKeyPath<VerticalScrollSettings, ScrollDirection?>) -> some View {
-        Picker("横向", selection: Binding(
+        Picker(localized("横向"), selection: Binding(
             get: { scroll.settings[keyPath: keyPath] },
             set: { direction in scroll.update { $0[keyPath: keyPath] = direction } }
         )) {
-            Text("跟随纵向").tag(nil as ScrollDirection?)
-            Text("保持系统").tag(ScrollDirection.system as ScrollDirection?)
-            Text("自然").tag(ScrollDirection.natural as ScrollDirection?)
-            Text("传统").tag(ScrollDirection.traditional as ScrollDirection?)
-            Text("反转").tag(ScrollDirection.reversed as ScrollDirection?)
+            Text(localized("跟随纵向")).tag(nil as ScrollDirection?)
+            Text(localized("保持系统")).tag(ScrollDirection.system as ScrollDirection?)
+            Text(localized("自然")).tag(ScrollDirection.natural as ScrollDirection?)
+            Text(localized("传统")).tag(ScrollDirection.traditional as ScrollDirection?)
+            Text(localized("反转")).tag(ScrollDirection.reversed as ScrollDirection?)
         }
     }
 
@@ -92,7 +92,7 @@ struct VerticalScrollSettingsView: View {
     private func stepControls(
         keyPath: WritableKeyPath<VerticalScrollSettings, DiscreteScrollStep?>, current: DiscreteScrollStep
     ) -> some View {
-        Toggle("调整离散步长", isOn: Binding(
+        Toggle(localized("调整离散步长"), isOn: Binding(
             get: { current.enabled },
             set: { enabled in
                 var choice = current
@@ -109,19 +109,19 @@ struct VerticalScrollSettingsView: View {
                     scroll.update { $0[keyPath: keyPath] = choice }
                 }
             ), in: 1...30) {
-                LabeledContent(current.verticalOnly == true ? "每格纵向滚动" : "每格滚动", value: "\(current.lines) 行")
+                LabeledContent(current.verticalOnly == true ? localized("每格纵向滚动") : localized("每格滚动"), value: localized("%@ 行", current.lines.formatted()))
             }
         }
     }
 
     private var statusText: String {
         switch scroll.status {
-        case .off: "关闭"
-        case .waitingForPermission: "等待授权"
-        case .ready: "就绪"
-        case .running: "运行中"
-        case .paused: "已暂停"
-        case .needsAttention: "需处理"
+        case .off: localized("关闭")
+        case .waitingForPermission: localized("等待授权")
+        case .ready: localized("就绪")
+        case .running: localized("运行中")
+        case .paused: localized("已暂停")
+        case .needsAttention: localized("需处理")
         }
     }
 }
