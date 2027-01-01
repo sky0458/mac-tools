@@ -94,6 +94,7 @@ final class LauncherHandler: ObservableObject {
         do {
             try preferences.setLauncherEnabled(enabled)
             self.enabled = enabled
+            if !enabled { await store.releaseCachedLibrary() }
             return true
         } catch {
             availabilityProblem = localized("无法保存启动器开关。")
@@ -105,13 +106,11 @@ final class LauncherHandler: ObservableObject {
         guard enabled, shortcutAction == nil else { return }
         shortcutAction = perform
         shortcutStartup = Task { [weak self, store] in
-            let saved = try? await store.libraryForStartupShortcuts()
-            guard let self, !Task.isCancelled, !self.working else { return }
-            if let current = self.library ?? saved {
-                self.setLibrary(current)
-                self.synchronizeShortcuts(in: current)
-                self.onCatalogChange?()
-            }
+            let saved = try? await store.shortcutsForStartup()
+            guard let self, !Task.isCancelled else { return }
+            self.shortcutStartup = nil
+            guard !self.working else { return }
+            self.synchronizeShortcuts(self.library?.shortcutItems ?? saved ?? [])
         }
     }
 
@@ -423,7 +422,15 @@ final class LauncherHandler: ObservableObject {
         }
         let system = self.system
         let resolved = await Task.detached(priority: .userInitiated) { system.resolve(item.target) }.value
-        let saved = library?.item(id: item.id)
+        guard enabled, !changingAvailability, !Task.isCancelled else { return .unavailable }
+        let shortcutLibrary: LauncherLibrary?
+        if library == nil, let binding = item.shortcut, activeShortcuts[item.id]?.usesSameKeys(as: binding) == true {
+            shortcutLibrary = try? await store.load()
+            guard shortcutLibrary?.item(id: item.id)?.shortcut?.usesSameKeys(as: binding) == true else { return .unavailable }
+        } else {
+            shortcutLibrary = nil
+        }
+        let saved = (library ?? shortcutLibrary)?.item(id: item.id)
         let current = saved ?? searchLibrary?.item(id: item.id)
         guard enabled, !changingAvailability, !Task.isCancelled, current?.target == item.target else {
             return .unavailable
@@ -491,9 +498,8 @@ final class LauncherHandler: ObservableObject {
         }
     }
 
-    private func synchronizeShortcuts(in library: LauncherLibrary) {
+    private func synchronizeShortcuts(_ desired: [LauncherItem]) {
         guard shortcutAction != nil else { return }
-        let desired = library.shortcutItems
         let next = Dictionary(uniqueKeysWithValues: desired.map { ($0.id, $0) })
         // A restored or externally edited binding must never leave the old keys targeting the new library.
         let changed = knownShortcutIDs.filter { id in
@@ -574,7 +580,7 @@ final class LauncherHandler: ObservableObject {
                 finish?(true)
                 saved = true
                 if let self, !usageOnly {
-                    self.synchronizeShortcuts(in: updated.library)
+                    self.synchronizeShortcuts(updated.library.shortcutItems)
                     if !self.unavailableItems.isEmpty {
                         let identifiers = Set(updated.library.groups.flatMap { $0.items.map(\.id) })
                         self.unavailableItems.formIntersection(identifiers)

@@ -110,14 +110,16 @@ struct LauncherLibraryTests {
         let store = LauncherLibraryStore(repository: repository)
         let id = "com.apple.finder"
         let key = Shortcut(keyCode: 0, keyLabel: "A", modifiers: .control)
-        #expect(try await store.libraryForStartupShortcuts() == nil)
+        #expect(try await store.shortcutsForStartup().isEmpty)
 
         _ = try await store.edit(.setShortcut(item: id, shortcut: key))
         let reopened = LauncherLibraryStore(repository: repository)
-        #expect(try await reopened.libraryForStartupShortcuts()?.item(id: id)?.shortcut == key)
+        let startupItems = try await reopened.shortcutsForStartup()
+        #expect(startupItems.map(\.id) == [id])
+        #expect(startupItems.first?.shortcut == key)
 
         _ = try await reopened.edit(.setShortcut(item: id, shortcut: nil))
-        #expect(try await store.libraryForStartupShortcuts() == nil)
+        #expect(try await store.shortcutsForStartup().isEmpty)
     }
 
     @Test func movesRenamesAndSortsItemsWhilePreservingTheirTargets() throws {

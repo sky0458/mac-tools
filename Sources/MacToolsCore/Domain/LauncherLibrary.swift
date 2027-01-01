@@ -118,7 +118,7 @@ public struct LauncherLibrary: Codable, Equatable, Sendable {
     }
 
     public var shortcutItems: [LauncherItem] {
-        groups.flatMap(\.items).filter { $0.shortcut != nil }
+        groups.flatMap { $0.items.lazy.filter { $0.shortcut != nil } }
     }
 
     /// Adds a transient group to the search snapshot without changing the saved library.
@@ -364,12 +364,16 @@ public actor LauncherLibraryStore {
         return loaded
     }
 
-    public func libraryForStartupShortcuts() throws -> LauncherLibrary? {
-        guard let saved = try repository?.read(), !saved.shortcutItems.isEmpty else { return nil }
+    /// Loads saved shortcut targets without retaining the full catalog during app launch.
+    public func shortcutsForStartup() throws -> [LauncherItem] {
+        guard let saved = try repository?.read() else { return [] }
+        let items = saved.shortcutItems
+        guard !items.isEmpty else { return [] }
         try saved.validate()
-        current = saved
-        return saved
+        return items
     }
+
+    public func releaseCachedLibrary() { current = nil }
 
     public func edit(_ edit: LauncherLibrary.Edit, at date: Date = .now) throws -> LauncherLibrary {
         guard let repository else { throw LauncherLibraryRepository.Failure.unavailable }
