@@ -62,6 +62,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
             NSButton(title: "准备收纳选中项…", target: self, action: #selector(prepareShelving)),
             NSButton(title: "确认收纳", target: self, action: #selector(confirmShelving)),
             NSButton(title: "恢复显示", target: self, action: #selector(restoreShelving)),
+            NSButton(title: "撤销移动", target: self, action: #selector(undoMove)),
         ])
         actions.orientation = .horizontal
         actions.spacing = 10
@@ -212,6 +213,14 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
 
     @objc private func moveEarlier() { reorderSelected(.before) }
     @objc private func moveLater() { reorderSelected(.after) }
+
+    @objc private func undoMove() {
+        Task { [weak self] in
+            guard let self else { return }
+            showFeedback(await sections.undoLastMove().text)
+            reload()
+        }
+    }
 
     private func reorderSelected(_ edge: MenuBarRelocation.Edge) {
         guard rows.indices.contains(table.selectedRow) else {

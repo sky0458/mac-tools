@@ -1,6 +1,10 @@
 /// A snapshot for verifying a move immediately beside a menu bar boundary.
 public struct MenuBarRelocation: Sendable {
     public enum Edge: Equatable, Sendable { case before, after }
+    public struct Reversal: Sendable {
+        public let boundary: MenuBarPosition
+        public let edge: Edge
+    }
     public let alreadyInPlace: Bool
 
     private let targetID: UInt32
@@ -9,6 +13,7 @@ public struct MenuBarRelocation: Sendable {
     private let owners: [UInt32: Int32]
     private let fixedOrder: [UInt32]
     private let edge: Edge
+    private let originalOrder: [UInt32]
 
     /// The caller must establish that the target is eligible and both windows share a display.
     public init?(
@@ -26,20 +31,40 @@ public struct MenuBarRelocation: Sendable {
         self.membership = membership
         owners = Dictionary(uniqueKeysWithValues: ordered.map { ($0.id, $0.pid) })
         fixedOrder = ids.filter { $0 != target.id }
+        originalOrder = ids
         self.edge = edge
         alreadyInPlace = Self.isBeside(target.id, boundary.id, edge: edge, in: ids)
     }
 
     /// Checks the final order and window identities using a fresh authoritative snapshot.
     public func verifies(visible: [MenuBarPosition], membership: Set<UInt32>) -> Bool {
+        guard let ids = verifiedOrder(visible, membership: membership) else { return false }
+        return Self.isBeside(targetID, boundaryID, edge: edge, in: ids)
+            && ids.filter { $0 != targetID } == fixedOrder
+    }
+
+    /// Finds a reversible boundary only while the layout is still the verified result of this move.
+    public func reversal(visible: [MenuBarPosition], membership: Set<UInt32>) -> Reversal? {
+        guard !alreadyInPlace, verifies(visible: visible, membership: membership),
+              let index = originalOrder.firstIndex(of: targetID) else { return nil }
+        let next = index + 1
+        let edge: Edge = originalOrder.indices.contains(next) ? .before : .after
+        let anchor = edge == .before ? next : index - 1
+        guard originalOrder.indices.contains(anchor), let boundary = visible.first(where: { $0.id == originalOrder[anchor] })
+        else { return nil }
+        return Reversal(boundary: boundary, edge: edge)
+    }
+
+    public func verifiesRestoration(visible: [MenuBarPosition], membership: Set<UInt32>) -> Bool {
+        verifiedOrder(visible, membership: membership) == originalOrder
+    }
+
+    private func verifiedOrder(_ visible: [MenuBarPosition], membership: Set<UInt32>) -> [UInt32]? {
         guard membership == self.membership,
               let ordered = Self.horizontalOrder(visible, membership: membership),
               ordered.count == owners.count,
-              ordered.allSatisfy({ owners[$0.id] == $0.pid }) else { return false }
-
-        let ids = ordered.map(\.id)
-        return Self.isBeside(targetID, boundaryID, edge: edge, in: ids)
-            && ids.filter { $0 != targetID } == fixedOrder
+              ordered.allSatisfy({ owners[$0.id] == $0.pid }) else { return nil }
+        return ordered.map(\.id)
     }
 
     private static func isBeside(_ target: UInt32, _ boundary: UInt32, edge: Edge, in ids: [UInt32]) -> Bool {

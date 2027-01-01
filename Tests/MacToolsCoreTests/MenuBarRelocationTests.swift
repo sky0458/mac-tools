@@ -71,6 +71,31 @@ struct MenuBarRelocationTests {
         #expect(!relocation.verifies(visible: wrongSide, membership: membership))
     }
 
+    @Test func aVerifiedMoveCanBeReversedToTheExactPriorOrder() throws {
+        let relocation = try #require(plan())
+        let reversal = try #require(relocation.reversal(visible: moved, membership: membership))
+        #expect(reversal.boundary.id == middle.id)
+        #expect(reversal.edge == .before)
+        let current = try #require(moved.first { $0.id == target.id })
+        let reverseMove = try #require(MenuBarRelocation(target: current, boundary: reversal.boundary, visible: moved,
+                                                       membership: membership, edge: reversal.edge))
+        #expect(reverseMove.verifies(visible: initial, membership: membership))
+        #expect(relocation.verifiesRestoration(visible: initial, membership: membership))
+        #expect(!relocation.verifiesRestoration(visible: moved, membership: membership))
+        #expect(relocation.reversal(visible: initial, membership: membership) == nil)
+        #expect(relocation.reversal(visible: moved, membership: membership.union([15])) == nil)
+    }
+
+    @Test func reversingTheOriginalRightmostItemUsesThePreviousWindowAndTrailingEdge() throws {
+        let relocation = try #require(MenuBarRelocation(target: entrance, boundary: left, visible: initial,
+                                                       membership: membership))
+        let after = [movedPosition(entrance, minX: 0), movedPosition(left, minX: 10), movedPosition(target, minX: 20),
+                     movedPosition(middle, minX: 30), movedPosition(boundary, minX: 40)]
+        let reversal = try #require(relocation.reversal(visible: after, membership: membership))
+        #expect(reversal.boundary.id == boundary.id)
+        #expect(reversal.edge == .after)
+    }
+
     private func plan(
         target: MenuBarPosition? = nil, visible: [MenuBarPosition]? = nil, membership: Set<UInt32>? = nil
     ) -> MenuBarRelocation? {

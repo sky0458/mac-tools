@@ -17,6 +17,14 @@ final class MenuBarSectionsHandler {
         case section(Destination)
         case adjacent(MenuBarRelocation.Edge)
         case beside(MenuBarTextItem, MenuBarRelocation.Edge)
+        case undo(CompletedMove)
+    }
+
+    private struct CompletedMove {
+        let id = UUID()
+        let selection: MenuBarTextItem
+        let relocation: MenuBarRelocation
+        let launched: Date
     }
 
     weak var entrance: NSStatusItem?
@@ -39,6 +47,7 @@ final class MenuBarSectionsHandler {
     private var collapseTask: Task<Void, Never>?
     private var screenObserver: (any NSObjectProtocol)?
     private var spaceObserver: (any NSObjectProtocol)?
+    private var undoMoves: [CompletedMove] = []
 
     func prepare() -> Feedback {
         guard enabled else { return failure("请先启用菜单栏管理并授权辅助功能。") }
@@ -90,6 +99,22 @@ final class MenuBarSectionsHandler {
         await move(selection, target: .beside(boundary, edge))
     }
 
+    func undoLastMove() async -> Feedback {
+        guard !changing, let last = undoMoves.last else { return failure("当前会话没有可撤销的移动。") }
+        let previousExposure = exposure
+        if previousExposure != .all {
+            let revealed = await change(to: .all)
+            guard revealed.succeeded else { return revealed }
+        }
+        guard undoMoves.last?.id == last.id else { return failure("菜单栏已变化，请重新核对移动记录。") }
+        let outcome = await move(last.selection, target: .undo(last))
+        if previousExposure != .all && layout != nil {
+            let restored = await change(to: previousExposure)
+            if !restored.succeeded { return restored }
+        }
+        return outcome
+    }
+
     func canReorder(_ item: MenuBarTextItem, beside boundary: MenuBarTextItem) -> Bool {
         guard canReorder, item.id != boundary.id, !item.isKnownLocked, let section = layout?.section(of: item.id) else { return false }
         return layout?.section(of: boundary.id) == section
@@ -120,6 +145,7 @@ final class MenuBarSectionsHandler {
         let edge: MenuBarRelocation.Edge
         let message: String
         let sameOwnerIsVerified: Bool
+        let originalMove: MenuBarRelocation?
         switch target {
         case .section(let destination):
             guard let anchor = ownPosition(self.anchor(for: destination), in: before) else { return failure("无法核实目标分区。") }
@@ -127,6 +153,7 @@ final class MenuBarSectionsHandler {
             edge = .before
             message = "已读回：选中项目移到\(destination.name)。"
             sameOwnerIsVerified = false
+            originalMove = nil
         case .adjacent(let direction):
             let controls = Set(before.visible.filter { $0.pid == getpid() }.map(\.id))
             guard let id = live.adjacent(to: original.id, edge: direction, ignoring: controls),
@@ -137,6 +164,7 @@ final class MenuBarSectionsHandler {
             edge = direction
             message = "已读回：\(section.name)的项目顺序已更新。"
             sameOwnerIsVerified = true
+            originalMove = nil
         case .beside(let requested, let direction):
             guard original.id != requested.id, live.section(of: requested.id) == section,
                   let anchor = before.visible.first(where: { $0.id == requested.id && $0.pid == requested.pid }) else {
@@ -146,6 +174,17 @@ final class MenuBarSectionsHandler {
             edge = direction
             message = "已读回：\(section.name)的项目顺序已更新。"
             sameOwnerIsVerified = true
+            originalMove = nil
+        case .undo(let prior):
+            guard launched == prior.launched,
+                  let reversal = prior.relocation.reversal(visible: before.visible, membership: before.membership) else {
+                return failure("菜单栏顺序已变化，无法核实撤销位置。")
+            }
+            boundary = reversal.boundary
+            edge = reversal.edge
+            message = "已读回：恢复了移动前的项目顺序。"
+            sameOwnerIsVerified = true
+            originalMove = prior.relocation
         }
         guard let relocation = MenuBarRelocation(target: original, boundary: boundary, visible: before.visible,
                                                   membership: before.membership, edge: edge, allowSameOwner: sameOwnerIsVerified) else {
@@ -184,8 +223,14 @@ final class MenuBarSectionsHandler {
             else { break }
             if up.emitted, let after = reader.read(),
                relocation.verifies(visible: after.visible, membership: after.membership),
+               originalMove?.verifiesRestoration(visible: after.visible, membership: after.membership) != false,
                let updated = captureLayout(in: after) {
                 self.layout = updated
+                if originalMove != nil { _ = undoMoves.popLast() }
+                else {
+                    undoMoves.append(CompletedMove(selection: selection, relocation: relocation, launched: launched))
+                    if undoMoves.count > 12 { undoMoves.removeFirst() }
+                }
                 updateCollapseTimer()
                 return success(message)
             }
@@ -228,6 +273,7 @@ final class MenuBarSectionsHandler {
         hiddenDivider = nil
         if layout != nil { onStateChanged?(false) }
         layout = nil
+        undoMoves.removeAll()
         exposure = .all
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
