@@ -60,6 +60,17 @@ struct MenuBarRelocationTests {
         #expect(!relocation.verifies(visible: moved, membership: [1, 2, 3, 4, 5, 6, 7]))
     }
 
+    @Test func verifiesAnAfterMoveBetweenDistinctWindowsOfTheSameConfirmedOwner() throws {
+        let relocation = try #require(MenuBarRelocation(target: left, boundary: middle, visible: initial,
+                                                       membership: membership, edge: .after, allowSameOwner: true))
+        let moved = [movedPosition(target, minX: 0), movedPosition(middle, minX: 10),
+                     movedPosition(left, minX: 20), boundary, entrance]
+        #expect(!relocation.alreadyInPlace)
+        #expect(relocation.verifies(visible: moved, membership: membership))
+        let wrongSide = [movedPosition(target, minX: 0), movedPosition(left, minX: 10), middle, boundary, entrance]
+        #expect(!relocation.verifies(visible: wrongSide, membership: membership))
+    }
+
     private func plan(
         target: MenuBarPosition? = nil, visible: [MenuBarPosition]? = nil, membership: Set<UInt32>? = nil
     ) -> MenuBarRelocation? {

@@ -11,23 +11,18 @@ final class MenuBarSectionsHandler {
         let succeeded: Bool
     }
 
-    enum Destination: Int, CaseIterable {
-        case visible
-        case hidden
-        case alwaysHidden
+    typealias Destination = MenuBarSectionLayout.Section
 
-        var name: String {
-            switch self {
-            case .visible: "可见区"
-            case .hidden: "隐藏区"
-            case .alwaysHidden: "始终隐藏区"
-            }
-        }
+    private enum MoveTarget {
+        case section(Destination)
+        case adjacent(MenuBarRelocation.Edge)
+        case beside(MenuBarTextItem, MenuBarRelocation.Edge)
     }
 
     weak var entrance: NSStatusItem?
     var onStateChanged: ((Bool) -> Void)?
     var hasDividers: Bool { alwaysDivider != nil }
+    var canReorder: Bool { layout != nil && exposure == .all && !changing }
 
     private let reader = MenuBarPlacementReader()
     private let accessibility = AccessibilityAdapter()
@@ -61,13 +56,7 @@ final class MenuBarSectionsHandler {
     func confirm() async -> Feedback {
         guard !changing else { return failure("正在核对上一次操作。") }
         guard enabled, layout == nil, let snapshot = reader.read(),
-              let always = ownPosition(alwaysDivider, in: snapshot),
-              let hidden = ownPosition(hiddenDivider, in: snapshot),
-              let entrance = ownPosition(self.entrance, in: snapshot),
-              let verified = MenuBarSectionLayout(
-                always: always, hidden: hidden, entrance: entrance, visible: snapshot.visible,
-                membership: snapshot.membership, manageable: manageableWindows(in: snapshot)
-              ) else { return failure("无法核实三区。请确认分隔线顺序和需要收起的项目。") }
+              let verified = captureLayout(in: snapshot) else { return failure("无法核实三区。请确认分隔线顺序和需要收起的项目。") }
 
         layout = verified
         exposure = .all
@@ -90,6 +79,32 @@ final class MenuBarSectionsHandler {
     }
 
     func move(_ selection: MenuBarTextItem, to destination: Destination) async -> Feedback {
+        await move(selection, target: .section(destination))
+    }
+
+    func reorder(_ selection: MenuBarTextItem, direction: MenuBarRelocation.Edge) async -> Feedback {
+        await move(selection, target: .adjacent(direction))
+    }
+
+    func reorder(_ selection: MenuBarTextItem, beside boundary: MenuBarTextItem, edge: MenuBarRelocation.Edge) async -> Feedback {
+        await move(selection, target: .beside(boundary, edge))
+    }
+
+    func canReorder(_ item: MenuBarTextItem, beside boundary: MenuBarTextItem) -> Bool {
+        guard canReorder, item.id != boundary.id, !item.isKnownLocked, let section = layout?.section(of: item.id) else { return false }
+        return layout?.section(of: boundary.id) == section
+    }
+
+    func section(of item: UInt32) -> Destination? { layout?.section(of: item) }
+
+    func orderedItems(_ items: [MenuBarTextItem]) -> [MenuBarTextItem] {
+        guard let layout else { return items }
+        let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let known = Set(layout.orderedItems)
+        return layout.orderedItems.compactMap { byID[$0] } + items.filter { !known.contains($0.id) }
+    }
+
+    private func move(_ selection: MenuBarTextItem, target: MoveTarget) async -> Feedback {
         guard !changing, exposure == .all, let layout, enabled, MenuBarMoveTransport.canPost else {
             return failure("请先确认三区并显示全部项目，同时检查辅助功能权限。")
         }
@@ -99,11 +114,44 @@ final class MenuBarSectionsHandler {
               application.bundleIdentifier == bundle, !bundle.hasPrefix("com.apple."),
               let before = reader.read(), layout.verifies(.all, visible: before.visible, membership: before.membership),
               let original = before.visible.first(where: { $0.id == selection.id && $0.pid == selection.pid }),
-              let boundary = ownPosition(anchor(for: destination), in: before),
-              let relocation = MenuBarRelocation(target: original, boundary: boundary,
-                                                  visible: before.visible, membership: before.membership)
+              let live = captureLayout(in: before), let section = live.section(of: original.id)
         else { return failure("无法核实选中项目、分隔线或输入状态。未发送事件。") }
-        if relocation.alreadyInPlace { return success("选中项目已经在\(destination.name)的目标位置。") }
+        let boundary: MenuBarPosition
+        let edge: MenuBarRelocation.Edge
+        let message: String
+        let sameOwnerIsVerified: Bool
+        switch target {
+        case .section(let destination):
+            guard let anchor = ownPosition(self.anchor(for: destination), in: before) else { return failure("无法核实目标分区。") }
+            boundary = anchor
+            edge = .before
+            message = "已读回：选中项目移到\(destination.name)。"
+            sameOwnerIsVerified = false
+        case .adjacent(let direction):
+            let controls = Set(before.visible.filter { $0.pid == getpid() }.map(\.id))
+            guard let id = live.adjacent(to: original.id, edge: direction, ignoring: controls),
+                  let anchor = before.visible.first(where: { $0.id == id }) else {
+                return success("选中项目已到\(section.name)的\(direction == .before ? "开头" : "末尾")。")
+            }
+            boundary = anchor
+            edge = direction
+            message = "已读回：\(section.name)的项目顺序已更新。"
+            sameOwnerIsVerified = true
+        case .beside(let requested, let direction):
+            guard original.id != requested.id, live.section(of: requested.id) == section,
+                  let anchor = before.visible.first(where: { $0.id == requested.id && $0.pid == requested.pid }) else {
+                return failure("拖动的两个项目需要在同一区内。")
+            }
+            boundary = anchor
+            edge = direction
+            message = "已读回：\(section.name)的项目顺序已更新。"
+            sameOwnerIsVerified = true
+        }
+        guard let relocation = MenuBarRelocation(target: original, boundary: boundary, visible: before.visible,
+                                                  membership: before.membership, edge: edge, allowSameOwner: sameOwnerIsVerified) else {
+            return failure("无法核实移动位置。未发送事件。")
+        }
+        if relocation.alreadyInPlace { return success("选中项目已在目标位置。") }
 
         let transaction = generation
         changing = true
@@ -117,18 +165,18 @@ final class MenuBarSectionsHandler {
         guard down.acknowledged, transaction == generation, MenuBarMoveTransport.canPost,
               sameApplication(pid: original.pid, bundle: bundle, launched: launched),
               let intermediate = reader.read(), intermediate.membership == before.membership,
-              let newBoundary = ownPosition(anchor(for: destination), in: intermediate), newBoundary.id == boundary.id,
+              let newBoundary = intermediate.visible.first(where: { $0.id == boundary.id && $0.pid == boundary.pid }),
               let newRect = reader.bounds(of: newBoundary) else {
-            await balanceDown(for: original, bundle: bundle, launched: launched, transaction: transaction)
+            await balanceDown(for: original, bundle: bundle, launched: launched)
             if transaction == generation { restore() }
             return failure("移动通道或目标已变化。已停止重排，请检查项目当前位置。")
         }
         let up = await MenuBarMoveTransport.send(
             .leftMouseUp, to: original.pid, windowID: newBoundary.id,
-            point: CGPoint(x: newRect.minX, y: newRect.midY)
+            point: CGPoint(x: edge == .before ? newRect.minX : newRect.maxX, y: newRect.midY)
         ) { self.generation == transaction }
         if !up.emitted {
-            await balanceDown(for: original, bundle: bundle, launched: launched, transaction: transaction)
+            await balanceDown(for: original, bundle: bundle, launched: launched)
         }
         for _ in 0..<2 {
             try? await Task.sleep(for: .milliseconds(150))
@@ -136,19 +184,21 @@ final class MenuBarSectionsHandler {
             else { break }
             if up.emitted, let after = reader.read(),
                relocation.verifies(visible: after.visible, membership: after.membership),
-               let always = ownPosition(alwaysDivider, in: after),
-               let hidden = ownPosition(hiddenDivider, in: after),
-               let entrance = ownPosition(entrance, in: after),
-               let updated = MenuBarSectionLayout(always: always, hidden: hidden, entrance: entrance,
-                                                   visible: after.visible, membership: after.membership,
-                                                   manageable: manageableWindows(in: after)) {
+               let updated = captureLayout(in: after) {
                 self.layout = updated
                 updateCollapseTimer()
-                return success("已读回：选中项目移到\(destination.name)。")
+                return success(message)
             }
         }
         if transaction == generation { restore() }
         return failure("未能核验移动。已停止并移除分隔线，请检查项目当前位置。")
+    }
+
+    private func captureLayout(in snapshot: MenuBarPlacementReader.Snapshot) -> MenuBarSectionLayout? {
+        guard let always = ownPosition(alwaysDivider, in: snapshot), let hidden = ownPosition(hiddenDivider, in: snapshot),
+              let entrance = ownPosition(entrance, in: snapshot) else { return nil }
+        return MenuBarSectionLayout(always: always, hidden: hidden, entrance: entrance, visible: snapshot.visible,
+                                    membership: snapshot.membership, manageable: manageableWindows(in: snapshot))
     }
 
     private func anchor(for destination: Destination) -> NSStatusItem? {
@@ -264,14 +314,14 @@ final class MenuBarSectionsHandler {
         return application?.bundleIdentifier == bundle && application?.launchDate == launched
     }
 
-    private func balanceDown(for original: MenuBarPosition, bundle: String, launched: Date, transaction: Int) async {
-        guard transaction == generation, MenuBarMoveTransport.canPost,
+    private func balanceDown(for original: MenuBarPosition, bundle: String, launched: Date) async {
+        guard MenuBarMoveTransport.canPost,
               sameApplication(pid: original.pid, bundle: bundle, launched: launched),
               let snapshot = reader.read(), snapshot.membership.contains(original.id),
               let bounds = reader.bounds(of: original) else { return }
         _ = await MenuBarMoveTransport.send(
             .leftMouseUp, to: original.pid, windowID: original.id, point: CGPoint(x: bounds.midX, y: bounds.midY)
-        ) { self.generation == transaction }
+        ) { self.sameApplication(pid: original.pid, bundle: bundle, launched: launched) }
     }
 
     private func manageableWindows(in snapshot: MenuBarPlacementReader.Snapshot) -> Set<UInt32> {
@@ -307,5 +357,15 @@ final class MenuBarSectionsHandler {
 
     private func failure(_ text: String) -> Feedback { Feedback(text: text, succeeded: false) }
     private func success(_ text: String) -> Feedback { Feedback(text: text, succeeded: true) }
+}
+
+extension MenuBarSectionLayout.Section {
+    var name: String {
+        switch self {
+        case .visible: "可见区"
+        case .hidden: "隐藏区"
+        case .alwaysHidden: "始终隐藏区"
+        }
+    }
 }
 #endif

@@ -63,6 +63,21 @@ struct MenuBarSectionsTests {
         #expect(layout.verifies(.collapsed, visible: [right, movedEntrance], membership: membership))
     }
 
+    @Test func findsPhysicalNeighborsWithoutCrossingDividersOrSelectingTheHostControl() throws {
+        let afterEntrance = MenuBarPosition(id: 7, pid: 600, minX: 70, maxX: 80)
+        let layout = try #require(makeLayout(visible: [middle, hidden, afterEntrance, left, right, always, entrance],
+                                             membership: membership.union([7])))
+
+        #expect(layout.orderedItems == [1, 3, 5, 6, 7])
+        #expect(layout.section(of: left.id) == .alwaysHidden)
+        #expect(layout.section(of: middle.id) == .hidden)
+        #expect(layout.section(of: right.id) == .visible)
+        #expect(layout.section(of: hidden.id) == nil)
+        #expect(layout.adjacent(to: right.id, edge: .after, ignoring: [entrance.id]) == afterEntrance.id)
+        #expect(layout.adjacent(to: right.id, edge: .before, ignoring: [entrance.id]) == nil)
+        #expect(layout.adjacent(to: middle.id, edge: .after, ignoring: [entrance.id]) == nil)
+    }
+
     private func makeLayout(
         visible: [MenuBarPosition]? = nil, membership: Set<UInt32>? = nil,
         manageable: Set<UInt32> = [1, 3]

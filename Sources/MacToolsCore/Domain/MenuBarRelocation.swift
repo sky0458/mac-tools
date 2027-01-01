@@ -1,5 +1,6 @@
-/// A snapshot for verifying a move immediately to the left of a menu bar boundary.
+/// A snapshot for verifying a move immediately beside a menu bar boundary.
 public struct MenuBarRelocation: Sendable {
+    public enum Edge: Equatable, Sendable { case before, after }
     public let alreadyInPlace: Bool
 
     private let targetID: UInt32
@@ -7,13 +8,14 @@ public struct MenuBarRelocation: Sendable {
     private let membership: Set<UInt32>
     private let owners: [UInt32: Int32]
     private let fixedOrder: [UInt32]
+    private let edge: Edge
 
     /// The caller must establish that the target is eligible and both windows share a display.
     public init?(
         target: MenuBarPosition, boundary: MenuBarPosition,
-        visible: [MenuBarPosition], membership: Set<UInt32>
+        visible: [MenuBarPosition], membership: Set<UInt32>, edge: Edge = .before, allowSameOwner: Bool = false
     ) {
-        guard target.id != boundary.id, target.pid != boundary.pid,
+        guard target.id != boundary.id, allowSameOwner || target.pid != boundary.pid,
               let ordered = Self.horizontalOrder(visible, membership: membership),
               ordered.first(where: { $0.id == target.id }) == target,
               ordered.first(where: { $0.id == boundary.id }) == boundary else { return nil }
@@ -24,7 +26,8 @@ public struct MenuBarRelocation: Sendable {
         self.membership = membership
         owners = Dictionary(uniqueKeysWithValues: ordered.map { ($0.id, $0.pid) })
         fixedOrder = ids.filter { $0 != target.id }
-        alreadyInPlace = Self.isImmediatelyBefore(target.id, boundary.id, in: ids)
+        self.edge = edge
+        alreadyInPlace = Self.isBeside(target.id, boundary.id, edge: edge, in: ids)
     }
 
     /// Checks the final order and window identities using a fresh authoritative snapshot.
@@ -35,13 +38,14 @@ public struct MenuBarRelocation: Sendable {
               ordered.allSatisfy({ owners[$0.id] == $0.pid }) else { return false }
 
         let ids = ordered.map(\.id)
-        return Self.isImmediatelyBefore(targetID, boundaryID, in: ids)
+        return Self.isBeside(targetID, boundaryID, edge: edge, in: ids)
             && ids.filter { $0 != targetID } == fixedOrder
     }
 
-    private static func isImmediatelyBefore(_ target: UInt32, _ boundary: UInt32, in ids: [UInt32]) -> Bool {
-        guard let index = ids.firstIndex(of: boundary), index > 0 else { return false }
-        return ids[index - 1] == target
+    private static func isBeside(_ target: UInt32, _ boundary: UInt32, edge: Edge, in ids: [UInt32]) -> Bool {
+        guard let boundaryIndex = ids.firstIndex(of: boundary) else { return false }
+        let index = edge == .before ? boundaryIndex - 1 : boundaryIndex + 1
+        return ids.indices.contains(index) && ids[index] == target
     }
 
     private static func horizontalOrder(

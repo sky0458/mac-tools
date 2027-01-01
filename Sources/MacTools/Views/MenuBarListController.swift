@@ -32,7 +32,11 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         feedback.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
 
         let refresh = NSButton(title: "刷新", target: self, action: #selector(reload))
-        let tools = NSStackView(views: [search, refresh])
+        let earlier = NSButton(title: "前移", target: self, action: #selector(moveEarlier))
+        let later = NSButton(title: "后移", target: self, action: #selector(moveLater))
+        earlier.setAccessibilityLabel("在当前区前移选中项目")
+        later.setAccessibilityLabel("在当前区后移选中项目")
+        let tools = NSStackView(views: [search, refresh, earlier, later])
         tools.spacing = 10
         tools.orientation = .horizontal
 
@@ -46,6 +50,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         table.delegate = self
         table.setAccessibilityLabel("菜单栏候选列表")
         table.setDraggingSourceOperationMask(.move, forLocal: true)
+        table.registerForDraggedTypes([Self.rowDragType])
 
         let scroll = NSScrollView()
         scroll.documentView = table
@@ -205,6 +210,48 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         }
     }
 
+    @objc private func moveEarlier() { reorderSelected(.before) }
+    @objc private func moveLater() { reorderSelected(.after) }
+
+    private func reorderSelected(_ edge: MenuBarRelocation.Edge) {
+        guard rows.indices.contains(table.selectedRow) else {
+            showFeedback("先选择要调整顺序的项目。")
+            return
+        }
+        let selection = rows[table.selectedRow]
+        Task { [weak self] in
+            guard let self else { return }
+            showFeedback(await sections.reorder(selection, direction: edge).text)
+            reload()
+        }
+    }
+
+    private func dropTarget(at row: Int) -> (selection: MenuBarTextItem, edge: MenuBarRelocation.Edge)? {
+        if rows.indices.contains(row) { return (rows[row], .before) }
+        if row == rows.count, let last = rows.last { return (last, .after) }
+        return nil
+    }
+
+    func tableView(_ tableView: NSTableView, validateDrop info: any NSDraggingInfo, proposedRow row: Int,
+                   proposedDropOperation operation: NSTableView.DropOperation) -> NSDragOperation {
+        guard let item = draggedItem(from: info), let target = dropTarget(at: row),
+              sections.canReorder(item, beside: target.selection) else { return [] }
+        tableView.setDropRow(row, dropOperation: .above)
+        return .move
+    }
+
+    func tableView(_ tableView: NSTableView, acceptDrop info: any NSDraggingInfo, row: Int,
+                   dropOperation: NSTableView.DropOperation) -> Bool {
+        guard let item = draggedItem(from: info), let target = dropTarget(at: row),
+              sections.canReorder(item, beside: target.selection) else { return false }
+        Task { [weak self] in
+            guard let self else { return }
+            showFeedback(await sections.reorder(item, beside: target.selection, edge: target.edge).text)
+            reload()
+        }
+        return true
+    }
+
     private func draggedItem(from sender: any NSDraggingInfo) -> MenuBarTextItem? {
         guard (sender.draggingSource as? NSTableView) === table,
               let rowID = sender.draggingPasteboard.string(forType: Self.rowDragType).flatMap(UInt32.init)
@@ -220,8 +267,12 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     }
 
     private func updateResults() {
-        rows = handler.items(matching: search.stringValue)
+        let selected = rows.indices.contains(table.selectedRow) ? rows[table.selectedRow].id : nil
+        rows = sections.orderedItems(handler.items(matching: search.stringValue))
         table.reloadData()
+        if let selected, let row = rows.firstIndex(where: { $0.id == selected }) {
+            table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        }
         if loading { return }
         if !handler.available {
             feedback.stringValue = "无法读取窗口元数据，可稍后刷新。"
@@ -241,7 +292,9 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         let title = NSTextField(labelWithString: item.name)
         title.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
         title.lineBreakMode = .byTruncatingTail
-        let detail = NSTextField(labelWithString: "\(item.applicationName) · \(item.isKnownLocked ? "系统锁定" : "移动能力未核验")")
+        var details = [item.applicationName, item.isKnownLocked ? "系统锁定" : "移动能力未核验"]
+        if let section = sections.section(of: item.id) { details.insert(section.name, at: 1) }
+        let detail = NSTextField(labelWithString: details.joined(separator: " · "))
         detail.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         detail.textColor = .secondaryLabelColor
         detail.lineBreakMode = .byTruncatingTail

@@ -7,12 +7,15 @@ public enum MenuBarExposure: Equatable, Sendable {
 
 /// An observed arrangement of menu bar windows around two owned dividers.
 public struct MenuBarSectionLayout: Sendable {
+    public enum Section: Int, CaseIterable, Equatable, Sendable { case visible, hidden, alwaysHidden }
+
     private let dividerIDs: Set<UInt32>
     private let controlPID: Int32
     private let alwaysHidden: [UInt32: Int32]
     private let hidden: [UInt32: Int32]
     private let right: [UInt32: Int32]
     private let originalMembership: Set<UInt32>
+    public let orderedItems: [UInt32]
 
     public var alwaysHiddenCount: Int { alwaysHidden.count }
     public var hiddenCount: Int { hidden.count }
@@ -60,6 +63,23 @@ public struct MenuBarSectionLayout: Sendable {
         self.hidden = hiddenMembers
         right = rightMembers
         originalMembership = membership
+        orderedItems = ordered.map(\.id).filter { $0 != always.id && $0 != hidden.id }
+    }
+
+    public func section(of item: UInt32) -> Section? {
+        if right[item] != nil { return .visible }
+        if hidden[item] != nil { return .hidden }
+        if alwaysHidden[item] != nil { return .alwaysHidden }
+        return nil
+    }
+
+    /// Finds an adjacent item within the same section, ignoring caller-owned controls.
+    public func adjacent(to item: UInt32, edge: MenuBarRelocation.Edge, ignoring controls: Set<UInt32>) -> UInt32? {
+        guard let section = section(of: item) else { return nil }
+        let neighbors = orderedItems.filter { self.section(of: $0) == section && !controls.contains($0) }
+        guard let current = neighbors.firstIndex(of: item) else { return nil }
+        let index = edge == .before ? current - 1 : current + 1
+        return neighbors.indices.contains(index) ? neighbors[index] : nil
     }
 
     /// Every captured member must remain present in the menu bar and agree with the requested exposure.
