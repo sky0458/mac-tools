@@ -20,6 +20,9 @@ zip_name="$archive_base.zip"
 checksum_name="$archive_base.sha256"
 
 swift_build=(xcrun swift build --package-path "$package" --configuration release --arch arm64)
+if [[ "$product" == MacTools && "${MAC_TOOLS_MEASURE_INPUT:-0}" == 1 ]]; then
+    swift_build+=(-Xswiftc -DMAC_TOOLS_TAP_TIMING)
+fi
 "${swift_build[@]}" --product "$product" -j 2
 bin_path="$("${swift_build[@]}" --show-bin-path)"
 

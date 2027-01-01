@@ -4,8 +4,10 @@ set -euo pipefail
 log="$(mktemp)"
 trap 'rm -f -- "$log"' EXIT
 
+package="$1"
+shift
 status=0
-xcrun swift test --package-path "$1" -j 2 >"$log" 2>&1 || status=$?
+xcrun swift test --package-path "$package" -j 2 "$@" >"$log" 2>&1 || status=$?
 cat "$log"
 if (( status != 0 )); then
     while IFS= read -r line; do

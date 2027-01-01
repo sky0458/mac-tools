@@ -1,6 +1,7 @@
 #if os(macOS)
 import CoreFoundation
 import CoreGraphics
+import Dispatch
 import Foundation
 
 /// One active event tap. Control changes synchronize through a short lock.
@@ -26,6 +27,9 @@ final class SessionInputTap: @unchecked Sendable {
     private var stopped = false
     private var loop: CFRunLoop?
     private var systemDisabled = false
+    #if MAC_TOOLS_TAP_TIMING
+    private var timings = TapLatencySamples()
+    #endif
 
     init(
         mask: CGEventMask,
@@ -38,7 +42,12 @@ final class SessionInputTap: @unchecked Sendable {
     }
 
     func start() {
-        let thread = Thread { [self] in report(.ended(run())) }
+        let thread = Thread { [self] in
+            report(.ended(run()))
+            #if MAC_TOOLS_TAP_TIMING
+            timings.report()
+            #endif
+        }
         thread.name = "MacTools Session Input"
         thread.start()
     }
@@ -68,7 +77,14 @@ final class SessionInputTap: @unchecked Sendable {
             callback: { _, type, event, context in
                 guard let context else { return Unmanaged.passUnretained(event) }
                 let tap = Unmanaged<SessionInputTap>.fromOpaque(context).takeUnretainedValue()
-                return tap.receive(type, event) ? Unmanaged.passUnretained(event) : nil
+                #if MAC_TOOLS_TAP_TIMING
+                let start = DispatchTime.now().uptimeNanoseconds
+                #endif
+                let passed = tap.receive(type, event)
+                #if MAC_TOOLS_TAP_TIMING
+                tap.timings.record(DispatchTime.now().uptimeNanoseconds - start, type: type, passed: passed)
+                #endif
+                return passed ? Unmanaged.passUnretained(event) : nil
             }, userInfo: Unmanaged.passUnretained(self).toOpaque()
         ) else {
             return .unavailable

@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      measure_input:
+        description: Package the input timing build
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,8 +31,10 @@ jobs:
         run: bash Scripts/verify-ci-toolchain.sh
         id: toolchain
       - name: Test MacTools
-        run: bash Scripts/ci-swift-test.sh .
+        run: bash Scripts/ci-swift-test.sh . -Xswiftc -DMAC_TOOLS_TAP_TIMING
       - name: Build, sign and verify MacTools
+        env:
+          MAC_TOOLS_MEASURE_INPUT: ${{ inputs.measure_input && '1' || '0' }}
         run: bash Scripts/package-mac-tools.sh
       - name: Smoke-test the packaged MacTools executable
         shell: bash
@@ -40,7 +47,7 @@ jobs:
       - name: Upload MacTools
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: MacTools-macOS-arm64
+          name: ${{ inputs.measure_input && 'MacTools-macOS-arm64-timing' || 'MacTools-macOS-arm64' }}
           path: |
             dist/MacTools-macOS-arm64.zip
             dist/MacTools-macOS-arm64.sha256
