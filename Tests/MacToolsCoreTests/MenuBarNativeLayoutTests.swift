@@ -1,0 +1,63 @@
+import Foundation
+import MacToolsCore
+import Testing
+
+struct MenuBarNativeLayoutTests {
+    private let host = "org.example.mactools"
+    private let ordinary = "org.example.ordinary"
+    private let alwaysHidden = "org.example.always"
+    private let visible = "org.example.visible"
+
+    @Test func hidesTheTwoSectionsIndependentlyAndRequiresLiveReadback() throws {
+        let layout = try #require(makeLayout([item(alwaysHidden, at: 10), item(ordinary, at: 35), item(visible, at: 75)]))
+        let newApp = "org.example.new"
+        let running = Set([host, ordinary, alwaysHidden, visible, newApp])
+
+        #expect(layout.allowedBundles(for: .collapsed, running: running, ownBundle: host) == [host, visible, newApp])
+        #expect(layout.allowedBundles(for: .regular, running: running, ownBundle: host) == [host, ordinary, visible, newApp])
+        #expect(layout.allowedBundles(for: .all, running: running, ownBundle: host) == running)
+        #expect(layout.verifies(.collapsed, drawn: [host, visible], ownBundle: host))
+        #expect(layout.verifies(.regular, drawn: [host, ordinary, visible], ownBundle: host))
+        #expect(!layout.verifies(.collapsed, drawn: [visible], ownBundle: host))
+        #expect(!layout.verifies(.collapsed, drawn: [host, ordinary, visible], ownBundle: host))
+        #expect(!layout.verifies(.regular, drawn: [host, ordinary], ownBundle: host))
+    }
+
+    @Test func usesNewPositionsAfterAnItemOrDividerMoves() throws {
+        let before = try #require(makeLayout([item(ordinary, at: 35), item(visible, at: 75)]))
+        let movedItem = try #require(makeLayout([item(ordinary, at: 10), item(visible, at: 75)]))
+        let movedDivider = try #require(makeLayout([item(ordinary, at: 10), item(visible, at: 75)], always: 5))
+
+        #expect(before.section(for: ordinary) == .hidden)
+        #expect(movedItem.section(for: ordinary) == .alwaysHidden)
+        #expect(movedDivider.section(for: ordinary) == .hidden)
+        #expect(movedDivider.verifies(.regular, drawn: [host, ordinary, visible], ownBundle: host))
+        #expect(makeLayout([item(ordinary, at: 35)], always: 55) == nil)
+    }
+
+    @Test func preservesVisibleSiblingsAndDoesNotMistakeDisplayCopiesForASeparatePlacement() throws {
+        let layout = try #require(makeLayout([
+            item(ordinary, at: 35), item(ordinary, at: 75, display: 2),
+            item(alwaysHidden, at: 10), item(alwaysHidden, at: 75),
+            item(visible, at: 10, display: 2), item("com.apple.MenuBarAgent", at: 10, system: true),
+        ]))
+
+        #expect(layout.section(for: ordinary) == .hidden)
+        #expect(layout.section(for: alwaysHidden) == .visible)
+        #expect(layout.section(for: visible) == .visible)
+        #expect(layout.section(for: "com.apple.MenuBarAgent") == nil)
+        #expect(layout.hiddenBundles(for: .collapsed) == [ordinary])
+        #expect(makeLayout([item(nil, at: 75)]) == nil)
+    }
+
+    private func item(_ bundle: String?, at x: CGFloat, display: UInt32 = 1, system: Bool = false) -> MenuBarNativeLayout.Item {
+        .init(bundle: bundle, frame: frame(x), display: display, systemControl: system)
+    }
+
+    private func frame(_ x: CGFloat) -> CGRect { CGRect(x: x, y: 0, width: 6, height: 22) }
+
+    private func makeLayout(_ items: [MenuBarNativeLayout.Item], always: CGFloat = 20) -> MenuBarNativeLayout? {
+        MenuBarNativeLayout(display: 1, always: frame(always), hidden: frame(50), entrance: frame(90),
+                            items: items, ownBundle: host)
+    }
+}

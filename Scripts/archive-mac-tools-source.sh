@@ -5,6 +5,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 git diff --quiet HEAD --
 version="$(plutil -extract CFBundleShortVersionString raw -o - Scripts/MacTools-Info.plist)"
+build_number="$(plutil -extract CFBundleVersion raw -o - Scripts/MacTools-Info.plist)"
 identity="$(plutil -extract CFBundleIdentifier raw -o - Scripts/MacTools-Info.plist)"
 minimum_os="$(plutil -extract LSMinimumSystemVersion raw -o - Scripts/MacTools-Info.plist)"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -30,7 +31,7 @@ done
 )
 
 {
-    printf 'Product %s\nBundle ID %s\nRevision %s\n' "$label" "$identity" "$revision"
+    printf 'Product %s\nBundle build %s\nBundle ID %s\nRevision %s\n' "$label" "$build_number" "$identity" "$revision"
     printf 'Architecture arm64\nMinimum macOS %s\nInput timing build %s\n' "$minimum_os" "${MAC_TOOLS_MEASURE_INPUT:-0}"
     if [[ "${MAC_TOOLS_NOTARIZE:-0}" == 1 ]]; then
         printf 'Distribution Developer ID Application, notarized by Apple\n'

@@ -8,6 +8,14 @@ The menu bar membership reader and addressed menu bar reordering in MacTools are
 
 [Source at the reviewed revision](https://github.com/jordanbaird/Ice/tree/11edd39115f3f43a83ae114b5348df6a0e1741cf)
 
+## Hidden Bar
+
+Copyright (c) 2019 Dwarves Foundation and (c) 2026 Console Labs. Hidden Bar is distributed under the MIT License, included in `LICENSES/Hidden-Bar-MIT.txt`.
+
+MacTools adapts the MenuBarAgent and `AXExtrasMenuBar` inventory from `AccessibilityMenuBarInventory.swift`, the local and global observation of native drags from `CommandDragWatcher` in `MenuBarClock.swift`, and the macOS 27 visibility bridge from `HBNativeVisibilityShim.m`. MacTools uses its own section layout, visibility verification and recovery.
+
+[Source at the reviewed revision](https://github.com/consolelabs/hidden/tree/8b35f7328f96ec22d63a684e67c32d36cbc79d87)
+
 ## Scroll Reverser
 
 Copyright belongs to the Scroll Reverser contributors. The original code is under the Apache License 2.0.

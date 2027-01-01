@@ -78,6 +78,19 @@ struct MenuBarSectionsTests {
         #expect(layout.adjacent(to: middle.id, edge: .after, ignoring: [entrance.id]) == nil)
     }
 
+    @Test func rebuildsTheLegacySectionAfterADirectDividerDrag() throws {
+        let before = try #require(makeLayout())
+        let movedHidden = MenuBarPosition(id: hidden.id, pid: hidden.pid, minX: 21, maxX: 24)
+        let movedMiddle = MenuBarPosition(id: middle.id, pid: middle.pid, minX: 25, maxX: 32)
+        let after = try #require(MenuBarSectionLayout(always: always, hidden: movedHidden, entrance: entrance,
+            visible: [left, always, movedHidden, movedMiddle, right, entrance], membership: membership, manageable: [1, 3]))
+
+        #expect(before.section(of: middle.id) == .hidden)
+        #expect(after.section(of: middle.id) == .visible)
+        #expect(after.verifies(.collapsed, visible: [movedMiddle, right, entrance], membership: membership))
+        #expect(!before.verifies(.collapsed, visible: [movedMiddle, right, entrance], membership: membership))
+    }
+
     private func makeLayout(
         visible: [MenuBarPosition]? = nil, membership: Set<UInt32>? = nil,
         manageable: Set<UInt32> = [1, 3]

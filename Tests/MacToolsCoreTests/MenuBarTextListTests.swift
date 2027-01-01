@@ -21,6 +21,20 @@ import Testing
     #expect(!uncertain.matchesVisibleActivation(selected))
 }
 
+@Test func accessibilityRowsRevalidateTheOwnerAndFrameRatherThanTheListNumber() {
+    let frame = CGRect(x: 50, y: 0, width: 20, height: 22)
+    let launch = Date(timeIntervalSince1970: 1_750_000_000)
+    let original = MenuBarTextItem(id: 1, pid: 10, appName: "Example", title: nil, bundleID: "org.example.fixture",
+                                  displayID: 3, minX: 50, ownerStartedAt: launch, accessibilityFrame: frame)
+    let refreshed = MenuBarTextItem(id: 7, pid: 10, appName: "Example", title: nil, bundleID: "org.example.fixture",
+                                   displayID: 3, minX: 50, ownerStartedAt: launch, accessibilityFrame: frame)
+    let sibling = MenuBarTextItem(id: 1, pid: 10, appName: "Example", title: nil, bundleID: "org.example.fixture",
+                                 displayID: 3, minX: 90, ownerStartedAt: launch, accessibilityFrame: frame.offsetBy(dx: 40, dy: 0))
+
+    #expect(original.matchesVisibleActivation(refreshed))
+    #expect(!original.matchesVisibleActivation(sibling))
+}
+
 struct MenuBarTextListTests {
     @Test func redactedAndBlankTitlesUseAnApplicationName() {
         let redacted = item(1, app: "控制中心", bundle: "com.apple.controlcenter")

@@ -16,5 +16,11 @@ enum MenuBarDisplays {
     static func identifier(for screen: NSScreen?) -> UInt32? {
         (screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
+
+    static func quartzFrame(of item: NSStatusItem?) -> CGRect? {
+        guard let frame = item?.button?.window?.frame, !frame.isEmpty,
+              let top = NSScreen.screens.first?.frame.maxY else { return nil }
+        return CGRect(x: frame.minX, y: top - frame.maxY, width: frame.width, height: frame.height)
+    }
 }
 #endif

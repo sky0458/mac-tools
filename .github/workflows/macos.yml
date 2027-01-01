@@ -56,6 +56,7 @@ jobs:
           version="$(plutil -extract CFBundleShortVersionString raw -o - Scripts/MacTools-Info.plist)"
           test "$("$staging/MacTools.app/Contents/MacOS/MacTools" --version)" = "MacTools $version"
           test "$(plutil -extract CFBundleIdentifier raw -o - "$staging/MacTools.app/Contents/Info.plist")" = "io.github.sky0458.mactools"
+          cmp LICENSES/Hidden-Bar-MIT.txt "$staging/MacTools.app/Contents/Resources/LICENSES/Hidden-Bar-MIT.txt"
       - name: Archive corresponding source
         env:
           MAC_TOOLS_MEASURE_INPUT: ${{ inputs.measure_input && '1' || '0' }}

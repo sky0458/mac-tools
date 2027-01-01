@@ -142,7 +142,10 @@ final class HostActions: NSObject, NSWindowDelegate {
 
     private func updateInputAvailability() {
         let suspended = sleeping || !sessionActive
-        if suspended { keyboardCommands.cancelTransition() }
+        if suspended {
+            keyboardCommands.cancelTransition()
+            restoreMenuBar()
+        }
         remoteKeyboard.setSessionAvailable(!suspended)
         scroll.setSleeping(suspended)
         keyboard.setSleeping(suspended)

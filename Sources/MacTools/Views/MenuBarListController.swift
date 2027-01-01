@@ -10,17 +10,24 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     private let table = NSTableView()
     private let feedback = NSTextField(labelWithString: localized("正在读取…"))
     private let actionFeedback = NSTextField(wrappingLabelWithString: "")
+    private lazy var authorization = NSButton(title: localized("打开辅助功能设置…"), target: self,
+                                              action: #selector(openPrivacySettings))
     private let destination = NSPopUpButton()
     private let shelving: MenuBarShelvingHandler
     private let sections: MenuBarSectionsHandler
     private var rows: [MenuBarTextItem] = []
     private var loading = false
+    private var reloadRequested = false
     private var opening = false
 
     init(shelving: MenuBarShelvingHandler, sections: MenuBarSectionsHandler) {
         self.shelving = shelving
         self.sections = sections
         super.init(nibName: nil, bundle: nil)
+        sections.onLayoutChanged = { [weak self] in
+            guard let self, isViewLoaded, view.window?.isVisible == true else { return }
+            reload()
+        }
     }
     required init?(coder: NSCoder) { return nil }
 
@@ -40,7 +47,8 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         let later = NSButton(title: localized("后移"), target: self, action: #selector(moveLater))
         earlier.setAccessibilityLabel(localized("在当前区前移选中项目"))
         later.setAccessibilityLabel(localized("在当前区后移选中项目"))
-        let tools = NSStackView(views: [search, refresh, open, earlier, later])
+        let tools = NSStackView(views: sections.usesNativeLayout
+                                ? [search, refresh, open, authorization] : [search, refresh, open, earlier, later])
         tools.spacing = 10
         tools.orientation = .horizontal
 
@@ -55,8 +63,10 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         table.target = self
         table.doubleAction = #selector(openSelectedItem)
         table.setAccessibilityLabel(localized("菜单栏候选列表"))
-        table.setDraggingSourceOperationMask(.move, forLocal: true)
-        table.registerForDraggedTypes([Self.rowDragType])
+        if !sections.usesNativeLayout {
+            table.setDraggingSourceOperationMask(.move, forLocal: true)
+            table.registerForDraggedTypes([Self.rowDragType])
+        }
 
         let scroll = NSScrollView()
         scroll.documentView = table
@@ -84,16 +94,20 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
             moveItem(item)
             return true
         }
-        let sectionActions = NSStackView(views: [
+        let configure: [NSView] = [
             NSButton(title: localized("配置三区…"), target: self, action: #selector(prepareSections)),
             NSButton(title: localized("确认三区"), target: self, action: #selector(confirmSections)),
-            destination,
-            move,
-        ])
+            NSButton(title: localized("展开全部以拖拽"), target: self, action: #selector(showForDragging)),
+        ]
+        let sectionActions = NSStackView(views: sections.usesNativeLayout
+            ? configure + [NSButton(title: localized("恢复显示"), target: self, action: #selector(restoreShelving))]
+            : configure + [destination, move])
         sectionActions.orientation = .horizontal
         sectionActions.spacing = 10
         actionFeedback.textColor = .secondaryLabelColor
-        let content = NSStackView(views: [tools, scroll, feedback, actions, sectionActions, actionFeedback])
+        let content = NSStackView(views: sections.usesNativeLayout
+            ? [tools, scroll, feedback, sectionActions, actionFeedback]
+            : [tools, scroll, feedback, actions, sectionActions, actionFeedback])
         content.orientation = .vertical
         content.spacing = 12
         content.translatesAutoresizingMaskIntoConstraints = false
@@ -138,16 +152,29 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     }
 
     @objc private func reload() {
-        guard !loading else { return }
+        if loading {
+            reloadRequested = true
+            return
+        }
         loading = true
         feedback.stringValue = localized("正在读取…")
         let trace = PerformanceTrace.begin("Menu Bar Inventory")
         Task { [weak self] in
             defer { PerformanceTrace.end("Menu Bar Inventory", trace) }
             guard let self else { return }
-            await handler.reload()
+            await handler.reload(knownItems: sections.inventoryWhileRestricted)
             loading = false
             updateResults()
+            if reloadRequested {
+                reloadRequested = false
+                reload()
+            }
+        }
+    }
+
+    @objc private func openPrivacySettings() {
+        if !handler.openPrivacySettings() {
+            showFeedback(localized("无法打开系统设置。可手动前往「隐私与安全性 → 辅助功能」。"))
         }
     }
 
@@ -213,6 +240,14 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         Task { [weak self] in
             guard let self else { return }
             showFeedback(await sections.confirm().text)
+            reload()
+        }
+    }
+
+    @objc private func showForDragging() {
+        Task { [weak self] in
+            guard let self else { return }
+            showFeedback(await sections.showForDragging().text)
             reload()
         }
     }
@@ -292,27 +327,30 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     }
 
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
-        guard rows.indices.contains(row), !rows[row].isKnownLocked else { return nil }
+        guard !sections.usesNativeLayout, rows.indices.contains(row), !rows[row].isKnownLocked else { return nil }
         let item = NSPasteboardItem()
         item.setString(String(rows[row].id), forType: Self.rowDragType)
         return item
     }
 
     private func updateResults() {
-        let selected = rows.indices.contains(table.selectedRow) ? rows[table.selectedRow].id : nil
+        let selected = rows.indices.contains(table.selectedRow) ? rows[table.selectedRow] : nil
         rows = sections.orderedItems(handler.items(matching: search.stringValue))
         table.reloadData()
-        if let selected, let row = rows.firstIndex(where: { $0.id == selected }) {
+        if let selected, let row = rows.firstIndex(where: { selected.matchesVisibleActivation($0) }) {
             table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
         }
         if loading { return }
-        if !handler.available {
+        authorization.isHidden = !handler.needsAuthorization
+        if handler.needsAuthorization {
+            feedback.stringValue = localized("授予辅助功能权限后，点刷新读取菜单栏项目。")
+        } else if !handler.available {
             feedback.stringValue = localized("无法读取窗口元数据，可稍后刷新。")
         } else if rows.isEmpty {
             feedback.stringValue = search.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? localized("没有找到可见候选项。") : localized("没有匹配的菜单栏项目。")
+                ? localized("请先显示系统菜单栏，再刷新项目。") : localized("没有匹配的菜单栏项目。")
         } else {
-            feedback.stringValue = localized("可见候选 %@ 项。此列表可能省略部分项目。", rows.count.formatted())
+            feedback.stringValue = localized("%@ 个菜单栏项目", rows.count.formatted())
         }
     }
 
@@ -326,9 +364,9 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         title.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
         title.lineBreakMode = .byTruncatingTail
         let application = item.applicationName
-        var details = [application == "未知应用" ? localized(application) : application,
-                       item.isKnownLocked ? localized("系统锁定") : localized("移动能力未核验")]
-        if let section = sections.section(of: item.id) { details.insert(section.name, at: 1) }
+        var details = [application == "未知应用" ? localized(application) : application]
+        if let section = sections.section(of: item) { details.append(section.name) }
+        if item.isKnownLocked { details.append(localized("系统锁定")) }
         let detail = NSTextField(labelWithString: details.joined(separator: " · "))
         detail.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         detail.textColor = .secondaryLabelColor

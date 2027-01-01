@@ -16,7 +16,7 @@ struct MenuBarPlacementReader {
     func read(on displayID: UInt32) -> Snapshot? {
         let displays = MenuBarDisplays.current()
         guard displays.contains(where: { $0.id == displayID }),
-              let membership = menuBarMembership(),
+              let membership = Self.menuBarMembership(),
               let windows = CGWindowListCopyWindowInfo(
                 [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID
               ) as? [[String: Any]] else { return nil }
@@ -46,7 +46,7 @@ struct MenuBarPlacementReader {
         return CGPoint(x: frame.midX, y: frame.midY)
     }
 
-    func contains(_ id: UInt32) -> Bool { menuBarMembership()?.contains(id) == true }
+    func contains(_ id: UInt32) -> Bool { Self.menuBarMembership()?.contains(id) == true }
 
     private func bounds(ofWindow id: UInt32, owner pid: Int32, requireVisible: Bool) -> CGRect? {
         guard let windows = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]],
@@ -61,7 +61,7 @@ struct MenuBarPlacementReader {
         return frame
     }
 
-    private func menuBarMembership() -> Set<UInt32>? {
+    nonisolated static func menuBarMembership() -> Set<UInt32>? {
         typealias Connection = @convention(c) () -> Int32
         typealias MenuBarList = @convention(c) (
             Int32, Int32, Int32, UnsafeMutablePointer<UInt32>?, UnsafeMutablePointer<Int32>?

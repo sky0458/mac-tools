@@ -29,15 +29,24 @@ final class MenuBarSectionsHandler {
 
     weak var entrance: NSStatusItem?
     var onStateChanged: ((Bool) -> Void)?
+    var onLayoutChanged: (() -> Void)?
+    var usesNativeLayout: Bool { MenuBarAccessibilityInventory.usesAgent }
     var hasDividers: Bool { alwaysDivider != nil }
     var canReorder: Bool { layout != nil && exposure == .all && !changing }
+    var inventoryWhileRestricted: [MenuBarTextItem]? {
+        usesNativeLayout && exposure != .all && nativeLayout != nil ? nativeInventory : nil
+    }
 
     private let reader = MenuBarPlacementReader()
     private let accessibility = AccessibilityAdapter()
     private let preferences = MenuBarPreferences(repository: SettingsFile.repository())
+    private let dragMonitor = MenuBarDragMonitor()
+    private let nativeVisibility = MenuBarNativeVisibility()
     private var alwaysDivider: NSStatusItem?
     private var hiddenDivider: NSStatusItem?
     private var layout: MenuBarSectionLayout?
+    private var nativeLayout: MenuBarNativeLayout?
+    private var nativeInventory: [MenuBarTextItem] = []
     private var displayID: UInt32?
     private var exposure: MenuBarExposure = .all
     private var returnFromAlways: MenuBarExposure = .collapsed
@@ -46,27 +55,43 @@ final class MenuBarSectionsHandler {
     private var inventoryKey = false
     private var inStatusMenu = false
     private var collapseTask: Task<Void, Never>?
+    private var dragRead: Task<Void, Never>?
     private var screenObserver: (any NSObjectProtocol)?
     private var spaceObserver: (any NSObjectProtocol)?
+    private var launchObserver: (any NSObjectProtocol)?
     private var undoMoves: [CompletedMove] = []
 
     func prepare() -> Feedback {
         guard enabled else { return failure(localized("请先启用菜单栏管理并授权辅助功能。")) }
-        guard let display = MenuBarDisplays.identifier(for: self.entrance?.button?.window?.screen),
-              let snapshot = reader.read(on: display), let entrance = ownPosition(self.entrance, in: snapshot) else {
+        guard let display = MenuBarDisplays.identifier(for: entrance?.button?.window?.screen) else {
             return failure(localized("无法在当前显示器的菜单栏核实主入口。"))
         }
-        guard entrance.pid == getpid() else { return failure(localized("主入口未核验。")) }
+        if usesNativeLayout {
+            guard let frame = MenuBarDisplays.quartzFrame(of: entrance),
+                  MenuBarDisplay.containing(frame, among: MenuBarDisplays.current())?.id == display else {
+                return failure(localized("无法在当前显示器的菜单栏核实主入口。"))
+            }
+        } else {
+            guard let snapshot = reader.read(on: display), ownPosition(entrance, in: snapshot) != nil else {
+                return failure(localized("无法在当前显示器的菜单栏核实主入口。"))
+            }
+        }
         restore()
         displayID = display
         alwaysDivider = makeDivider("A", label: localized("始终隐藏分隔线"))
         hiddenDivider = makeDivider("H", label: localized("隐藏分隔线"))
+        dragMonitor.start { [weak self] in self?.readAfterDrag() }
         observeEnvironment()
         return success(localized("按住 ⌘ 调整分隔线。自左至右为 A、H、主入口。将项目放入三区，再确认分区。"))
     }
 
     func confirm() async -> Feedback {
         guard !changing else { return failure(localized("正在核对上一次操作。")) }
+        if usesNativeLayout {
+            guard nativeLayout == nil, hasDividers else { return failure(localized("先在菜单栏项目窗口配置并确认三区。")) }
+            returnFromAlways = .collapsed
+            return await changeNative(to: .collapsed, confirming: true)
+        }
         guard enabled, layout == nil, let snapshot = readLayout(),
               let verified = captureLayout(in: snapshot) else { return failure(localized("无法核实三区。请确认分隔线顺序和需要收起的项目。")) }
 
@@ -88,6 +113,16 @@ final class MenuBarSectionsHandler {
         if exposure == .all { return await change(to: returnFromAlways) }
         returnFromAlways = exposure
         return await change(to: .all)
+    }
+
+    func showForDragging() async -> Feedback {
+        guard hasDividers else { return prepare() }
+        if exposure != .all {
+            returnFromAlways = exposure
+            let result = await change(to: .all)
+            guard result.succeeded else { return result }
+        }
+        return success(localized("按住 ⌘ 直接拖动菜单栏图标或 A、H 分隔线。"))
     }
 
     func move(_ selection: MenuBarTextItem, to destination: Destination) async -> Feedback {
@@ -124,7 +159,9 @@ final class MenuBarSectionsHandler {
         return layout?.section(of: boundary.id) == section
     }
 
-    func section(of item: UInt32) -> Destination? { layout?.section(of: item) }
+    func section(of item: MenuBarTextItem) -> Destination? {
+        usesNativeLayout ? nativeLayout?.section(for: item.bundleID) : layout?.section(of: item.id)
+    }
 
     func orderedItems(_ items: [MenuBarTextItem]) -> [MenuBarTextItem] {
         guard let layout else { return items }
@@ -276,29 +313,50 @@ final class MenuBarSectionsHandler {
         generation += 1
         collapseTask?.cancel()
         collapseTask = nil
+        dragRead?.cancel()
+        dragRead = nil
+        dragMonitor.stop()
+        nativeVisibility.restore()
         for divider in [alwaysDivider, hiddenDivider].compactMap({ $0 }) {
             divider.length = 20
             NSStatusBar.system.removeStatusItem(divider)
         }
         alwaysDivider = nil
         hiddenDivider = nil
-        if layout != nil { onStateChanged?(false) }
+        let configured = layout != nil || nativeLayout != nil
         layout = nil
+        nativeLayout = nil
+        nativeInventory = []
         displayID = nil
         undoMoves.removeAll()
         exposure = .all
+        returnFromAlways = .collapsed
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
+        if let launchObserver { NSWorkspace.shared.notificationCenter.removeObserver(launchObserver) }
         screenObserver = nil
         spaceObserver = nil
+        launchObserver = nil
+        if configured { onStateChanged?(false) }
+        onLayoutChanged?()
     }
 
     private func change(to next: MenuBarExposure) async -> Feedback {
         guard !changing else { return failure(localized("正在核对上一次操作。")) }
-        guard let layout else { return failure(localized("先在菜单栏项目窗口配置并确认三区。")) }
-        guard enabled, let always = alwaysDivider, let hidden = hiddenDivider,
-              let before = readLayout(),
-              layout.verifies(exposure, visible: before.visible, membership: before.membership) else {
+        if usesNativeLayout { return await changeNative(to: next) }
+        guard layout != nil else { return failure(localized("先在菜单栏项目窗口配置并确认三区。")) }
+        guard enabled, let always = alwaysDivider, let hidden = hiddenDivider, let before = readLayout() else {
+            restore()
+            return failure(localized("权限或项目布局已变化，已恢复显示。"))
+        }
+        // Native ⌘-drag can change either boundary or any item while all are exposed.
+        if exposure == .all {
+            guard let updated = captureLayout(in: before) else {
+                return failure(localized("无法核实三区。请确认分隔线顺序和需要收起的项目。"))
+            }
+            acceptExposedLayout(updated)
+        }
+        guard let layout, layout.verifies(exposure, visible: before.visible, membership: before.membership) else {
             restore()
             return failure(localized("权限或项目布局已变化，已恢复显示。"))
         }
@@ -328,6 +386,7 @@ final class MenuBarSectionsHandler {
                layout.verifies(next, visible: after.visible, membership: after.membership) {
                 exposure = next
                 onStateChanged?(true)
+                onLayoutChanged?()
                 updateCollapseTimer()
                 return success(localized("已核验：可见 %@，隐藏 %@，始终隐藏 %@。", layout.visibleCount.formatted(),
                                          layout.hiddenCount.formatted(), layout.alwaysHiddenCount.formatted()))
@@ -337,12 +396,151 @@ final class MenuBarSectionsHandler {
         return failure(localized("读回不能确认三区，已恢复显示。"))
     }
 
+    private func acceptExposedLayout(_ latest: MenuBarSectionLayout) {
+        if layout != latest { undoMoves.removeAll() }
+        layout = latest
+    }
+
+    private func readAfterDrag() {
+        guard !changing, exposure == .all else { return }
+        collapseTask?.cancel()
+        collapseTask = nil
+        dragRead?.cancel()
+        let transaction = generation
+        dragRead = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+            guard let self, generation == transaction, !changing, exposure == .all else { return }
+            if usesNativeLayout, nativeLayout != nil {
+                await readNativeLayout(transaction: transaction)
+            } else if layout != nil, let snapshot = readLayout(), let latest = captureLayout(in: snapshot) {
+                acceptExposedLayout(latest)
+            }
+            guard generation == transaction, !Task.isCancelled else { return }
+            onLayoutChanged?()
+            updateCollapseTimer()
+        }
+    }
+
+    private func changeNative(to next: MenuBarExposure, confirming: Bool = false) async -> Feedback {
+        guard !changing, confirming || nativeLayout != nil else {
+            return failure(localized("先在菜单栏项目窗口配置并确认三区。"))
+        }
+        guard enabled, let bundle = Bundle.main.bundleIdentifier else {
+            restore()
+            return failure(localized("权限或项目布局已变化，已恢复显示。"))
+        }
+
+        collapseTask?.cancel()
+        collapseTask = nil
+        dragRead?.cancel()
+        changing = true
+        defer { changing = false }
+        let transaction = generation
+
+        if next == .all {
+            nativeVisibility.restore()
+            exposure = .all
+            try? await Task.sleep(for: .milliseconds(160))
+            await readNativeLayout(transaction: transaction)
+            guard transaction == generation, !Task.isCancelled else {
+                return failure(localized("环境已变化，分区操作已取消。"))
+            }
+            onLayoutChanged?()
+            updateCollapseTimer()
+            return success(localized("按住 ⌘ 直接拖动菜单栏图标或 A、H 分隔线。"))
+        }
+
+        if exposure == .all {
+            guard await readNativeLayout(transaction: transaction) else {
+                return failure(localized("无法核实三区。请确认分隔线顺序和需要收起的项目。"))
+            }
+        }
+        guard let layout = nativeLayout else {
+            return failure(localized("无法核实三区。请确认分隔线顺序和需要收起的项目。"))
+        }
+        let requested = layout.hiddenBundles(for: next)
+        if requested.isEmpty {
+            nativeVisibility.restore()
+        } else {
+            if !nativeVisibility.available {
+                _ = releaseNativeRestriction()
+                return failure(localized("当前 macOS 未提供菜单栏收起接口。项目保持显示。"))
+            }
+            let installed = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL.path
+            guard FileManager.default.urls(for: .applicationDirectory, in: .localDomainMask).contains(where: { directory in
+                installed.hasPrefix(directory.resolvingSymlinksInPath().standardizedFileURL.path + "/")
+            }) else {
+                _ = releaseNativeRestriction()
+                return failure(localized("请将 MacTools 安装到「应用程序」后再收起菜单栏。"))
+            }
+            let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+            guard await nativeVisibility.restrict(to: layout.allowedBundles(for: next, running: running, ownBundle: bundle)),
+                  generation == transaction, enabled, !Task.isCancelled else {
+                if generation == transaction { return releaseNativeRestriction() }
+                return failure(localized("环境已变化，分区操作已取消。"))
+            }
+        }
+
+        for _ in 0..<3 {
+            try? await Task.sleep(for: .milliseconds(140))
+            guard generation == transaction, enabled, !Task.isCancelled else {
+                if generation == transaction { return releaseNativeRestriction() }
+                return failure(localized("环境已变化，分区操作已取消。"))
+            }
+            let read = await MenuBarAccessibilityInventory().read(displays: MenuBarDisplays.current(),
+                anchors: [entrance, hiddenDivider, alwaysDivider].compactMap(MenuBarDisplays.quartzFrame),
+                allowApplicationFallback: false)
+            guard generation == transaction, enabled, !Task.isCancelled else {
+                if generation == transaction { return releaseNativeRestriction() }
+                return failure(localized("环境已变化，分区操作已取消。"))
+            }
+            if let read, layout.verifies(next, drawn: Set(read.items.compactMap(\.bundle)), ownBundle: bundle) {
+                exposure = next
+                onStateChanged?(true)
+                onLayoutChanged?()
+                updateCollapseTimer()
+                return success(localized("已核验：可见 %@，隐藏 %@，始终隐藏 %@。", layout.count(in: .visible).formatted(),
+                                         layout.count(in: .hidden).formatted(), layout.count(in: .alwaysHidden).formatted()))
+            }
+        }
+        return releaseNativeRestriction()
+    }
+
+    @discardableResult
+    private func readNativeLayout(transaction: Int) async -> Bool {
+        guard generation == transaction, enabled, let displayID, let bundle = Bundle.main.bundleIdentifier else { return false }
+        let displays = MenuBarDisplays.current()
+        let anchors = [entrance, hiddenDivider, alwaysDivider].compactMap(MenuBarDisplays.quartzFrame)
+        guard let read = await MenuBarAccessibilityInventory().read(displays: displays, anchors: anchors, allowApplicationFallback: false),
+              generation == transaction, enabled, !Task.isCancelled, exposure == .all,
+              read.items.contains(where: { $0.pid == getpid() && $0.display == displayID }),
+              let always = MenuBarDisplays.quartzFrame(of: alwaysDivider),
+              let hidden = MenuBarDisplays.quartzFrame(of: hiddenDivider),
+              let entrance = MenuBarDisplays.quartzFrame(of: entrance),
+              [always, hidden, entrance].allSatisfy({ MenuBarDisplay.containing($0, among: displays)?.id == displayID }),
+              let observed = MenuBarNativeLayout(display: displayID, always: always, hidden: hidden, entrance: entrance,
+                                                 items: read.items.map { .init(bundle: $0.bundle, frame: $0.frame,
+                                                                             display: $0.display, systemControl: $0.systemControl) },
+                                                 ownBundle: bundle) else { return false }
+        nativeLayout = observed
+        nativeInventory = MenuBarInventoryAdapter.textItems(from: read.items)
+        return true
+    }
+
+    private func releaseNativeRestriction() -> Feedback {
+        nativeVisibility.restore()
+        exposure = .all
+        onStateChanged?(false)
+        onLayoutChanged?()
+        return failure(localized("系统未能核实菜单栏隐藏结果，已恢复全部显示。"))
+    }
+
     func refreshCollapsePreference() { updateCollapseTimer() }
 
     private func updateCollapseTimer() {
         collapseTask?.cancel()
         collapseTask = nil
-        guard layout != nil, exposure != .collapsed, !inventoryKey, !inStatusMenu,
+        guard layout != nil || nativeLayout != nil, exposure != .collapsed, !inventoryKey, !inStatusMenu,
               !NSWorkspace.shared.isVoiceOverEnabled, let saved = try? preferences.load(),
               let delay = MenuBarPreferences.collapseDelay(for: saved) else { return }
         collapseTask = Task { [weak self] in
@@ -353,6 +551,10 @@ final class MenuBarSectionsHandler {
             }
             guard let self else { return }
             collapseTask = nil
+            if CGEventSource.buttonState(.combinedSessionState, button: .left) {
+                updateCollapseTimer()
+                return
+            }
             _ = await change(to: .collapsed)
         }
     }
@@ -400,8 +602,10 @@ final class MenuBarSectionsHandler {
 
     private func makeDivider(_ title: String, label: String) -> NSStatusItem {
         let divider = NSStatusBar.system.statusItem(withLength: 20)
+        divider.autosaveName = "MacTools.Separator.\(title)"
         divider.button?.title = title
         divider.button?.setAccessibilityLabel(label)
+        divider.button?.toolTip = localized("按住 ⌘ 直接拖动菜单栏图标或 A、H 分隔线。")
         return divider
     }
 
@@ -412,6 +616,19 @@ final class MenuBarSectionsHandler {
         spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.restore() } }
+        if usesNativeLayout {
+            launchObserver = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, exposure != .all else { return }
+                    nativeVisibility.restore()
+                    exposure = .all
+                    onLayoutChanged?()
+                    updateCollapseTimer()
+                }
+            }
+        }
     }
 
     private func failure(_ text: String) -> Feedback { Feedback(text: text, succeeded: false) }

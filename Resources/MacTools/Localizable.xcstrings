@@ -14773,6 +14773,159 @@
           }
         }
       }
+    },
+    "%@ 个菜单栏项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ menu bar items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个菜单栏项目"
+          }
+        }
+      }
+    },
+    "展开全部以拖拽": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show All to Rearrange"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开全部以拖拽"
+          }
+        }
+      }
+    },
+    "当前 macOS 未提供菜单栏收起接口。项目保持显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of macOS has no available menu bar hiding interface. Items remain visible."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前 macOS 未提供菜单栏收起接口。项目保持显示。"
+          }
+        }
+      }
+    },
+    "按住 ⌘ 直接拖动菜单栏图标或 A、H 分隔线。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold ⌘ to drag menu bar icons or the A and H dividers."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住 ⌘ 直接拖动菜单栏图标或 A、H 分隔线。"
+          }
+        }
+      }
+    },
+    "授予辅助功能权限后，点刷新读取菜单栏项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Accessibility access, then refresh to read the menu bar items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授予辅助功能权限后，点刷新读取菜单栏项目。"
+          }
+        }
+      }
+    },
+    "系统未能核实菜单栏隐藏结果，已恢复全部显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS could not verify the hidden items. All items have been shown."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统未能核实菜单栏隐藏结果，已恢复全部显示。"
+          }
+        }
+      }
+    },
+    "请先显示系统菜单栏，再刷新项目。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reveal the system menu bar, then refresh the items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先显示系统菜单栏，再刷新项目。"
+          }
+        }
+      }
+    },
+    "请将 MacTools 安装到「应用程序」后再收起菜单栏。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install MacTools in Applications before hiding menu bar items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请将 MacTools 安装到「应用程序」后再收起菜单栏。"
+          }
+        }
+      }
+    },
+    "请展开全部项目后刷新，或直接在菜单栏打开。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all items and refresh, or open the item in the menu bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请展开全部项目后刷新，或直接在菜单栏打开。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

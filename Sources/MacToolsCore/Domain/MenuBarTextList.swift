@@ -8,13 +8,14 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
     public let displayID: UInt32
     public let minX: Double
     public let ownerStartedAt: Date?
+    public let accessibilityFrame: CGRect?
 
     private let appName: String?
     fileprivate let title: String?
 
     public init(
         id: UInt32, pid: Int32, appName: String?, title: String?, bundleID: String?,
-        displayID: UInt32, minX: Double, ownerStartedAt: Date? = nil
+        displayID: UInt32, minX: Double, ownerStartedAt: Date? = nil, accessibilityFrame: CGRect? = nil
     ) {
         self.id = id
         self.pid = pid
@@ -24,6 +25,7 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
         self.displayID = displayID
         self.minX = minX
         self.ownerStartedAt = ownerStartedAt
+        self.accessibilityFrame = accessibilityFrame
     }
 
     public var name: String {
@@ -39,9 +41,10 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
 
     /// Checks a search result against a fresh observation before activating it.
     public func matchesVisibleActivation(_ current: Self) -> Bool {
-        id == current.id && pid == current.pid && displayID == current.displayID
-            && bundleID != nil && bundleID == current.bundleID
-            && ownerStartedAt != nil && ownerStartedAt == current.ownerStartedAt
+        guard pid == current.pid, displayID == current.displayID, bundleID == current.bundleID,
+              ownerStartedAt != nil, ownerStartedAt == current.ownerStartedAt else { return false }
+        if let accessibilityFrame { return accessibilityFrame == current.accessibilityFrame }
+        return current.accessibilityFrame == nil && bundleID != nil && id == current.id
     }
 
     /// A false value leaves movement unverified.
@@ -51,8 +54,8 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
 
     private var lockedItemName: String? {
         switch (bundleID, title) {
-        case ("com.apple.controlcenter", "Clock"): "时钟"
-        case ("com.apple.controlcenter", "BentoBox"): "控制中心"
+        case ("com.apple.controlcenter", "Clock"), ("com.apple.MenuBarAgent", "Clock"): "时钟"
+        case ("com.apple.controlcenter", "BentoBox"), ("com.apple.MenuBarAgent", "BentoBox"): "控制中心"
         case ("com.apple.systemuiserver", "Siri"): "Siri"
         default: nil
         }
