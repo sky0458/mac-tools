@@ -28,6 +28,16 @@ bash Scripts/package-mac-tools.sh
 
 设置保存在 `~/Library/Application Support/MacTools/`。如果偏好损坏，「数据与迁移」会检查上一版设置。恢复时会归档损坏原件，再写入已核验的备份。打开较早的应用时，请选择支持当前设置格式的构建。
 
+### 首次打开 CI 候选包
+
+个人使用可从成功的 `macOS CI` 运行下载 `MacTools-macOS-arm64`，先比对同一次运行的 SHA-256，再在访达解开应用 ZIP，将 `MacTools.app` 放入 `/Applications`。候选包使用临时签名，正式公证待配置。Mac mini M2 的安装核对和记录表见 [真机验收](VERIFYING.md#mac-mini-m2-验收记录表)。
+
+1. 在访达的「应用程序」双击 `MacTools.app`。若直接启动，即可从菜单栏打开设置。若 macOS 提示无法验证开发者或无法验证应用，关闭提示并继续下两步。
+2. 打开「系统设置 → 隐私与安全性」，在「安全性」找到 MacTools，点「仍要打开」（Open Anyway）。若按钮未出现，再从访达尝试打开同一份应用，随后返回该页。
+3. 在确认框点「打开」或「仍要打开」，按提示完成本机认证。出现菜单栏图标后即可从该图标打开设置。该放行仅针对这份应用。 [Apple 支持](https://support.apple.com/zh-cn/102445)
+
+若系统明确报告应用已损坏或包含恶意软件，停止打开并记录提示。 [真机验收与排查步骤](VERIFYING.md#首次打开-ci-候选包)
+
 ### Developer ID 与公证
 
 常规 CI 生成采用临时签名的候选件。正式分发可在 Actions 手动运行 `macOS CI`，选择 `notarize` 并使用常规构建。此模式启用 Hardened Runtime，使用 Developer ID Application 签名，提交 Apple 公证并验证装订后的票据与 Gatekeeper 结果。

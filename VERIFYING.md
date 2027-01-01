@@ -1,23 +1,80 @@
 # MacTools 1.0 真机验收
 
-从同一次 GitHub Actions 构建取出应用、源码、SHA-256 和版本记录。在 Apple Silicon Mac 上核对后解压。正式分发验收使用 `MacTools-macOS-arm64-notarized` 制品，并在干净用户账户按安装和升级流程复测。
+个人使用先在 Mac mini M2 上验收常规 CI 制品 `MacTools-macOS-arm64`。这个候选包使用临时签名，正式公证待配置。安装、日常操作和退出恢复的结果填入下方记录表。
 
-```sh
-shasum -a 256 -c MacTools-macOS-arm64.sha256
-shasum -a 256 -c MacTools-1.0.0-source.sha256
-codesign --verify --deep --strict MacTools.app
-```
+## 下载、核对与安装
 
-签名公证版还可执行以下检查。
+1. 用有仓库访问权限的 GitHub 账号打开 `macOS CI` 一次成功的运行。在页面底部的 **Artifacts** 下载 `MacTools-macOS-arm64`。 [GitHub Actions](https://github.com/sky0458/mac-tools/actions/workflows/macos.yml)
+2. 在访达解开下载的外层 ZIP。在解出的同一个目录里找到 `MacTools-macOS-arm64.zip`、`MacTools-macOS-arm64.sha256` 和 `MacTools-1.0.0-build.txt`。把该目录拖到终端的 `cd ` 后并按回车，运行下面的命令。记录包名后的 `OK` 和本机系统版本。M2 的 `uname -m` 应显示 `arm64`。
 
-```sh
-xcrun stapler validate MacTools.app
-spctl --assess --type execute --verbose=2 MacTools.app
-```
+   ```sh
+   sw_vers
+   uname -m
+   shasum -a 256 -c MacTools-macOS-arm64.sha256
+   ```
+
+3. 校验通过后，在访达解开内层 `MacTools-macOS-arm64.zip`。若已有旧版，先从菜单栏选「退出桌面工具箱」。将解出的 `MacTools.app` 拖到「应用程序」（`/Applications`）。首次打开前核对已安装应用的签名完整性和架构。
+
+   ```sh
+   codesign --verify --deep --strict --verbose=2 /Applications/MacTools.app
+   file /Applications/MacTools.app/Contents/MacOS/MacTools
+   ```
+
+4. `codesign` 应成功，`file` 应显示 `arm64`。SHA-256、签名校验或架构任一项异常时，停止并记下输出。核验通过后，继续首次打开流程。
+
+## 首次打开 CI 候选包
+
+1. 在访达的「应用程序」双击 `MacTools.app`。若直接启动，记录「直接打开」，继续验收。若 macOS 提示无法验证开发者或无法验证应用，关闭该提示。
+2. 打开「系统设置 → 隐私与安全性」，向下滚动到「安全性」。确认提示针对 MacTools，点「仍要打开」（Open Anyway）。若按钮未出现，先回访达尝试打开同一份 `/Applications/MacTools.app`，随即返回该页。
+3. 在确认框选择「打开」或「仍要打开」，按系统提示完成本机认证。确认菜单栏出现「桌面工具箱」图标。系统会将这份应用记为单独放行的例外。 [Apple 支持](https://support.apple.com/zh-cn/102445)
+
+若系统明确报告应用已损坏或包含恶意软件，或重试后仍没有放行入口，停在该步并记录原文。成功启动后，辅助功能和输入监控在对应功能需要时按应用内提示授权。
+
+## Mac mini M2 验收记录表
+
+从 `MacTools-1.0.0-build.txt` 复制 `Product`、`Revision`、`GitHub Actions` 和应用 ZIP 的 SHA-256。该文件中的系统版本来自 CI，验收机版本以本机 `sw_vers` 为准。
+
+| 验收信息 | 实测记录 |
+| --- | --- |
+| 日期、机器 | ____，Mac mini M2 |
+| macOS 版本与构建号、架构 | ____ |
+| 应用版本、提交 SHA、Actions 运行链接 | ____ |
+| 应用 ZIP SHA-256 | ____ |
+| 实际测试外设及连接方式 | ____ |
+| 总体结果 | 待验 |
+| 正式公证 | 待配置 |
+
+按表中顺序检查，结果填写「通过」「失败」或「待验」。测试所需的设备暂缺时，记为待验并写明原因。遇到失败，记下操作、实际现象和系统提示原文。安装、首启、退出重开以及个人日常使用的模块全部通过后，可记录个人使用验收通过。
+
+| 项目 | 操作和通过标准 | 结果 | 实测记录 |
+| --- | --- | --- | --- |
+| 安装校验 | 确认应用 ZIP 的 SHA-256 为 `OK`，已安装应用的签名校验通过，二进制为 `arm64`。 | 待验 | ____ |
+| 首次打开 | 按上面的步骤启动。菜单栏出现图标，能打开「设置… → 关于」，版本显示 `1.0.0`。记录直接打开或单独放行。 | 待验 | ____ |
+| 启动器 | 在「设置… → 启动器」打开「同时搜索已安装应用」，从菜单或 `⌥Space` 呼出，搜索「文本编辑」并按回车。搜索结果可用键盘选中，目标应用打开。 | 待验 | ____ |
+| 便签 | 从菜单选「启用并打开便签…」或「便签…」，新建便签并键入一段测试文字。「显示或隐藏所有便签」可隐藏、再显示纸窗。退出 MacTools 后重开，原便签文字仍可读。 | 待验 | ____ |
+| 菜单栏管理 | 按下方步骤配置三区，将一个可移动的第三方图标移入隐藏区。图标能收起和展开，撤销后回到原位置。 | 待验 | ____ |
+| 滚动 | 在同一长页面先试一次鼠标滚轮。在「设置… → 滚动」按需授权并启用修改，将鼠标纵向设为「反转」。回到该页确认方向改变，再用菜单「暂停输入修改」，确认回到原方向。 | 待验 | ____ |
+| 本地键盘 | 在「设置… → 键盘」按需授予输入监控，选择已确认的外接键盘。记下文本编辑里触发 `⌘A` 的实体键，启用左侧 Win／Alt 交换并点「应用映射」，验证触发键改变。选「恢复键盘默认」，确认恢复原键位。 | 待验 | ____ |
+| 界面与响应 | 在浅色和深色外观下各打开菜单、设置、启动器和一张便签。图标和文字清晰，窗口打开、关闭及输入响应正常。 | 待验 | ____ |
+| 退出与重开 | 选「退出桌面工具箱」后图标消失，菜单栏和输入状态恢复。从访达重新打开 `/Applications/MacTools.app` 后直接出现图标，菜单和设置可用。 | 待验 | ____ |
+
+### 菜单栏移动步骤
+
+1. 在「设置… → 菜单栏」启用菜单栏管理并按需授予辅助功能权限。打开「菜单栏项目…」，点「配置三区…」。按住 `⌘` 调整分隔线，使左到右为 A、H、MacTools 图标，然后点「确认三区」。
+2. 从 MacTools 菜单选「显示或收起始终隐藏项目」，展开全部项目。回到「菜单栏项目」窗口选择一个位于可见区、可移动的第三方图标，以隐藏区为目标点「移动」。
+3. 先用「显示或收起始终隐藏项目」收起，再用「展开或收起隐藏项目」展开，观察图标从隐藏到显示。在项目窗口点「撤销移动」，确认图标回到原位置，最后用菜单里的「恢复菜单栏显示」移除分隔线。
+
+以下扩展项覆盖远程键盘、迁移、显示与性能。按对应场景记录实测，保留暂缺设备或暂未运行的项目。
 
 ## 准备合成数据和探针
 
-在对应源码根目录创建合成场景。使用独立的测试账户运行迁移及故障测试。
+在解出同一次 CI 的源码前，可以校验源码归档。使用独立的测试账户运行迁移及故障测试。
+
+```sh
+shasum -a 256 -c MacTools-1.0.0-source.sha256
+```
+
+在对应源码根目录创建合成场景。
 
 ```sh
 fixtures="$(mktemp -d)/MacTools-Fixtures"
@@ -41,7 +98,7 @@ xcrun swift run --package-path Probes/KeyboardCapability KeyboardProbe --request
 xcrun swift run --package-path Probes/KeyboardCapability KeyboardProbe --apply
 ```
 
-## 模块验收
+## 扩展模块验收
 
 | 功能 | 核对结果 |
 | --- | --- |
@@ -72,3 +129,12 @@ log stream --level info --predicate 'subsystem == "io.github.sky0458.mactools" A
 ```
 
 记录候选包哈希、macOS 构建号、芯片、内存、屏幕、外设、远程客户端、通过结果以及待验场景。首次验收只共享合成夹具结果和必要的系统版本。
+
+## 正式公证包检查
+
+正式分发使用 `MacTools-macOS-arm64-notarized` 制品，在干净的 macOS 用户账户按安装和升级流程复测。安装公证包后检查装订票据和 Gatekeeper 结果。
+
+```sh
+xcrun stapler validate /Applications/MacTools.app
+spctl --assess --type execute --verbose=2 /Applications/MacTools.app
+```
