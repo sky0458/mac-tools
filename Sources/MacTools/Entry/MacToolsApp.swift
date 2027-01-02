@@ -24,6 +24,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     private let actions = HostActions()
     private var statusItem: NSStatusItem?
     private var statusMenu: NSMenu?
+    private var presentingStatusMenu = false
     private weak var launcherMenuItem: NSMenuItem?
     private weak var notesMenuItem: NSMenuItem?
     private weak var notesVisibilityItem: NSMenuItem?
@@ -74,15 +75,26 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     @objc private func pressStatusItem(_ sender: NSStatusBarButton) {
         let event = NSApp.currentEvent
         let modifiers = event?.modifierFlags ?? []
-        if event?.type != .rightMouseUp, !modifiers.contains(.control) {
-            guard !modifiers.contains(.command) else { return }
-            if actions.openStatusItemDestination() { return }
+        let isPrimaryMouseClick = event?.type == .leftMouseUp
+        let opensMenu = event?.type == .rightMouseUp || (isPrimaryMouseClick && modifiers.contains(.control))
+        if isPrimaryMouseClick && modifiers.contains(.command) && !opensMenu { return }
+
+        // Present windows after AppKit has finished tracking the status item click.
+        RunLoop.main.perform(inModes: [.default]) { [weak self, weak sender] in
+            MainActor.assumeIsolated {
+                guard let self, let sender, statusItem?.button === sender, !presentingStatusMenu else { return }
+                if !opensMenu, actions.openStatusItemDestination() { return }
+                showStatusMenu(from: sender)
+            }
         }
-        guard let statusItem, let statusMenu, statusItem.menu == nil else { return }
-        // AppKit anchors and tracks the context menu at the actual status item.
-        statusItem.menu = statusMenu
-        defer { statusItem.menu = nil }
-        sender.performClick(nil)
+    }
+
+    private func showStatusMenu(from sender: NSStatusBarButton) {
+        guard let statusMenu else { return }
+        presentingStatusMenu = true
+        defer { presentingStatusMenu = false }
+        let lowerEdge = sender.isFlipped ? sender.bounds.maxY : sender.bounds.minY
+        statusMenu.popUp(positioning: nil, at: NSPoint(x: sender.bounds.minX, y: lowerEdge), in: sender)
     }
 
     @discardableResult
