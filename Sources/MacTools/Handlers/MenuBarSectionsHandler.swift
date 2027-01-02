@@ -609,7 +609,8 @@ final class MenuBarSectionsHandler {
         var observations: [Set<String>] = []
         for delay in [140, 230] {
             do { try await Task.sleep(for: .milliseconds(delay)) } catch { return .incomplete }
-            guard generation == transaction, let bar = nativeBar() else { return .incomplete }
+            guard generation == transaction else { return .incomplete }
+            guard let bar = nativeBar() else { continue }
             let read = await MenuBarAccessibilityInventory().read(displays: [bar.display], anchors: bar.controls,
                                                                   allowApplicationFallback: false)
             guard generation == transaction, !Task.isCancelled else { return .incomplete }
