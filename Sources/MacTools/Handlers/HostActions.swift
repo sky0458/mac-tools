@@ -88,9 +88,27 @@ final class HostActions: NSObject, NSWindowDelegate {
         onCollapseChanged: { [weak self] in self?.sections.refreshCollapsePreference() }
     )
 
+    enum MenuBarButtonMode: Equatable { case menu, arrange, expand, collapse }
+
+    var menuBarButtonMode: MenuBarButtonMode {
+        guard menuBar.settings.menuBarEnabled else { return .menu }
+        guard sections.hasDividers else { return .arrange }
+        return sections.showsHiddenItems ? .collapse : .expand
+    }
+
+    var onMenuBarButtonChange: (() -> Void)?
+
+    private var menuBarInventoryController: MenuBarListController? {
+        inventoryWindow?.window?.contentViewController as? MenuBarListController
+    }
+
     func start() {
         shelving.onShelvingChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         sections.onStateChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
+        sections.onLayoutChanged = { [weak self] in
+            self?.onMenuBarButtonChange?()
+            self?.menuBarInventoryController?.menuBarLayoutDidChange()
+        }
         shortcut.start { [weak self] in self?.openSettings() }
         launcher.loadAvailability()
         if launcher.enabled { startLauncher() }
@@ -166,6 +184,7 @@ final class HostActions: NSObject, NSWindowDelegate {
             for binding in menuBarShortcuts { binding.stop() }
             restoreMenuBar()
         }
+        onMenuBarButtonChange?()
     }
 
     func setStatusMenuOpen(_ open: Bool) { sections.setStatusMenuOpen(open) }
@@ -213,6 +232,10 @@ final class HostActions: NSObject, NSWindowDelegate {
     }
 
     func toggleSection(alwaysHidden: Bool) {
+        guard sections.hasDividers else {
+            arrangeMenuBar()
+            return
+        }
         Task { [weak self] in
             guard let self else { return }
             let result = if alwaysHidden {
@@ -222,8 +245,19 @@ final class HostActions: NSObject, NSWindowDelegate {
             }
             if !result.succeeded {
                 openMenuBarInventory()
-                (inventoryWindow?.window?.contentViewController as? MenuBarListController)?.showFeedback(result.text)
+                menuBarInventoryController?.showFeedback(result.text)
             }
+        }
+    }
+
+    func arrangeMenuBar() {
+        guard menuBar.settings.menuBarEnabled else { return openSettings(selecting: .menuBar) }
+        shelving.restore()
+        openMenuBarInventory()
+        Task { [weak self] in
+            guard let self else { return }
+            let result = await sections.showForDragging()
+            menuBarInventoryController?.showFeedback(result.text)
         }
     }
 
@@ -239,11 +273,12 @@ final class HostActions: NSObject, NSWindowDelegate {
     func openSettings(selecting page: SettingsPage? = nil) {
         if settings == nil {
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
             let loginItem = LoginItemHandler()
             self.loginItem = loginItem
             let navigation = SettingsNavigation(page ?? lastSettingsPage)
             settingsNavigation = navigation
-            let root = HostSettingsView(version: version, navigation: navigation, menuBar: menuBar,
+            let root = HostSettingsView(version: version, build: build, navigation: navigation, menuBar: menuBar,
                                         showMenuBarInventory: { [weak self] in self?.openMenuBarInventory() },
                                         shortcut: shortcut, launcherShortcut: launcherShortcut, notesShortcut: notesShortcut,
                                         menuBarShortcuts: menuBarShortcuts,
@@ -261,6 +296,8 @@ final class HostActions: NSObject, NSWindowDelegate {
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = localized("桌面工具箱设置")
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.level = .floating
+            window.hidesOnDeactivate = false
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.contentMinSize = NSSize(width: 548, height: 380)
@@ -436,6 +473,8 @@ final class HostActions: NSObject, NSWindowDelegate {
             let window = NSWindow(contentViewController: MenuBarListController(shelving: shelving, sections: sections))
             window.title = localized("菜单栏项目")
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.level = .floating
+            window.hidesOnDeactivate = false
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.minSize = NSSize(width: 460, height: 420)

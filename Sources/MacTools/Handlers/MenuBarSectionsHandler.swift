@@ -32,6 +32,7 @@ final class MenuBarSectionsHandler {
     var onLayoutChanged: (() -> Void)?
     var usesNativeLayout: Bool { MenuBarAccessibilityInventory.usesAgent }
     var hasDividers: Bool { alwaysDivider != nil }
+    var showsHiddenItems: Bool { exposure != .collapsed }
     var canReorder: Bool { layout != nil && exposure == .all && !changing }
     var inventoryWhileRestricted: [MenuBarTextItem]? {
         usesNativeLayout && exposure != .all && nativeLayout != nil ? nativeInventory : nil
@@ -42,6 +43,7 @@ final class MenuBarSectionsHandler {
     private let preferences = MenuBarPreferences(repository: SettingsFile.repository())
     private let dragMonitor = MenuBarDragMonitor()
     private let nativeVisibility = MenuBarNativeVisibility()
+    private static let dividerLength: CGFloat = 16
     private var alwaysDivider: NSStatusItem?
     private var hiddenDivider: NSStatusItem?
     private var layout: MenuBarSectionLayout?
@@ -61,7 +63,12 @@ final class MenuBarSectionsHandler {
     private var launchObserver: (any NSObjectProtocol)?
     private var undoMoves: [CompletedMove] = []
 
-    func prepare() -> Feedback {
+    private var arrangementInstructions: String {
+        let instructions = localized("按住 ⌘ 拖动图标或分隔线。虚线左侧始终隐藏，两线之间可收起，实线右侧常显。排好后点击 MacTools 收起。")
+        return usesNativeLayout ? instructions : instructions + "\n" + localized("将两条分隔线放在 MacTools 左侧。")
+    }
+
+    private func prepare() -> Feedback {
         guard enabled else { return failure(localized("请先启用菜单栏管理并授权辅助功能。")) }
         guard let display = MenuBarDisplays.identifier(for: entrance?.button?.window?.screen) else {
             return failure(localized("无法在当前显示器的菜单栏核实主入口。"))
@@ -78,22 +85,25 @@ final class MenuBarSectionsHandler {
         }
         restore()
         displayID = display
-        alwaysDivider = makeDivider("A", label: localized("始终隐藏分隔线"))
-        hiddenDivider = makeDivider("H", label: localized("隐藏分隔线"))
+        hiddenDivider = makeDivider("H")
+        alwaysDivider = makeDivider("A")
+        updateDividerArtwork()
         dragMonitor.start { [weak self] in self?.readAfterDrag() }
         observeEnvironment()
-        return success(localized("按住 ⌘ 调整分隔线。自左至右为 A、H、主入口。将项目放入三区，再确认分区。"))
+        onLayoutChanged?()
+        readAfterDrag()
+        return success(arrangementInstructions)
     }
 
-    func confirm() async -> Feedback {
+    private func confirm() async -> Feedback {
         guard !changing else { return failure(localized("正在核对上一次操作。")) }
         if usesNativeLayout {
-            guard nativeLayout == nil, hasDividers else { return failure(localized("先在菜单栏项目窗口配置并确认三区。")) }
+            guard hasDividers else { return failure(localized("请先整理菜单栏。")) }
             returnFromAlways = .collapsed
             return await changeNative(to: .collapsed, confirming: true)
         }
         guard enabled, layout == nil, let snapshot = readLayout(),
-              let verified = captureLayout(in: snapshot) else { return failure(localized("无法核实三区。请确认分隔线顺序和需要收起的项目。")) }
+              let verified = captureLayout(in: snapshot) else { return failure(localized("请让两条分隔线都显示在 MacTools 左侧。")) }
 
         layout = verified
         exposure = .all
@@ -102,14 +112,14 @@ final class MenuBarSectionsHandler {
     }
 
     func toggleHidden() async -> Feedback {
-        if exposure == .all {
-            returnFromAlways = returnFromAlways == .regular ? .collapsed : .regular
-            return await change(to: returnFromAlways)
-        }
-        return await change(to: exposure == .regular ? .collapsed : .regular)
+        guard hasDividers else { return prepare() }
+        if layout == nil && nativeLayout == nil { return await confirm() }
+        return await change(to: exposure.ordinaryToggleTarget)
     }
 
     func toggleAlwaysHidden() async -> Feedback {
+        guard hasDividers else { return prepare() }
+        guard layout != nil || nativeLayout != nil else { return success(arrangementInstructions) }
         if exposure == .all { return await change(to: returnFromAlways) }
         returnFromAlways = exposure
         return await change(to: .all)
@@ -122,7 +132,7 @@ final class MenuBarSectionsHandler {
             let result = await change(to: .all)
             guard result.succeeded else { return result }
         }
-        return success(localized("按住 ⌘ 直接拖动菜单栏图标或 A、H 分隔线。"))
+        return success(arrangementInstructions)
     }
 
     func move(_ selection: MenuBarTextItem, to destination: Destination) async -> Feedback {
@@ -288,10 +298,12 @@ final class MenuBarSectionsHandler {
     }
 
     private func captureLayout(in snapshot: MenuBarPlacementReader.Snapshot) -> MenuBarSectionLayout? {
-        guard let always = ownPosition(alwaysDivider, in: snapshot), let hidden = ownPosition(hiddenDivider, in: snapshot),
-              let entrance = ownPosition(entrance, in: snapshot) else { return nil }
-        return MenuBarSectionLayout(always: always, hidden: hidden, entrance: entrance, visible: snapshot.visible,
-                                    membership: snapshot.membership, manageable: manageableWindows(in: snapshot))
+        guard let first = ownPosition(alwaysDivider, in: snapshot), let second = ownPosition(hiddenDivider, in: snapshot),
+              let entrance = ownPosition(entrance, in: snapshot),
+              let arrangement = MenuBarSectionLayout(firstDivider: first, secondDivider: second, entrance: entrance,
+                visible: snapshot.visible, membership: snapshot.membership, manageable: manageableWindows(in: snapshot)) else { return nil }
+        if arrangement.leftDividerID != first.id { exchangeDividers() }
+        return arrangement
     }
 
     private func anchor(for destination: Destination) -> NSStatusItem? {
@@ -318,7 +330,7 @@ final class MenuBarSectionsHandler {
         dragMonitor.stop()
         nativeVisibility.restore()
         for divider in [alwaysDivider, hiddenDivider].compactMap({ $0 }) {
-            divider.length = 20
+            divider.length = Self.dividerLength
             NSStatusBar.system.removeStatusItem(divider)
         }
         alwaysDivider = nil
@@ -344,19 +356,20 @@ final class MenuBarSectionsHandler {
     private func change(to next: MenuBarExposure) async -> Feedback {
         guard !changing else { return failure(localized("正在核对上一次操作。")) }
         if usesNativeLayout { return await changeNative(to: next) }
-        guard layout != nil else { return failure(localized("先在菜单栏项目窗口配置并确认三区。")) }
-        guard enabled, let always = alwaysDivider, let hidden = hiddenDivider, let before = readLayout() else {
+        guard layout != nil else { return failure(localized("请先整理菜单栏。")) }
+        guard enabled, let before = readLayout() else {
             restore()
             return failure(localized("权限或项目布局已变化，已恢复显示。"))
         }
         // Native ⌘-drag can change either boundary or any item while all are exposed.
         if exposure == .all {
             guard let updated = captureLayout(in: before) else {
-                return failure(localized("无法核实三区。请确认分隔线顺序和需要收起的项目。"))
+                return failure(localized("请让两条分隔线都显示在 MacTools 左侧。"))
             }
             acceptExposedLayout(updated)
         }
-        guard let layout, layout.verifies(exposure, visible: before.visible, membership: before.membership) else {
+        guard let layout, let always = alwaysDivider, let hidden = hiddenDivider,
+              layout.verifies(exposure, visible: before.visible, membership: before.membership) else {
             restore()
             return failure(localized("权限或项目布局已变化，已恢复显示。"))
         }
@@ -368,13 +381,13 @@ final class MenuBarSectionsHandler {
         switch next {
         case .collapsed:
             hidden.length = 10_000
-            always.length = 20
+            always.length = Self.dividerLength
         case .regular:
             always.length = 10_000
-            hidden.length = 20
+            hidden.length = Self.dividerLength
         case .all:
-            always.length = 20
-            hidden.length = 20
+            always.length = Self.dividerLength
+            hidden.length = Self.dividerLength
         }
         for _ in 0..<2 {
             try? await Task.sleep(for: .milliseconds(150))
@@ -414,6 +427,9 @@ final class MenuBarSectionsHandler {
                 await readNativeLayout(transaction: transaction)
             } else if layout != nil, let snapshot = readLayout(), let latest = captureLayout(in: snapshot) {
                 acceptExposedLayout(latest)
+            } else if let first = MenuBarDisplays.quartzFrame(of: alwaysDivider),
+                      let second = MenuBarDisplays.quartzFrame(of: hiddenDivider), second.maxX <= first.minX {
+                exchangeDividers()
             }
             guard generation == transaction, !Task.isCancelled else { return }
             onLayoutChanged?()
@@ -423,7 +439,7 @@ final class MenuBarSectionsHandler {
 
     private func changeNative(to next: MenuBarExposure, confirming: Bool = false) async -> Feedback {
         guard !changing, confirming || nativeLayout != nil else {
-            return failure(localized("先在菜单栏项目窗口配置并确认三区。"))
+            return failure(localized("请先整理菜单栏。"))
         }
         guard enabled, let bundle = Bundle.main.bundleIdentifier else {
             restore()
@@ -447,17 +463,14 @@ final class MenuBarSectionsHandler {
             }
             onLayoutChanged?()
             updateCollapseTimer()
-            return success(localized("按住 ⌘ 直接拖动菜单栏图标或 A、H 分隔线。"))
+            return success(arrangementInstructions)
         }
 
         if exposure == .all {
-            guard await readNativeLayout(transaction: transaction) else {
-                return failure(localized("无法核实三区。请确认分隔线顺序和需要收起的项目。"))
-            }
+            let result = await readNativeLayout(transaction: transaction)
+            guard result.succeeded else { return result }
         }
-        guard let layout = nativeLayout else {
-            return failure(localized("无法核实三区。请确认分隔线顺序和需要收起的项目。"))
-        }
+        guard let layout = nativeLayout else { return failure(localized("请先整理菜单栏。")) }
         let requested = layout.hiddenBundles(for: next)
         if requested.isEmpty {
             nativeVisibility.restore()
@@ -507,24 +520,35 @@ final class MenuBarSectionsHandler {
     }
 
     @discardableResult
-    private func readNativeLayout(transaction: Int) async -> Bool {
-        guard generation == transaction, enabled, let displayID, let bundle = Bundle.main.bundleIdentifier else { return false }
+    private func readNativeLayout(transaction: Int) async -> Feedback {
+        guard generation == transaction, enabled, let displayID, let bundle = Bundle.main.bundleIdentifier else {
+            return failure(localized("环境已变化，分区操作已取消。"))
+        }
         let displays = MenuBarDisplays.current()
         let anchors = [entrance, hiddenDivider, alwaysDivider].compactMap(MenuBarDisplays.quartzFrame)
-        guard let read = await MenuBarAccessibilityInventory().read(displays: displays, anchors: anchors, allowApplicationFallback: false),
-              generation == transaction, enabled, !Task.isCancelled, exposure == .all,
-              read.items.contains(where: { $0.pid == getpid() && $0.display == displayID }),
-              let always = MenuBarDisplays.quartzFrame(of: alwaysDivider),
-              let hidden = MenuBarDisplays.quartzFrame(of: hiddenDivider),
+        let read = await MenuBarAccessibilityInventory().read(displays: displays, anchors: anchors, allowApplicationFallback: false)
+        guard generation == transaction, enabled, !Task.isCancelled, exposure == .all else {
+            return failure(localized("环境已变化，分区操作已取消。"))
+        }
+        guard let first = MenuBarDisplays.quartzFrame(of: alwaysDivider),
+              let second = MenuBarDisplays.quartzFrame(of: hiddenDivider),
               let entrance = MenuBarDisplays.quartzFrame(of: entrance),
-              [always, hidden, entrance].allSatisfy({ MenuBarDisplay.containing($0, among: displays)?.id == displayID }),
-              let observed = MenuBarNativeLayout(display: displayID, always: always, hidden: hidden, entrance: entrance,
-                                                 items: read.items.map { .init(bundle: $0.bundle, frame: $0.frame,
-                                                                             display: $0.display, systemControl: $0.systemControl) },
-                                                 ownBundle: bundle) else { return false }
+              [first, second, entrance].allSatisfy({ MenuBarDisplay.containing($0, among: displays)?.id == displayID }),
+              first.maxX <= second.minX || second.maxX <= first.minX else {
+            return failure(localized("请让 MacTools 和两条分隔线都显示在同一个屏幕的菜单栏。"))
+        }
+        guard let read, read.items.contains(where: { $0.pid == getpid() && $0.display == displayID }) else {
+            return failure(localized("系统暂未返回完整的菜单栏位置。请显示菜单栏后重试。"))
+        }
+        guard let observed = MenuBarNativeLayout(display: displayID, firstDivider: first, secondDivider: second,
+            items: read.items.map { .init(bundle: $0.bundle, frame: $0.frame, display: $0.display, systemControl: $0.systemControl) },
+            ownBundle: bundle) else {
+            return failure(localized("系统无法确认部分菜单栏项目的归属。当前图标保持显示。"))
+        }
+        if !observed.firstDividerIsLeft { exchangeDividers() }
         nativeLayout = observed
         nativeInventory = MenuBarInventoryAdapter.textItems(from: read.items)
-        return true
+        return success(arrangementInstructions)
     }
 
     private func releaseNativeRestriction() -> Feedback {
@@ -600,13 +624,31 @@ final class MenuBarSectionsHandler {
         return snapshot.visible.first { $0.id == id && $0.pid == getpid() }
     }
 
-    private func makeDivider(_ title: String, label: String) -> NSStatusItem {
-        let divider = NSStatusBar.system.statusItem(withLength: 20)
-        divider.autosaveName = "MacTools.Separator.\(title)"
-        divider.button?.title = title
-        divider.button?.setAccessibilityLabel(label)
-        divider.button?.toolTip = localized("按住 ⌘ 直接拖动菜单栏图标或 A、H 分隔线。")
+    private func makeDivider(_ identifier: String) -> NSStatusItem {
+        let divider = NSStatusBar.system.statusItem(withLength: Self.dividerLength)
+        divider.autosaveName = "MacTools.Separator.\(identifier)"
+        divider.isVisible = true
         return divider
+    }
+
+    private func exchangeDividers() {
+        let previous = alwaysDivider
+        alwaysDivider = hiddenDivider
+        hiddenDivider = previous
+        updateDividerArtwork()
+    }
+
+    private func updateDividerArtwork() {
+        if let button = alwaysDivider?.button {
+            button.image = StatusItemArtwork.alwaysHiddenDivider
+            button.setAccessibilityLabel(localized("始终隐藏分隔线"))
+            button.toolTip = localized("始终隐藏分隔线")
+        }
+        if let button = hiddenDivider?.button {
+            button.image = StatusItemArtwork.hiddenDivider
+            button.setAccessibilityLabel(localized("隐藏分隔线"))
+            button.toolTip = localized("隐藏分隔线")
+        }
     }
 
     private func observeEnvironment() {

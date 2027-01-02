@@ -17,12 +17,16 @@ public struct MenuBarNativeLayout: Equatable, Sendable {
     }
 
     private let sections: [String: MenuBarSectionLayout.Section]
+    public let firstDividerIsLeft: Bool
 
     /// Rebuilds the layout from a fully exposed bar and the observed divider order.
-    public init?(display: UInt32, always: CGRect, hidden: CGRect, entrance: CGRect,
+    public init?(display: UInt32, firstDivider: CGRect, secondDivider: CGRect,
                  items: [Item], ownBundle: String) {
-        guard [always, hidden, entrance].allSatisfy(Self.valid),
-              always.maxX <= hidden.minX, hidden.maxX <= entrance.minX else { return nil }
+        guard Self.valid(firstDivider), Self.valid(secondDivider) else { return nil }
+        let firstIsLeft = firstDivider.minX < secondDivider.minX
+        let (always, hidden) = firstIsLeft ? (firstDivider, secondDivider) : (secondDivider, firstDivider)
+        guard always.maxX <= hidden.minX else { return nil }
+        firstDividerIsLeft = firstIsLeft
 
         let bundlesOnActiveDisplay = Set(items.lazy.filter { $0.display == display }.compactMap(\.bundle))
         var sections: [String: MenuBarSectionLayout.Section] = [:]

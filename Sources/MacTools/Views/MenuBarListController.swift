@@ -24,10 +24,6 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         self.shelving = shelving
         self.sections = sections
         super.init(nibName: nil, bundle: nil)
-        sections.onLayoutChanged = { [weak self] in
-            guard let self, isViewLoaded, view.window?.isVisible == true else { return }
-            reload()
-        }
     }
     required init?(coder: NSCoder) { return nil }
 
@@ -95,9 +91,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
             return true
         }
         let configure: [NSView] = [
-            NSButton(title: localized("配置三区…"), target: self, action: #selector(prepareSections)),
-            NSButton(title: localized("确认三区"), target: self, action: #selector(confirmSections)),
-            NSButton(title: localized("展开全部以拖拽"), target: self, action: #selector(showForDragging)),
+            NSButton(title: localized("整理菜单栏…"), target: self, action: #selector(showForDragging)),
         ]
         let sectionActions = NSStackView(views: sections.usesNativeLayout
             ? configure + [NSButton(title: localized("恢复显示"), target: self, action: #selector(restoreShelving))]
@@ -119,6 +113,11 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
             content.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -20),
             scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 200),
         ])
+    }
+
+    func menuBarLayoutDidChange() {
+        guard isViewLoaded, view.window?.isVisible == true else { return }
+        reload()
     }
 
     func showInventory() {
@@ -231,20 +230,8 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         }
     }
 
-    @objc private func prepareSections() {
-        shelving.restore()
-        showFeedback(sections.prepare().text)
-    }
-
-    @objc private func confirmSections() {
-        Task { [weak self] in
-            guard let self else { return }
-            showFeedback(await sections.confirm().text)
-            reload()
-        }
-    }
-
     @objc private func showForDragging() {
+        shelving.restore()
         Task { [weak self] in
             guard let self else { return }
             showFeedback(await sections.showForDragging().text)

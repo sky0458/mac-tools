@@ -14926,6 +14926,210 @@
           }
         }
       }
+    },
+    "整理菜单栏…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrange Menu Bar…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理菜单栏…"
+          }
+        }
+      }
+    },
+    "收起菜单栏项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse Menu Bar Items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起菜单栏项目"
+          }
+        }
+      }
+    },
+    "⌥ 点击切换全部，右键打开工具箱": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option-click to show or hide all. Right-click for the toolbox."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥ 点击切换全部，右键打开工具箱"
+          }
+        }
+      }
+    },
+    "按住 ⌘ 拖动图标或分隔线。虚线左侧始终隐藏，两线之间可收起，实线右侧常显。排好后点击 MacTools 收起。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold ⌘ to drag icons or dividers. Items left of the dashed line are always hidden. Items between the lines can be collapsed. Items right of the solid line stay visible. Click MacTools to collapse."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住 ⌘ 拖动图标或分隔线。虚线左侧始终隐藏，两线之间可收起，实线右侧常显。排好后点击 MacTools 收起。"
+          }
+        }
+      }
+    },
+    "将两条分隔线放在 MacTools 左侧。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place both dividers to the left of MacTools."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将两条分隔线放在 MacTools 左侧。"
+          }
+        }
+      }
+    },
+    "请先整理菜单栏。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrange the menu bar first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先整理菜单栏。"
+          }
+        }
+      }
+    },
+    "请让两条分隔线都显示在 MacTools 左侧。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reveal both dividers and place them to the left of MacTools."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请让两条分隔线都显示在 MacTools 左侧。"
+          }
+        }
+      }
+    },
+    "请让 MacTools 和两条分隔线都显示在同一个屏幕的菜单栏。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show MacTools and both dividers in the menu bar of the same display."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请让 MacTools 和两条分隔线都显示在同一个屏幕的菜单栏。"
+          }
+        }
+      }
+    },
+    "系统暂未返回完整的菜单栏位置。请显示菜单栏后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS did not report the menu bar positions. Reveal the menu bar and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统暂未返回完整的菜单栏位置。请显示菜单栏后重试。"
+          }
+        }
+      }
+    },
+    "系统无法确认部分菜单栏项目的归属。当前图标保持显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS could not identify the owner of some menu bar items. All items remain visible."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统无法确认部分菜单栏项目的归属。当前图标保持显示。"
+          }
+        }
+      }
+    },
+    "点击菜单栏的 MacTools 展开或收起。右键打开工具箱。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click MacTools to expand or collapse menu bar items. Right-click for the toolbox."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击菜单栏的 MacTools 展开或收起。右键打开工具箱。"
+          }
+        }
+      }
+    },
+    "构建号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建号"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

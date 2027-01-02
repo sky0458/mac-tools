@@ -3,6 +3,9 @@ public enum MenuBarExposure: Equatable, Sendable {
     case collapsed
     case regular
     case all
+
+    /// An ordinary click expands the hidden items or collapses the expanded bar.
+    public var ordinaryToggleTarget: Self { self == .collapsed ? .regular : .collapsed }
 }
 
 /// An observed arrangement of menu bar windows around two owned dividers.
@@ -15,6 +18,7 @@ public struct MenuBarSectionLayout: Equatable, Sendable {
     private let hidden: [UInt32: Int32]
     private let right: [UInt32: Int32]
     private let originalMembership: Set<UInt32>
+    public let leftDividerID: UInt32
     public let orderedItems: [UInt32]
 
     public var alwaysHiddenCount: Int { alwaysHidden.count }
@@ -23,9 +27,11 @@ public struct MenuBarSectionLayout: Equatable, Sendable {
 
     /// Captures a fully exposed layout. Only manageable items may lie to the left of the right divider.
     public init?(
-        always: MenuBarPosition, hidden: MenuBarPosition, entrance: MenuBarPosition,
+        firstDivider: MenuBarPosition, secondDivider: MenuBarPosition, entrance: MenuBarPosition,
         visible: [MenuBarPosition], membership: Set<UInt32>, manageable: Set<UInt32>
     ) {
+        let (always, hidden) = firstDivider.minX < secondDivider.minX
+            ? (firstDivider, secondDivider) : (secondDivider, firstDivider)
         guard Set([always.id, hidden.id, entrance.id]).count == 3,
               always.pid == hidden.pid, hidden.pid == entrance.pid,
               let positions = Self.positionsByID(visible, membership: membership),
@@ -58,6 +64,7 @@ public struct MenuBarSectionLayout: Equatable, Sendable {
         }
 
         dividerIDs = [always.id, hidden.id]
+        leftDividerID = always.id
         controlPID = always.pid
         alwaysHidden = alwaysHiddenMembers
         self.hidden = hiddenMembers

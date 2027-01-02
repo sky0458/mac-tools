@@ -32,7 +32,20 @@ struct MenuBarNativeLayoutTests {
         #expect(movedItem.section(for: ordinary) == .alwaysHidden)
         #expect(movedDivider.section(for: ordinary) == .hidden)
         #expect(movedDivider.verifies(.regular, drawn: [host, ordinary, visible], ownBundle: host))
-        #expect(makeLayout([item(ordinary, at: 35)], always: 55) == nil)
+        #expect(makeLayout([item(ordinary, at: 35)], always: 48) == nil)
+    }
+
+    @Test func keepsTheToolboxVisibleBetweenDividersEvenWhenTheyWereCreatedInReverse() throws {
+        let layout = try #require(MenuBarNativeLayout(display: 1, firstDivider: frame(50), secondDivider: frame(20),
+            items: [item(host, at: 28), item(ordinary, at: 38), item(alwaysHidden, at: 10), item(visible, at: 75)],
+            ownBundle: host))
+
+        #expect(!layout.firstDividerIsLeft)
+        #expect(layout.section(for: ordinary) == .hidden)
+        #expect(layout.section(for: alwaysHidden) == .alwaysHidden)
+        #expect(layout.allowedBundles(for: .collapsed, running: [host, ordinary, alwaysHidden, visible], ownBundle: host)
+            == [host, visible])
+        #expect(layout.verifies(.collapsed, drawn: [host, visible], ownBundle: host))
     }
 
     @Test func preservesVisibleSiblingsAndDoesNotMistakeDisplayCopiesForASeparatePlacement() throws {
@@ -57,7 +70,7 @@ struct MenuBarNativeLayoutTests {
     private func frame(_ x: CGFloat) -> CGRect { CGRect(x: x, y: 0, width: 6, height: 22) }
 
     private func makeLayout(_ items: [MenuBarNativeLayout.Item], always: CGFloat = 20) -> MenuBarNativeLayout? {
-        MenuBarNativeLayout(display: 1, always: frame(always), hidden: frame(50), entrance: frame(90),
+        MenuBarNativeLayout(display: 1, firstDivider: frame(always), secondDivider: frame(50),
                             items: items, ownBundle: host)
     }
 }

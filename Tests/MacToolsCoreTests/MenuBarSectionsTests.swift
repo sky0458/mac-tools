@@ -82,7 +82,7 @@ struct MenuBarSectionsTests {
         let before = try #require(makeLayout())
         let movedHidden = MenuBarPosition(id: hidden.id, pid: hidden.pid, minX: 21, maxX: 24)
         let movedMiddle = MenuBarPosition(id: middle.id, pid: middle.pid, minX: 25, maxX: 32)
-        let after = try #require(MenuBarSectionLayout(always: always, hidden: movedHidden, entrance: entrance,
+        let after = try #require(MenuBarSectionLayout(firstDivider: always, secondDivider: movedHidden, entrance: entrance,
             visible: [left, always, movedHidden, movedMiddle, right, entrance], membership: membership, manageable: [1, 3]))
 
         #expect(before.section(of: middle.id) == .hidden)
@@ -91,11 +91,29 @@ struct MenuBarSectionsTests {
         #expect(!before.verifies(.collapsed, visible: [movedMiddle, right, entrance], membership: membership))
     }
 
+    @Test func dividerCreationOrderDoesNotDetermineWhichSectionItBorders() throws {
+        let reversed = try #require(MenuBarSectionLayout(firstDivider: hidden, secondDivider: always, entrance: entrance,
+            visible: [left, always, middle, hidden, right, entrance], membership: membership, manageable: [1, 3]))
+        #expect(reversed == makeLayout())
+        #expect(reversed.leftDividerID == always.id)
+
+        let entranceBetweenDividers = MenuBarPosition(id: entrance.id, pid: entrance.pid, minX: 20, maxX: 30)
+        #expect(MenuBarSectionLayout(firstDivider: always, secondDivider: hidden, entrance: entranceBetweenDividers,
+            visible: [left, always, entranceBetweenDividers, hidden, right], membership: membership,
+            manageable: [1]) == nil)
+    }
+
+    @Test func clickingAnExpandedBarAlwaysCollapsesIt() {
+        #expect(MenuBarExposure.collapsed.ordinaryToggleTarget == .regular)
+        #expect(MenuBarExposure.regular.ordinaryToggleTarget == .collapsed)
+        #expect(MenuBarExposure.all.ordinaryToggleTarget == .collapsed)
+    }
+
     private func makeLayout(
         visible: [MenuBarPosition]? = nil, membership: Set<UInt32>? = nil,
         manageable: Set<UInt32> = [1, 3]
     ) -> MenuBarSectionLayout? {
-        MenuBarSectionLayout(always: always, hidden: hidden, entrance: entrance,
+        MenuBarSectionLayout(firstDivider: always, secondDivider: hidden, entrance: entrance,
                              visible: visible ?? [entrance, right, always, left, middle, hidden],
                              membership: membership ?? self.membership, manageable: manageable)
     }

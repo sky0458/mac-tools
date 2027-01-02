@@ -5,6 +5,7 @@ import MacToolsCore
 
 struct HostSettingsView: View {
     let version: String?
+    let build: String?
     @ObservedObject var navigation: SettingsNavigation
     @ObservedObject var menuBar: MenuBarAccessHandler
     let showMenuBarInventory: () -> Void
@@ -188,6 +189,7 @@ struct HostSettingsView: View {
         Form {
             Section {
                 LabeledContent(localized("桌面工具箱"), value: version ?? localized("开发构建"))
+                if let build { LabeledContent(localized("构建号"), value: build) }
                 LabeledContent(localized("许可证"), value: "GNU GPL v3")
                 if let project = URL(string: "https://github.com/sky0458/mac-tools") {
                     Link(localized("查看项目与源码"), destination: project)
@@ -277,6 +279,10 @@ struct HostSettingsView: View {
                                    value: localized("%@ 秒", (menuBar.settings.menuBarCollapseDelay ?? 5).formatted()))
                 }
                 .disabled(menuBar.settings.menuBarAutoCollapse == false)
+                if menuBar.settings.menuBarEnabled {
+                    Text(localized("点击菜单栏的 MacTools 展开或收起。右键打开工具箱。"))
+                        .foregroundStyle(.secondary)
+                }
                 Button(localized("打开系统权限设置…")) { menuBar.openPrivacySettings() }
                 Button(localized("打开菜单栏项目…"), action: showMenuBarInventory)
                 if let problem = menuBar.problem {

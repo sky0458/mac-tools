@@ -6,6 +6,8 @@ Copyright belongs to the Ice contributors. Ice is distributed under the GNU Gene
 
 The menu bar membership reader and addressed menu bar reordering in MacTools are adapted from `Ice/Bridging/Bridging.swift` and `Ice/MenuBar/MenuBarItems/MenuBarItemManager.swift`. MacTools limits the operation to a selected item and uses its own timeout and readback checks.
 
+The click and context-menu interaction follows the approach in `Ice/MenuBar/ControlItem/ControlItem.swift`. MacTools uses its own toolbar artwork and native layout verification.
+
 [Source at the reviewed revision](https://github.com/jordanbaird/Ice/tree/11edd39115f3f43a83ae114b5348df6a0e1741cf)
 
 ## Hidden Bar

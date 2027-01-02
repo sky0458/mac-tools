@@ -23,6 +23,8 @@ enum MacToolsApp {
 private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let actions = HostActions()
     private var statusItem: NSStatusItem?
+    private var statusMenu: NSMenu?
+    private var displayedMode: HostActions.MenuBarButtonMode?
     private weak var launcherMenuItem: NSMenuItem?
     private weak var notesMenuItem: NSMenuItem?
     private weak var notesVisibilityItem: NSMenuItem?
@@ -30,9 +32,9 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
-            button.image = StatusItemArtwork.make()
-            button.toolTip = localized("桌面工具箱")
-            button.setAccessibilityLabel(localized("桌面工具箱"))
+            button.target = self
+            button.action = #selector(pressStatusItem(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
         let menu = NSMenu()
         launcherMenuItem = addCommand(localized("启动器…"), symbol: "square.grid.2x2", action: #selector(showLauncher), to: menu)
@@ -40,6 +42,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         notesVisibilityItem = addCommand(localized("显示或隐藏所有便签"), symbol: "rectangle.on.rectangle", action: #selector(toggleNoteWindows), to: menu)
         menu.addItem(.separator())
         addCommand(localized("菜单栏项目…"), symbol: "menubar.rectangle", action: #selector(showMenuBarInventory), to: menu)
+        addCommand(localized("整理菜单栏…"), symbol: "slider.horizontal.3", action: #selector(arrangeMenuBar), to: menu)
         addCommand(localized("展开或收起隐藏项目"), symbol: "chevron.left.chevron.right", action: #selector(toggleHidden), to: menu)
         addCommand(localized("显示或收起始终隐藏项目"), symbol: "eye", action: #selector(toggleAlwaysHidden), to: menu)
         addCommand(localized("恢复菜单栏显示"), symbol: "arrow.counterclockwise", action: #selector(restoreMenuBar), to: menu)
@@ -50,10 +53,12 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         addCommand(localized("设置…"), symbol: "gearshape", action: #selector(showSettings), key: ",", to: menu)
         addCommand(localized("退出桌面工具箱"), symbol: "power", action: #selector(quitApplication), key: "q", to: menu)
         menu.delegate = self
-        item.menu = menu
+        statusMenu = menu
         statusItem = item
         actions.setEntrance(item)
+        actions.onMenuBarButtonChange = { [weak self] in self?.refreshStatusButton() }
         actions.start()
+        refreshStatusButton()
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
         workspace.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
@@ -64,6 +69,39 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
             self, selector: #selector(sessionDeactivated), name: NSWorkspace.sessionDidResignActiveNotification, object: nil
         )
         PerformanceTrace.mark("Menu Bar Ready")
+    }
+
+    private func refreshStatusButton() {
+        guard let item = statusItem, let button = item.button else { return }
+        let mode = actions.menuBarButtonMode
+        guard mode != displayedMode else { return }
+        displayedMode = mode
+        let title: String
+        switch mode {
+        case .menu: title = localized("桌面工具箱")
+        case .arrange: title = localized("整理菜单栏…")
+        case .expand: title = localized("展开隐藏项目")
+        case .collapse: title = localized("收起菜单栏项目")
+        }
+        let length = mode == .menu ? NSStatusItem.squareLength : NSStatusBar.system.thickness + 9
+        if item.length != length { item.length = length }
+        button.image = StatusItemArtwork.make(itemsAreShown: mode == .menu ? nil : mode == .collapse)
+        button.toolTip = mode == .menu ? title : title + " · " + localized("⌥ 点击切换全部，右键打开工具箱")
+        button.setAccessibilityLabel(title)
+    }
+
+    @objc private func pressStatusItem(_ sender: NSStatusBarButton) {
+        let event = NSApp.currentEvent
+        let modifiers = event?.modifierFlags.intersection(.deviceIndependentFlagsMask) ?? []
+        if event?.type == .rightMouseUp || modifiers.contains(.control) || actions.menuBarButtonMode == .menu {
+            guard let statusItem, let statusMenu else { return }
+            // AppKit anchors and tracks the context menu at the actual status item.
+            statusItem.menu = statusMenu
+            defer { statusItem.menu = nil }
+            sender.performClick(nil)
+        } else if !modifiers.contains(.command) {
+            actions.toggleSection(alwaysHidden: modifiers.contains(.option))
+        }
     }
 
     @discardableResult
@@ -111,6 +149,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
     @objc private func showNotes() { actions.showNotes() }
     @objc private func toggleNoteWindows() { actions.toggleNotes() }
     @objc private func showMenuBarInventory() { actions.openMenuBarInventory() }
+    @objc private func arrangeMenuBar() { actions.arrangeMenuBar() }
     @objc private func toggleHidden() { actions.toggleSection(alwaysHidden: false) }
     @objc private func toggleAlwaysHidden() { actions.toggleSection(alwaysHidden: true) }
     @objc private func restoreMenuBar() { actions.restoreMenuBar() }
