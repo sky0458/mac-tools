@@ -15266,6 +15266,278 @@
           }
         }
       }
+    },
+    "主面板": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Main Panel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主面板"
+          }
+        }
+      }
+    },
+    "在「文本输入 → 编辑」中设置是否在菜单栏显示输入法菜单。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under Text Input, click Edit to choose whether the Input menu appears in the menu bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「文本输入 → 编辑」中设置是否在菜单栏显示输入法菜单。"
+          }
+        }
+      }
+    },
+    "在系统键盘设置中管理": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Managed in Keyboard settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系统键盘设置中管理"
+          }
+        }
+      }
+    },
+    "始终隐藏区标记": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always-hidden section marker"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终隐藏区标记"
+          }
+        }
+      }
+    },
+    "将箭头和眼睛标记放在 MacTools 左侧。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place the arrow and eye icon to the left of MacTools."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将箭头和眼睛标记放在 MacTools 左侧。"
+          }
+        }
+      }
+    },
+    "工具箱菜单": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toolbox Menu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具箱菜单"
+          }
+        }
+      }
+    },
+    "已恢复菜单栏显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu bar visibility restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复菜单栏显示。"
+          }
+        }
+      }
+    },
+    "打开系统键盘设置…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Keyboard Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开系统键盘设置…"
+          }
+        }
+      }
+    },
+    "托盘图标左键": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left-click on MacTools Icon"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "托盘图标左键"
+          }
+        }
+      }
+    },
+    "无法核实选中项目、分区标记或输入状态。未发送事件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected item, section marker or input state could not be verified. No events were sent."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核实选中项目、分区标记或输入状态。未发送事件。"
+          }
+        }
+      }
+    },
+    "未能核验移动。已恢复显示，请检查项目当前位置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The move could not be verified. Visibility was restored. Check the current position of the item."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能核验移动。已恢复显示，请检查项目当前位置。"
+          }
+        }
+      }
+    },
+    "桌面工具箱 · 右键打开菜单": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacTools · Right-click for the toolbox menu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "桌面工具箱 · 右键打开菜单"
+          }
+        }
+      }
+    },
+    "眼睛标记左侧始终隐藏，标记和箭头之间可收起，箭头右侧常显。按 ⌘ 可移动项目、箭头或标记。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items left of the eye icon are always hidden. Items between the eye and arrow can be collapsed. Items right of the arrow stay visible. Hold ⌘ to drag the icons, arrow or eye icon."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "眼睛标记左侧始终隐藏，标记和箭头之间可收起，箭头右侧常显。按 ⌘ 可移动项目、箭头或标记。"
+          }
+        }
+      }
+    },
+    "请将 MacTools、箭头和眼睛标记显示在同一屏幕的菜单栏。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place MacTools, the arrow and the eye icon on the same display's menu bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请将 MacTools、箭头和眼睛标记显示在同一屏幕的菜单栏。"
+          }
+        }
+      }
+    },
+    "输入法菜单": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input Menu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入法菜单"
+          }
+        }
+      }
+    },
+    "从 MacTools 右键菜单选择「整理菜单栏…」。点击箭头展开普通隐藏区。按 ⌥ 点击展开全部，再按 ⌘ 拖动图标。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right-click MacTools and choose Arrange Menu Bar. Click the arrow to reveal the hidden section. Option-click to show both hidden sections, then Command-drag icons."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 MacTools 右键菜单选择「整理菜单栏…」。点击箭头展开普通隐藏区。按 ⌥ 点击展开全部，再按 ⌘ 拖动图标。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -178,6 +178,18 @@ final class HostActions: NSObject, NSWindowDelegate {
 
     func setStatusMenuOpen(_ open: Bool) { sections.setStatusMenuOpen(open) }
 
+    /// Opens the configured destination. The entry presents the AppKit menu when the action requests it.
+    func openStatusItemDestination() -> Bool {
+        switch menuBar.statusItemClickAction {
+        case .mainPanel: openSettings(selecting: .general)
+        case .launcher: showLauncher()
+        case .notes: showNotes()
+        case .menuBarItems: openMenuBarInventory()
+        case .toolboxMenu: return false
+        }
+        return true
+    }
+
     func restoreKeyboard() { keyboardCommands.restoreDefault() }
 
     func pauseInput() {

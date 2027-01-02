@@ -219,7 +219,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
     @objc private func restoreShelving() {
         if sections.hasDividers {
             sections.restore()
-            actionFeedback.stringValue = localized("已移除两个分隔线并恢复显示。")
+            actionFeedback.stringValue = localized("已恢复菜单栏显示。")
             reload()
             return
         }
@@ -353,7 +353,11 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
         let application = item.applicationName
         var details = [application == "未知应用" ? localized(application) : application]
         if let section = sections.section(of: item) { details.append(section.name) }
-        if item.isKnownLocked { details.append(localized("系统锁定")) }
+        if item.isInputSourceMenu {
+            details.append(localized("在系统键盘设置中管理"))
+        } else if item.isKnownLocked {
+            details.append(localized("系统锁定"))
+        }
         let detail = NSTextField(labelWithString: details.joined(separator: " · "))
         detail.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         detail.textColor = .secondaryLabelColor

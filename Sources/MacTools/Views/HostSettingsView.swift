@@ -137,6 +137,19 @@ struct HostSettingsView: View {
                     .accessibilityValue(moduleStatus(for: page).title)
                 }
             }
+            Section {
+                Picker(localized("托盘图标左键"), selection: Binding(
+                    get: { menuBar.statusItemClickAction },
+                    set: { menuBar.setStatusItemClickAction($0) }
+                )) {
+                    ForEach(StatusItemClickAction.allCases, id: \.self) { action in
+                        Text(statusItemClickTitle(action)).tag(action)
+                    }
+                }
+                if let problem = menuBar.problem {
+                    Text(problem).font(.callout).foregroundStyle(.secondary)
+                }
+            }
             Section(localized("登录")) {
                 Toggle(localized("登录时启动"), isOn: Binding(
                     get: { loginItem.isRegistered },
@@ -153,6 +166,16 @@ struct HostSettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func statusItemClickTitle(_ action: StatusItemClickAction) -> String {
+        switch action {
+        case .mainPanel: localized("主面板")
+        case .launcher: localized("启动器")
+        case .notes: localized("便签")
+        case .menuBarItems: localized("菜单栏项目")
+        case .toolboxMenu: localized("工具箱菜单")
+        }
     }
 
     private func moduleStatus(for page: SettingsPage) -> ModuleStatus {
@@ -281,13 +304,20 @@ struct HostSettingsView: View {
                 .help(localized("鼠标停留在菜单栏或有菜单打开时暂停。结束操作后重新计时。"))
                 .disabled(menuBar.settings.menuBarAutoCollapse == false)
                 if menuBar.settings.menuBarEnabled {
-                    Text(localized("从 MacTools 菜单选择「整理菜单栏…」。点击箭头展开普通隐藏区。按 ⌥ 点击展开全部，再按 ⌘ 拖动图标。"))
+                    Text(localized("从 MacTools 右键菜单选择「整理菜单栏…」。点击箭头展开普通隐藏区。按 ⌥ 点击展开全部，再按 ⌘ 拖动图标。"))
                         .foregroundStyle(.secondary)
                 }
                 Button(localized("打开系统权限设置…")) { menuBar.openPrivacySettings() }
                 Button(localized("打开菜单栏项目…"), action: showMenuBarInventory)
                 if let problem = menuBar.problem {
                     Text(problem).font(.callout).foregroundStyle(.secondary)
+                }
+            }
+            if let keyboardSettings = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
+                Section(localized("输入法菜单")) {
+                    Link(localized("打开系统键盘设置…"), destination: keyboardSettings)
+                    Text(localized("在「文本输入 → 编辑」中设置是否在菜单栏显示输入法菜单。"))
+                        .foregroundStyle(.secondary)
                 }
             }
         }

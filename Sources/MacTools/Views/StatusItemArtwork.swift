@@ -24,20 +24,14 @@ enum StatusItemArtwork {
         return image
     }
 
-    static let expandHiddenItems = makeVisibilityControl(expanded: false)
-    static let collapseHiddenItems = makeVisibilityControl(expanded: true)
+    static let expandHiddenItems = makeChevron(pointsRight: false)
+    static let collapseHiddenItems = makeChevron(pointsRight: true)
 
-    private static func makeVisibilityControl(expanded: Bool) -> NSImage {
-        let image = NSImage(size: NSSize(width: 22, height: 18), flipped: false) { _ in
-            if expanded {
-                NSColor.black.setFill()
-                NSBezierPath(roundedRect: NSRect(x: 3.4, y: 4, width: 1.2, height: 10),
-                             xRadius: 0.6, yRadius: 0.6).fill()
-            }
+    private static func makeChevron(pointsRight: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
             NSColor.black.setStroke()
-
-            let side: CGFloat = expanded ? 12 : 18
-            let tip: CGFloat = expanded ? 18 : 12
+            let side: CGFloat = pointsRight ? 6 : 12
+            let tip: CGFloat = pointsRight ? 12 : 6
             let arrow = NSBezierPath()
             arrow.move(to: NSPoint(x: side, y: 12.5))
             arrow.line(to: NSPoint(x: tip, y: 9))
@@ -52,20 +46,11 @@ enum StatusItemArtwork {
         return image
     }
 
-    static let alwaysHiddenDivider = makeDivider(segments: [3.0, 6.8, 10.6].map {
-        NSRect(x: 3.35, y: $0, width: 1.3, height: 2.4)
-    })
-
-    private static func makeDivider(segments: [NSRect]) -> NSImage {
-        let image = NSImage(size: NSSize(width: 8, height: 16), flipped: false) { _ in
-            NSColor.black.setFill()
-            for segment in segments {
-                NSBezierPath(roundedRect: segment, xRadius: 0.6, yRadius: 0.6).fill()
-            }
-            return true
-        }
-        image.isTemplate = true
+    static let alwaysHiddenMarker: NSImage? = {
+        let image = NSImage(systemSymbolName: "eye.slash", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 11, weight: .medium))
+        image?.isTemplate = true
         return image
-    }
+    }()
 }
 #endif

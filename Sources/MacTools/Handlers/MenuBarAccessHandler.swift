@@ -27,6 +27,8 @@ final class MenuBarAccessHandler: ObservableObject {
                      runtime: recoveryNeeded ? .needsAttention : (running ? .running : .idle))
     }
 
+    var statusItemClickAction: StatusItemClickAction { MenuBarPreferences.statusItemClickAction(for: settings) }
+
     func refresh() {
         authorized = accessibility.granted
         guard !settingsLoaded else { return }
@@ -63,6 +65,10 @@ final class MenuBarAccessHandler: ObservableObject {
 
     func setCollapseDelay(_ delay: Int) {
         if update(.collapseDelay(delay)) { onCollapseChanged() }
+    }
+
+    func setStatusItemClickAction(_ action: StatusItemClickAction) {
+        _ = update(.statusItemClick(action))
     }
 
     private func update(_ edit: MenuBarPreferences.Edit) -> Bool {

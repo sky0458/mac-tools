@@ -115,6 +115,26 @@ struct SettingsRepositoryTests {
         #expect(try shortcuts.chosen(for: .launcher) == Shortcut(keyCode: 49, keyLabel: "空格", modifiers: .option))
     }
 
+    @Test func leftClickDefaultsToTheMainPanelAndKeepsItsConfiguredDestination() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appendingPathComponent("settings.json")
+        let repository = SettingsRepository(file: file)
+        let preferences = MenuBarPreferences(repository: repository)
+        try repository.save(SavedSettings(menuBarEnabled: true, menuBarCollapseDelay: 7))
+
+        #expect(MenuBarPreferences.statusItemClickAction(for: try repository.read()) == .mainPanel)
+        try preferences.change(.statusItemClick(.launcher))
+        let saved = try SettingsRepository(file: file).read()
+        #expect(MenuBarPreferences.statusItemClickAction(for: saved) == .launcher)
+        #expect(saved.menuBarEnabled && saved.menuBarCollapseDelay == 7)
+
+        let future = Data(#"{"schemaVersion":1,"menuBarEnabled":true,"statusItemClickAction":"futureWindow"}"#.utf8)
+        let decoded = try JSONDecoder().decode(SavedSettings.self, from: future)
+        #expect(decoded.menuBarEnabled)
+        #expect(MenuBarPreferences.statusItemClickAction(for: decoded) == .mainPanel)
+    }
+
     @Test func persistsChosenIntentAcrossInstances() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }

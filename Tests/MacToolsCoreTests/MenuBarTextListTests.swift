@@ -63,6 +63,17 @@ struct MenuBarTextListTests {
         #expect(!item(7, title: "AudioVideoModule", bundle: "com.apple.controlcenter").isKnownLocked)
     }
 
+    @Test func recognizesTheSystemInputMenuIndependentlyOfItsCurrentLanguage() {
+        let system = item(1, title: "简体拼音", bundle: "com.apple.TextInputMenuAgent")
+        let agent = MenuBarTextItem(id: 2, pid: 30, appName: "MenuBarAgent", title: "ABC", bundleID: "com.apple.MenuBarAgent",
+                                    displayID: 1, minX: 120, isInputSourceMenu: true)
+        let app = item(3, title: "简体拼音", bundle: "org.example.inputmethod")
+
+        #expect(system.isInputSourceMenu && system.isKnownLocked && system.name == "输入法菜单")
+        #expect(agent.isInputSourceMenu && agent.isKnownLocked && agent.name == "输入法菜单")
+        #expect(!app.isInputSourceMenu && !app.isKnownLocked)
+    }
+
     @Test func searchMatchesDisplayedNameAndApplicationWithoutCaseOrAccents() {
         let weather = item(1, app: "Café Companion", title: "Météo")
         let clock = item(2, app: "控制中心", title: "Clock", bundle: "com.apple.controlcenter")

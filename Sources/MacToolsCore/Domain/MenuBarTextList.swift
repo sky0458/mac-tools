@@ -9,13 +9,15 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
     public let minX: Double
     public let ownerStartedAt: Date?
     public let accessibilityFrame: CGRect?
+    public let isInputSourceMenu: Bool
 
     private let appName: String?
     fileprivate let title: String?
 
     public init(
         id: UInt32, pid: Int32, appName: String?, title: String?, bundleID: String?,
-        displayID: UInt32, minX: Double, ownerStartedAt: Date? = nil, accessibilityFrame: CGRect? = nil
+        displayID: UInt32, minX: Double, ownerStartedAt: Date? = nil, accessibilityFrame: CGRect? = nil,
+        isInputSourceMenu: Bool = false
     ) {
         self.id = id
         self.pid = pid
@@ -26,6 +28,7 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
         self.minX = minX
         self.ownerStartedAt = ownerStartedAt
         self.accessibilityFrame = accessibilityFrame
+        self.isInputSourceMenu = isInputSourceMenu || Self.isInputSourceMenuOwner(bundleID)
     }
 
     public var name: String {
@@ -52,8 +55,14 @@ public struct MenuBarTextItem: Equatable, Sendable, Identifiable {
         lockedItemName != nil
     }
 
+    /// The TextInputMenuAgent owns the system input source indicator on versions that expose its owner directly.
+    public static func isInputSourceMenuOwner(_ bundleID: String?) -> Bool {
+        bundleID?.caseInsensitiveCompare("com.apple.TextInputMenuAgent") == .orderedSame
+    }
+
     private var lockedItemName: String? {
-        switch (bundleID, title) {
+        if isInputSourceMenu { return "输入法菜单" }
+        return switch (bundleID, title) {
         case ("com.apple.controlcenter", "Clock"), ("com.apple.MenuBarAgent", "Clock"): "时钟"
         case ("com.apple.controlcenter", "BentoBox"), ("com.apple.MenuBarAgent", "BentoBox"): "控制中心"
         case ("com.apple.systemuiserver", "Siri"): "Siri"

@@ -14,6 +14,7 @@ struct MenuBarAccessibilityInventory {
         let frame: CGRect
         let display: UInt32
         let systemControl: Bool
+        let isInputSourceMenu: Bool
     }
 
     struct Reading: Sendable {
@@ -107,14 +108,16 @@ struct MenuBarAccessibilityInventory {
 
     private static func makeItem(_ element: AXUIElement, child: AXUIElement?, app: RunningApp,
                                  frame: CGRect, display: UInt32) -> Item {
-        let system = app.bundle == agentBundle || app.bundle == "com.apple.controlcenter"
+        let inputSourceOwner = MenuBarTextItem.isInputSourceMenuOwner(app.bundle)
+        let system = app.bundle == agentBundle || app.bundle == "com.apple.controlcenter" || inputSourceOwner
         let title = string(kAXTitleAttribute, of: element)
         let identifier = system ? (child.flatMap { string(kAXIdentifierAttribute, of: $0) }
             ?? string(kAXIdentifierAttribute, of: element)) : nil
         return Item(pid: app.pid, bundle: app.bundle,
                     title: system ? systemTitle(identifier,
                                                 fallback: title ?? string(kAXDescriptionAttribute, of: element)) : title,
-                    frame: frame, display: display, systemControl: system)
+                    frame: frame, display: display, systemControl: system,
+                    isInputSourceMenu: inputSourceOwner || identifier == "com.apple.menuextra.textinput")
     }
 
     private static func systemTitle(_ identifier: String?, fallback: String?) -> String? {

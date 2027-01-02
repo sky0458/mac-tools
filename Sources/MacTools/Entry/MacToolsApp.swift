@@ -23,6 +23,7 @@ enum MacToolsApp {
 private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let actions = HostActions()
     private var statusItem: NSStatusItem?
+    private var statusMenu: NSMenu?
     private weak var launcherMenuItem: NSMenuItem?
     private weak var notesMenuItem: NSMenuItem?
     private weak var notesVisibilityItem: NSMenuItem?
@@ -31,8 +32,11 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
             button.image = StatusItemArtwork.make()
-            button.toolTip = localized("桌面工具箱")
+            button.toolTip = localized("桌面工具箱 · 右键打开菜单")
             button.setAccessibilityLabel(localized("桌面工具箱"))
+            button.target = self
+            button.action = #selector(pressStatusItem(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
         let menu = NSMenu()
         launcherMenuItem = addCommand(localized("启动器…"), symbol: "square.grid.2x2", action: #selector(showLauncher), to: menu)
@@ -51,7 +55,7 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         addCommand(localized("设置…"), symbol: "gearshape", action: #selector(showSettings), key: ",", to: menu)
         addCommand(localized("退出桌面工具箱"), symbol: "power", action: #selector(quitApplication), key: "q", to: menu)
         menu.delegate = self
-        item.menu = menu
+        statusMenu = menu
         statusItem = item
         actions.setEntrance(item)
         actions.start()
@@ -65,6 +69,20 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
             self, selector: #selector(sessionDeactivated), name: NSWorkspace.sessionDidResignActiveNotification, object: nil
         )
         PerformanceTrace.mark("Menu Bar Ready")
+    }
+
+    @objc private func pressStatusItem(_ sender: NSStatusBarButton) {
+        let event = NSApp.currentEvent
+        let modifiers = event?.modifierFlags ?? []
+        if event?.type != .rightMouseUp, !modifiers.contains(.control) {
+            guard !modifiers.contains(.command) else { return }
+            if actions.openStatusItemDestination() { return }
+        }
+        guard let statusItem, let statusMenu, statusItem.menu == nil else { return }
+        // AppKit anchors and tracks the context menu at the actual status item.
+        statusItem.menu = statusMenu
+        defer { statusItem.menu = nil }
+        sender.performClick(nil)
     }
 
     @discardableResult

@@ -18,6 +18,8 @@ MacTools adapts the MenuBarAgent and `AXExtrasMenuBar` inventory from `Accessibi
 
 The menu bar interaction monitor follows the native popup detection in `AutoCollapsePopupGuard.swift`, using window layer and geometry to defer the countdown while a menu is open.
 
+Removing the unused always-hidden status item from the native menu bar follows `setSeparatorsVisible` in `NativeVisibilityEngine.swift` so the system can reclaim its space.
+
 [Source at the reviewed revision](https://github.com/consolelabs/hidden/tree/8b35f7328f96ec22d63a684e67c32d36cbc79d87)
 
 ## Scroll Reverser

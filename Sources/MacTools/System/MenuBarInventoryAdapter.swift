@@ -51,7 +51,7 @@ struct MenuBarInventoryAdapter {
             let (name, launched) = names[row.pid] ?? (nil, nil)
             return MenuBarTextItem(id: UInt32(index + 1), pid: row.pid, appName: name, title: row.title,
                                    bundleID: row.bundle, displayID: row.display, minX: Double(row.frame.minX),
-                                   ownerStartedAt: launched, accessibilityFrame: row.frame)
+                                   ownerStartedAt: launched, accessibilityFrame: row.frame, isInputSourceMenu: row.isInputSourceMenu)
         }
     }
 

@@ -15,11 +15,12 @@ public struct SavedSettings: Codable, Equatable, Sendable {
     public var legacyKeyboardProfiles: [KeySwitchMigrationPreview.Profile]?
     public var launcherEnabled: Bool?
     public var notesEnabled: Bool?
+    public var statusItemClickAction: StatusItemClickAction?
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, menuBarEnabled, settingsShortcut, menuBarCollapseDelay, verticalScroll
         case launcherShortcut, notesShortcut, menuBarAutoCollapse, menuBarShortcuts, keyboard, keyboardShortcuts
-        case legacyKeyboardProfiles, launcherEnabled, notesEnabled
+        case legacyKeyboardProfiles, launcherEnabled, notesEnabled, statusItemClickAction
     }
 
     public init(
@@ -29,7 +30,8 @@ public struct SavedSettings: Codable, Equatable, Sendable {
         menuBarAutoCollapse: Bool? = nil, menuBarShortcuts: [String: Shortcut]? = nil,
         keyboard: KeyboardPreferences? = nil, keyboardShortcuts: [String: ShortcutPreference]? = nil,
         legacyKeyboardProfiles: [KeySwitchMigrationPreview.Profile]? = nil,
-        launcherEnabled: Bool? = nil, notesEnabled: Bool? = nil
+        launcherEnabled: Bool? = nil, notesEnabled: Bool? = nil,
+        statusItemClickAction: StatusItemClickAction? = nil
     ) {
         schemaVersion = 1
         self.menuBarEnabled = menuBarEnabled
@@ -45,6 +47,7 @@ public struct SavedSettings: Codable, Equatable, Sendable {
         self.legacyKeyboardProfiles = legacyKeyboardProfiles
         self.launcherEnabled = launcherEnabled
         self.notesEnabled = notesEnabled
+        self.statusItemClickAction = statusItemClickAction
     }
 
     public init(from decoder: Decoder) throws {
@@ -65,6 +68,8 @@ public struct SavedSettings: Codable, Equatable, Sendable {
         legacyKeyboardProfiles = try container.decodeIfPresent([KeySwitchMigrationPreview.Profile].self, forKey: .legacyKeyboardProfiles)
         launcherEnabled = try container.decodeIfPresent(Bool.self, forKey: .launcherEnabled)
         notesEnabled = try container.decodeIfPresent(Bool.self, forKey: .notesEnabled)
+        let clickAction = try container.decodeIfPresent(String.self, forKey: .statusItemClickAction)
+        statusItemClickAction = clickAction.flatMap(StatusItemClickAction.init(rawValue:))
     }
 }
 
