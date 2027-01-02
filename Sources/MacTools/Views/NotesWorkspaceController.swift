@@ -572,7 +572,6 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             let workspace = try await self.notes.select(choice)
             if workspace.id != previousID || self.notes.reference?.directory.standardizedFileURL != previousLocation {
                 for panel in oldPanels { panel.close() }
-                self.lastFocusedEditor = nil
                 self.lastBackup = nil
                 self.search.stringValue = ""
                 self.showRows(workspace, filter: .all)

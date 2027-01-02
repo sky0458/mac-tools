@@ -82,9 +82,9 @@ private final class ApplicationEntry: NSObject, NSApplicationDelegate, NSMenuDel
         // Present windows after AppKit has finished tracking the status item click.
         RunLoop.main.perform(inModes: [.default]) { [weak self, weak sender] in
             MainActor.assumeIsolated {
-                guard let self, let sender, statusItem?.button === sender, !presentingStatusMenu else { return }
-                if !opensMenu, actions.openStatusItemDestination() { return }
-                showStatusMenu(from: sender)
+                guard let self, let sender, self.statusItem?.button === sender, !self.presentingStatusMenu else { return }
+                if !opensMenu, self.actions.openStatusItemDestination() { return }
+                self.showStatusMenu(from: sender)
             }
         }
     }
