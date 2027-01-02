@@ -19,7 +19,7 @@ public enum MenuBarExposure: Equatable, Sendable {
 
 /// An observed arrangement of menu bar windows around two owned dividers.
 public struct MenuBarSectionLayout: Equatable, Sendable {
-    public enum Section: Int, CaseIterable, Equatable, Sendable { case visible, hidden, alwaysHidden }
+    public enum Section: Int, CaseIterable, Codable, Equatable, Sendable { case visible, hidden, alwaysHidden }
 
     private let dividerIDs: Set<UInt32>
     private let controlPID: Int32

@@ -7,10 +7,10 @@ import AppKit
 final class MenuBarDragMonitor {
     private var global: Any?
     private var local: Any?
-    private var tracking = false
-    private var completed: (() -> Void)?
+    private var origin: CGPoint?
+    private var completed: ((CGPoint) -> Void)?
 
-    func start(completed: @escaping () -> Void) {
+    func start(completed: @escaping (CGPoint) -> Void) {
         guard self.completed == nil else { return }
         self.completed = completed
         let events: NSEvent.EventTypeMask = [.leftMouseDown, .leftMouseUp]
@@ -29,17 +29,19 @@ final class MenuBarDragMonitor {
         global = nil
         local = nil
         completed = nil
-        tracking = false
+        origin = nil
     }
 
     private func observe(_ event: NSEvent) {
         if event.type == .leftMouseDown {
-            tracking = event.modifierFlags.contains(.command) && event.cgEvent.map { cgEvent in
-                MenuBarDisplays.current().contains { $0.band.contains(cgEvent.location) }
-            } == true
-        } else if tracking {
-            tracking = false
-            completed?()
+            origin = nil
+            guard event.modifierFlags.contains(.command), let point = event.cgEvent?.location,
+                  MenuBarDisplays.current().contains(where: { $0.band.contains(point) }) else { return }
+            origin = point
+        } else if let from = origin {
+            origin = nil
+            guard let to = event.cgEvent?.location, hypot(to.x - from.x, to.y - from.y) >= 3 else { return }
+            completed?(from)
         }
     }
 }

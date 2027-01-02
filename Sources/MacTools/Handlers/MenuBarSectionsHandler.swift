@@ -56,7 +56,10 @@ final class MenuBarSectionsHandler {
     private var hiddenDivider: NSStatusItem?
     private var layout: MenuBarSectionLayout?
     private var nativeLayout: MenuBarNativeLayout?
+    private var nativeObservation: MenuBarNativeLayout?
     private var nativeInventory: [MenuBarTextItem] = []
+    private var nativeBoundaryFrames: [CGRect] = []
+    private var pendingNativeDrag: MenuBarNativeLayout.Drag?
     private var displayID: UInt32?
     private var exposure: MenuBarExposure = .all
     private var returnFromAlways: MenuBarExposure = .collapsed
@@ -71,6 +74,7 @@ final class MenuBarSectionsHandler {
     private var spaceObserver: (any NSObjectProtocol)?
     private var launchObserver: (any NSObjectProtocol)?
     private var nativeReadbackTask: Task<Void, Never>?
+    private var resumeLayoutTask: Task<Void, Never>?
     private var undoMoves: [CompletedMove] = []
 
     private var arrangementInstructions: String {
@@ -98,7 +102,7 @@ final class MenuBarSectionsHandler {
         hiddenDivider = makeDivider("H")
         alwaysDivider = makeDivider("A")
         updateDividerArtwork()
-        dragMonitor.start { [weak self] in self?.readAfterDrag() }
+        dragMonitor.start { [weak self] point in self?.readAfterDrag(from: point) }
         observeEnvironment()
         onLayoutChanged?()
         readAfterDrag()
@@ -146,7 +150,38 @@ final class MenuBarSectionsHandler {
     }
 
     func move(_ selection: MenuBarTextItem, to destination: Destination) async -> Feedback {
-        await move(selection, target: .section(destination))
+        if usesNativeLayout { return await assignNativeSection(destination, to: selection) }
+        return await move(selection, target: .section(destination))
+    }
+
+    private func assignNativeSection(_ destination: Destination, to selection: MenuBarTextItem) async -> Feedback {
+        guard enabled, !changing, !selection.isKnownLocked, let bundle = selection.bundleID else {
+            return failure(localized("此菜单栏项目暂不可调整分区。"))
+        }
+        if !hasDividers {
+            let setup = prepare()
+            guard setup.succeeded else { return setup }
+        }
+        if nativeLayout == nil {
+            dragRead?.cancel()
+            let result = await readNativeLayout(transaction: generation)
+            guard result.succeeded else { return result }
+        }
+        guard let layout = nativeLayout, nativeObservation?.section(for: bundle) != nil, !changing else {
+            return failure(localized("此菜单栏项目暂不可调整分区。"))
+        }
+        let updated = layout.assigning(destination, to: bundle)
+        do {
+            try preferences.change(.nativeSections(updated.sections))
+        } catch {
+            return failure(localized("无法保存菜单栏分区。"))
+        }
+        dragRead?.cancel()
+        pendingNativeDrag = nil
+        nativeLayout = updated
+        onLayoutChanged?()
+        if exposure != .all { return await changeNative(to: exposure) }
+        return success(localized("已保存菜单栏分区。"))
     }
 
     func reorder(_ selection: MenuBarTextItem, direction: MenuBarRelocation.Edge) async -> Feedback {
@@ -335,8 +370,22 @@ final class MenuBarSectionsHandler {
         else if !usesNativeLayout, MenuBarDisplays.identifier(for: entrance?.button?.window?.screen) != displayID { restore() }
     }
 
+    func resumeSavedLayout() {
+        guard usesNativeLayout, !hasDividers, resumeLayoutTask == nil,
+              let saved = try? preferences.load(), saved.nativeMenuBarSections?.isEmpty == false else { return }
+        resumeLayoutTask = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            guard let self else { return }
+            resumeLayoutTask = nil
+            guard !hasDividers, prepare().succeeded else { return }
+            _ = await changeNative(to: .collapsed, confirming: true)
+        }
+    }
+
     func restore() {
         generation += 1
+        resumeLayoutTask?.cancel()
+        resumeLayoutTask = nil
         stopAutoCollapse()
         dragRead?.cancel()
         dragRead = nil
@@ -354,7 +403,10 @@ final class MenuBarSectionsHandler {
         let configured = layout != nil || nativeLayout != nil
         layout = nil
         nativeLayout = nil
+        nativeObservation = nil
         nativeInventory = []
+        nativeBoundaryFrames = []
+        pendingNativeDrag = nil
         displayID = nil
         undoMoves.removeAll()
         exposure = .all
@@ -429,15 +481,16 @@ final class MenuBarSectionsHandler {
         layout = latest
     }
 
-    private func readAfterDrag() {
+    private func readAfterDrag(from point: CGPoint? = nil) {
         guard !changing, exposure == .all else { return }
+        if usesNativeLayout, let point { recordNativeDrag(from: point) }
         stopAutoCollapse()
         dragRead?.cancel()
         let transaction = generation
         dragRead = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
             guard let self, generation == transaction, !changing, exposure == .all else { return }
-            if usesNativeLayout, nativeLayout != nil {
+            if usesNativeLayout {
                 await readNativeLayout(transaction: transaction)
             } else if layout != nil, let snapshot = readLayout(), let latest = captureLayout(in: snapshot) {
                 acceptExposedLayout(latest)
@@ -448,6 +501,22 @@ final class MenuBarSectionsHandler {
             guard generation == transaction, !Task.isCancelled else { return }
             onLayoutChanged?()
             updateCollapseTimer()
+        }
+    }
+
+    private func recordNativeDrag(from point: CGPoint) {
+        if nativeBoundaryFrames.contains(where: { $0.contains(point) }) {
+            pendingNativeDrag = .boundary
+            return
+        }
+        guard pendingNativeDrag != .boundary,
+              let item = nativeInventory.first(where: { $0.accessibilityFrame?.contains(point) == true }),
+              let bundle = item.bundleID, nativeObservation?.section(for: bundle) != nil else { return }
+        if case .items(var bundles) = pendingNativeDrag {
+            bundles.insert(bundle)
+            pendingNativeDrag = .items(bundles)
+        } else {
+            pendingNativeDrag = .items([bundle])
         }
     }
 
@@ -563,10 +632,21 @@ final class MenuBarSectionsHandler {
             ownBundle: bundle) else {
             return failure(localized("系统无法确认部分菜单栏项目的归属。当前图标保持显示。"))
         }
+        let resolved: MenuBarNativeLayout
+        do {
+            let saved = try preferences.load().nativeMenuBarSections ?? [:]
+            resolved = observed.retaining(saved, previous: nativeObservation, drag: pendingNativeDrag)
+            if resolved.sections != saved { try preferences.change(.nativeSections(resolved.sections)) }
+        } catch {
+            return failure(localized("无法保存菜单栏分区。"))
+        }
         if !observed.firstDividerIsLeft { exchangeDividers() }
         displayID = bar.display.id
-        nativeLayout = observed
+        nativeLayout = resolved
+        nativeObservation = observed
         nativeInventory = MenuBarInventoryAdapter.textItems(from: read.items)
+        nativeBoundaryFrames = [first, second]
+        pendingNativeDrag = nil
         return success(arrangementInstructions)
     }
 

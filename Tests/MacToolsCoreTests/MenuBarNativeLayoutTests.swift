@@ -61,6 +61,30 @@ struct MenuBarNativeLayoutTests {
         #expect(makeLayout([item(ordinary, at: 35)], always: 48) == nil)
     }
 
+    @Test func reinstallDoesNotPromoteIconsLeftOfARestoredMarker() throws {
+        let unrelated = "org.example.new"
+        let later = try #require(makeLayout([item(ordinary, at: 10), item(visible, at: 12), item(unrelated, at: 16)]))
+        let saved: [String: MenuBarSectionLayout.Section] = [ordinary: .hidden, alwaysHidden: .alwaysHidden, visible: .visible]
+        let restored = later.retaining(saved)
+
+        #expect(restored.sections == saved.merging([unrelated: .hidden]) { old, _ in old })
+        #expect(restored.allowedBundles(for: .regular, running: [alwaysHidden, ordinary, unrelated], ownBundle: host)
+            == [host, ordinary, visible, unrelated])
+        #expect(later.retaining([:]).hiddenBundles(for: .regular).isEmpty)
+    }
+
+    @Test func aConfirmedDragOnlyChangesTheAffectedAssignments() throws {
+        let before = try #require(makeLayout([item(ordinary, at: 35), item(visible, at: 75)]))
+        let after = try #require(makeLayout([item(ordinary, at: 10), item(visible, at: 32)]))
+        let saved = before.retaining([:]).sections
+
+        #expect(after.retaining(saved, previous: before).sections == saved)
+        #expect(after.retaining(saved, previous: before, drag: .items([ordinary])).sections
+            == [ordinary: .alwaysHidden, visible: .visible])
+        #expect(after.retaining(saved, previous: before, drag: .boundary).sections
+            == [ordinary: .alwaysHidden, visible: .hidden])
+    }
+
     @Test func keepsTheToolboxVisibleBetweenDividersEvenWhenTheyWereCreatedInReverse() throws {
         let layout = try #require(MenuBarNativeLayout(display: 1, firstDivider: frame(50), secondDivider: frame(20),
             items: [item(host, at: 28), item(ordinary, at: 38), item(alwaysHidden, at: 10), item(visible, at: 75)],

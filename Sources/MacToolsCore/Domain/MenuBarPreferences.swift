@@ -9,6 +9,7 @@ public struct MenuBarPreferences {
     public enum Edit {
         case enabled(Bool), automaticCollapse(Bool), collapseDelay(Int)
         case statusItemClick(StatusItemClickAction)
+        case nativeSections([String: MenuBarSectionLayout.Section])
     }
 
     private let repository: SettingsRepository?
@@ -28,6 +29,7 @@ public struct MenuBarPreferences {
             case .automaticCollapse(let enabled): preferences.menuBarAutoCollapse = enabled
             case .collapseDelay(let delay): preferences.menuBarCollapseDelay = min(max(delay, 2), 30)
             case .statusItemClick(let action): preferences.statusItemClickAction = action
+            case .nativeSections(let sections): preferences.nativeMenuBarSections = sections
             }
         }
     }

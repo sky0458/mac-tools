@@ -170,6 +170,7 @@ final class HostActions: NSObject, NSWindowDelegate {
                 let action = binding.action
                 binding.start { [weak self] in self?.performMenuBarShortcut(action) }
             }
+            sections.resumeSavedLayout()
         } else {
             for binding in menuBarShortcuts { binding.stop() }
             restoreMenuBar()

@@ -144,6 +144,21 @@ struct SettingsRepositoryTests {
         #expect(try SettingsRepository(file: file).read().menuBarEnabled)
     }
 
+    @Test func persistsNativeAssignmentsAlongsideTheExistingTrayAction() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("settings.json")
+        let repository = SettingsRepository(file: file)
+        try repository.save(SavedSettings(menuBarEnabled: true, statusItemClickAction: .launcher))
+        #expect(try repository.read().nativeMenuBarSections == nil)
+
+        let sections: [String: MenuBarSectionLayout.Section] = ["example.one": .hidden, "example.two": .alwaysHidden]
+        try MenuBarPreferences(repository: repository).change(.nativeSections(sections))
+        let reloaded = try SettingsRepository(file: file).read()
+        #expect(reloaded.nativeMenuBarSections == sections)
+        #expect(MenuBarPreferences.statusItemClickAction(for: reloaded) == .launcher)
+    }
+
     @Test func preservesMalformedSettingsForRecovery() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }

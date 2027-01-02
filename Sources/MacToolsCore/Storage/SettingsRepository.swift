@@ -16,11 +16,12 @@ public struct SavedSettings: Codable, Equatable, Sendable {
     public var launcherEnabled: Bool?
     public var notesEnabled: Bool?
     public var statusItemClickAction: StatusItemClickAction?
+    public var nativeMenuBarSections: [String: MenuBarSectionLayout.Section]?
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, menuBarEnabled, settingsShortcut, menuBarCollapseDelay, verticalScroll
         case launcherShortcut, notesShortcut, menuBarAutoCollapse, menuBarShortcuts, keyboard, keyboardShortcuts
-        case legacyKeyboardProfiles, launcherEnabled, notesEnabled, statusItemClickAction
+        case legacyKeyboardProfiles, launcherEnabled, notesEnabled, statusItemClickAction, nativeMenuBarSections
     }
 
     public init(
@@ -31,7 +32,8 @@ public struct SavedSettings: Codable, Equatable, Sendable {
         keyboard: KeyboardPreferences? = nil, keyboardShortcuts: [String: ShortcutPreference]? = nil,
         legacyKeyboardProfiles: [KeySwitchMigrationPreview.Profile]? = nil,
         launcherEnabled: Bool? = nil, notesEnabled: Bool? = nil,
-        statusItemClickAction: StatusItemClickAction? = nil
+        statusItemClickAction: StatusItemClickAction? = nil,
+        nativeMenuBarSections: [String: MenuBarSectionLayout.Section]? = nil
     ) {
         schemaVersion = 1
         self.menuBarEnabled = menuBarEnabled
@@ -48,6 +50,7 @@ public struct SavedSettings: Codable, Equatable, Sendable {
         self.launcherEnabled = launcherEnabled
         self.notesEnabled = notesEnabled
         self.statusItemClickAction = statusItemClickAction
+        self.nativeMenuBarSections = nativeMenuBarSections
     }
 
     public init(from decoder: Decoder) throws {
@@ -70,6 +73,8 @@ public struct SavedSettings: Codable, Equatable, Sendable {
         notesEnabled = try container.decodeIfPresent(Bool.self, forKey: .notesEnabled)
         let clickAction = try container.decodeIfPresent(String.self, forKey: .statusItemClickAction)
         statusItemClickAction = clickAction.flatMap(StatusItemClickAction.init(rawValue:))
+        let sections = try container.decodeIfPresent([String: Int].self, forKey: .nativeMenuBarSections)
+        nativeMenuBarSections = sections?.compactMapValues(MenuBarSectionLayout.Section.init(rawValue:))
     }
 }
 

@@ -94,7 +94,7 @@ final class MenuBarListController: NSViewController, NSTableViewDataSource, NSTa
             NSButton(title: localized("整理菜单栏…"), target: self, action: #selector(showForDragging)),
         ]
         let sectionActions = NSStackView(views: sections.usesNativeLayout
-            ? configure + [NSButton(title: localized("恢复显示"), target: self, action: #selector(restoreShelving))]
+            ? configure + [destination, move, NSButton(title: localized("恢复显示"), target: self, action: #selector(restoreShelving))]
             : configure + [destination, move])
         sectionActions.orientation = .horizontal
         sectionActions.spacing = 10

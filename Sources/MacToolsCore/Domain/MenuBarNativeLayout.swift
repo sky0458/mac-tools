@@ -6,6 +6,10 @@ public struct MenuBarNativeLayout: Equatable, Sendable {
         case verified, incomplete, hiddenItemsVisible
     }
 
+    public enum Drag: Equatable, Sendable {
+        case items(Set<String>), boundary
+    }
+
     public struct Item: Sendable {
         public let bundle: String?
         public let frame: CGRect
@@ -20,7 +24,7 @@ public struct MenuBarNativeLayout: Equatable, Sendable {
         }
     }
 
-    private let sections: [String: MenuBarSectionLayout.Section]
+    public let sections: [String: MenuBarSectionLayout.Section]
     public let firstDividerIsLeft: Bool
 
     /// Rebuilds the layout from a fully exposed bar and the observed divider order.
@@ -49,6 +53,38 @@ public struct MenuBarNativeLayout: Equatable, Sendable {
             if sections[bundle].map({ $0.rawValue > section.rawValue }) ?? true { sections[bundle] = section }
         }
         self.sections = sections
+    }
+
+    private init(sections: [String: MenuBarSectionLayout.Section], firstDividerIsLeft: Bool) {
+        self.sections = sections
+        self.firstDividerIsLeft = firstDividerIsLeft
+    }
+
+    /// A restored marker can land among existing icons. Only a deliberate crossing changes a remembered assignment.
+    public func retaining(_ saved: [String: MenuBarSectionLayout.Section],
+                          previous: Self? = nil, drag: Drag? = nil) -> Self {
+        var assignments = saved
+        for (bundle, section) in sections {
+            let dragged: Bool
+            switch drag {
+            case .boundary: dragged = true
+            case .items(let bundles): dragged = bundles.contains(bundle)
+            case nil: dragged = false
+            }
+            if dragged, let former = previous?.section(for: bundle), former != section {
+                assignments[bundle] = section
+            } else if assignments[bundle] == nil {
+                assignments[bundle] = section == .alwaysHidden ? .hidden : section
+            }
+        }
+        return Self(sections: assignments, firstDividerIsLeft: firstDividerIsLeft)
+    }
+
+    /// Assigns an identified app directly from the menu bar list.
+    public func assigning(_ section: MenuBarSectionLayout.Section, to bundle: String) -> Self {
+        var assignments = sections
+        assignments[bundle] = section
+        return Self(sections: assignments, firstDividerIsLeft: firstDividerIsLeft)
     }
 
     public func section(for bundle: String?) -> MenuBarSectionLayout.Section? {
