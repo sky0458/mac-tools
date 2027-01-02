@@ -6,6 +6,15 @@ public enum MenuBarExposure: Equatable, Sendable {
 
     /// An ordinary click expands the hidden items or collapses the expanded bar.
     public var ordinaryToggleTarget: Self { self == .collapsed ? .regular : .collapsed }
+
+    /// The visible section is always shown. The two hidden sections have separate reveal levels.
+    public func shows(_ section: MenuBarSectionLayout.Section) -> Bool {
+        switch section {
+        case .visible: true
+        case .hidden: self != .collapsed
+        case .alwaysHidden: self == .all
+        }
+    }
 }
 
 /// An observed arrangement of menu bar windows around two owned dividers.
@@ -102,9 +111,9 @@ public struct MenuBarSectionLayout: Equatable, Sendable {
         guard Set(positions.keys).isSubset(of: baseline) else { return false }
 
         let expectations = [
-            (members: alwaysHidden, shown: exposure == .all),
-            (members: hidden, shown: exposure != .collapsed),
-            (members: right, shown: true),
+            (members: alwaysHidden, shown: exposure.shows(.alwaysHidden)),
+            (members: hidden, shown: exposure.shows(.hidden)),
+            (members: right, shown: exposure.shows(.visible)),
         ]
         for (members, shown) in expectations {
             for (id, owner) in members {

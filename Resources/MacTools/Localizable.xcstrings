@@ -15233,19 +15233,36 @@
         }
       }
     },
-    "从 MacTools 菜单选择「整理菜单栏…」。点击实线右侧的箭头展开或收起，按 ⌥ 点击切换全部。": {
+    "从 MacTools 菜单选择「整理菜单栏…」。点击箭头展开普通隐藏区。按 ⌥ 点击展开全部，再按 ⌘ 拖动图标。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose Arrange Menu Bar from the MacTools menu. Click the arrow to the right of the solid divider to expand or collapse items. Option-click to toggle all items."
+            "value": "Choose Arrange Menu Bar from the MacTools menu. Click the arrow to reveal the hidden section. Option-click to show both hidden sections, then Command-drag icons."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从 MacTools 菜单选择「整理菜单栏…」。点击实线右侧的箭头展开或收起，按 ⌥ 点击切换全部。"
+            "value": "从 MacTools 菜单选择「整理菜单栏…」。点击箭头展开普通隐藏区。按 ⌥ 点击展开全部，再按 ⌘ 拖动图标。"
+          }
+        }
+      }
+    },
+    "鼠标停留在菜单栏或有菜单打开时暂停。结束操作后重新计时。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The countdown pauses while the pointer is on the menu bar or a menu is open. It restarts when you finish."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标停留在菜单栏或有菜单打开时暂停。结束操作后重新计时。"
           }
         }
       }

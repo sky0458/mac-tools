@@ -23,4 +23,13 @@ struct MenuBarDisplayTests {
         #expect(MenuBarDisplay.containing(.null, among: [first]) == nil)
         #expect(MenuBarDisplay(id: 2, bounds: bounds, menuBarHeight: .infinity) == nil)
     }
+
+    @Test func detectsMenusAttachedToTheManagedDisplay() throws {
+        let display = try #require(MenuBarDisplay(id: 2, bounds: CGRect(x: -1440, y: -120, width: 1440, height: 900), menuBarHeight: 26))
+
+        #expect(display.hasAttachedMenu(CGRect(x: -320, y: -92, width: 260, height: 420)))
+        #expect(!display.hasAttachedMenu(CGRect(x: -320, y: -118, width: 26, height: 22)))
+        #expect(!display.hasAttachedMenu(CGRect(x: -320, y: -72, width: 260, height: 420)))
+        #expect(!display.hasAttachedMenu(CGRect(x: 400, y: -92, width: 260, height: 420)))
+    }
 }

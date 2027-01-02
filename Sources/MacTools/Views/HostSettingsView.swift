@@ -278,9 +278,10 @@ struct HostSettingsView: View {
                     LabeledContent(localized("自动收起延时"),
                                    value: localized("%@ 秒", (menuBar.settings.menuBarCollapseDelay ?? 5).formatted()))
                 }
+                .help(localized("鼠标停留在菜单栏或有菜单打开时暂停。结束操作后重新计时。"))
                 .disabled(menuBar.settings.menuBarAutoCollapse == false)
                 if menuBar.settings.menuBarEnabled {
-                    Text(localized("从 MacTools 菜单选择「整理菜单栏…」。点击实线右侧的箭头展开或收起，按 ⌥ 点击切换全部。"))
+                    Text(localized("从 MacTools 菜单选择「整理菜单栏…」。点击箭头展开普通隐藏区。按 ⌥ 点击展开全部，再按 ⌘ 拖动图标。"))
                         .foregroundStyle(.secondary)
                 }
                 Button(localized("打开系统权限设置…")) { menuBar.openPrivacySettings() }

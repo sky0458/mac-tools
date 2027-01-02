@@ -15,6 +15,12 @@ public struct MenuBarDisplay: Sendable {
         band = CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: min(menuBarHeight, bounds.height))
     }
 
+    /// A native menu extends below this display's bar and may have a small gap at the top.
+    public func hasAttachedMenu(_ frame: CGRect) -> Bool {
+        frame.width >= 8 && frame.height >= 8 && frame.maxY > band.maxY + 1
+            && frame.intersects(band.insetBy(dx: 0, dy: -8))
+    }
+
     /// Avoids choosing a display when mirrored or overlapping bands make a frame ambiguous.
     public static func containing(_ frame: CGRect, among displays: [Self]) -> Self? {
         guard !frame.isEmpty, frame.midX.isFinite, frame.midY.isFinite else { return nil }

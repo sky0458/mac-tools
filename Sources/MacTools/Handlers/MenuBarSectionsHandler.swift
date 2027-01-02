@@ -42,6 +42,7 @@ final class MenuBarSectionsHandler {
     private let accessibility = AccessibilityAdapter()
     private let preferences = MenuBarPreferences(repository: SettingsFile.repository())
     private let dragMonitor = MenuBarDragMonitor()
+    private let interactionMonitor = MenuBarInteractionMonitor()
     private let nativeVisibility = MenuBarNativeVisibility()
     private static let nativeLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "MacTools", category: "Menu Bar Visibility")
     private let visibilityButton = MenuBarVisibilityButton()
@@ -58,6 +59,7 @@ final class MenuBarSectionsHandler {
     private var changing = false
     private var inventoryKey = false
     private var inStatusMenu = false
+    private var autoCollapseDelay: Duration?
     private var collapseTask: Task<Void, Never>?
     private var dragRead: Task<Void, Never>?
     private var screenObserver: (any NSObjectProtocol)?
@@ -250,9 +252,11 @@ final class MenuBarSectionsHandler {
 
         let transaction = generation
         changing = true
-        collapseTask?.cancel()
-        collapseTask = nil
-        defer { changing = false }
+        stopAutoCollapse()
+        defer {
+            changing = false
+            if generation == transaction { updateCollapseTimer() }
+        }
         let down = await MenuBarMoveTransport.send(
             .leftMouseDown, to: original.pid, windowID: original.id, point: CGPoint(x: 20_000, y: 20_000)
         ) { self.generation == transaction }
@@ -287,7 +291,6 @@ final class MenuBarSectionsHandler {
                     undoMoves.append(CompletedMove(selection: selection, relocation: relocation, launched: launched))
                     if undoMoves.count > 12 { undoMoves.removeFirst() }
                 }
-                updateCollapseTimer()
                 return success(message)
             }
         }
@@ -327,8 +330,7 @@ final class MenuBarSectionsHandler {
 
     func restore() {
         generation += 1
-        collapseTask?.cancel()
-        collapseTask = nil
+        stopAutoCollapse()
         dragRead?.cancel()
         dragRead = nil
         dragMonitor.stop()
@@ -360,9 +362,9 @@ final class MenuBarSectionsHandler {
         onLayoutChanged?()
     }
 
-    private func change(to next: MenuBarExposure) async -> Feedback {
+    private func change(to next: MenuBarExposure, automatically: Bool = false) async -> Feedback {
         guard !changing else { return failure(localized("正在核对上一次操作。")) }
-        if usesNativeLayout { return await changeNative(to: next) }
+        if usesNativeLayout { return await changeNative(to: next, automatically: automatically) }
         guard layout != nil else { return failure(localized("请先整理菜单栏。")) }
         guard enabled, let before = readLayout() else {
             restore()
@@ -380,8 +382,7 @@ final class MenuBarSectionsHandler {
             restore()
             return failure(localized("权限或项目布局已变化，已恢复显示。"))
         }
-        collapseTask?.cancel()
-        collapseTask = nil
+        stopAutoCollapse()
         changing = true
         defer { changing = false }
         let transaction = generation
@@ -404,8 +405,7 @@ final class MenuBarSectionsHandler {
             }
             if let after = readLayout(),
                layout.verifies(next, visible: after.visible, membership: after.membership) {
-                exposure = next
-                visibilityButton.setExpanded(next != .collapsed)
+                setExposure(next)
                 onStateChanged?(true)
                 onLayoutChanged?()
                 updateCollapseTimer()
@@ -424,8 +424,7 @@ final class MenuBarSectionsHandler {
 
     private func readAfterDrag() {
         guard !changing, exposure == .all else { return }
-        collapseTask?.cancel()
-        collapseTask = nil
+        stopAutoCollapse()
         dragRead?.cancel()
         let transaction = generation
         dragRead = Task { [weak self] in
@@ -445,7 +444,7 @@ final class MenuBarSectionsHandler {
         }
     }
 
-    private func changeNative(to next: MenuBarExposure, confirming: Bool = false) async -> Feedback {
+    private func changeNative(to next: MenuBarExposure, confirming: Bool = false, automatically: Bool = false) async -> Feedback {
         guard !changing, confirming || nativeLayout != nil else {
             return failure(localized("请先整理菜单栏。"))
         }
@@ -454,8 +453,7 @@ final class MenuBarSectionsHandler {
             return failure(localized("权限或项目布局已变化，已恢复显示。"))
         }
 
-        collapseTask?.cancel()
-        collapseTask = nil
+        stopAutoCollapse()
         dragRead?.cancel()
         nativeAllowListTask?.cancel()
         nativeAllowListTask = nil
@@ -469,8 +467,7 @@ final class MenuBarSectionsHandler {
 
         if next == .all {
             nativeVisibility.restore()
-            exposure = .all
-            visibilityButton.setExpanded(true)
+            setExposure(.all)
             try? await Task.sleep(for: .milliseconds(160))
             await readNativeLayout(transaction: transaction)
             guard transaction == generation, !Task.isCancelled else {
@@ -484,6 +481,13 @@ final class MenuBarSectionsHandler {
         if exposure == .all {
             let result = await readNativeLayout(transaction: transaction)
             guard result.succeeded else { return result }
+            // Reading the expanded layout yields to the system. Check for renewed interaction before hiding items.
+            if automatically, let display = MenuBarDisplays.current().first(where: { $0.id == displayID }),
+               inventoryKey || inStatusMenu || NSWorkspace.shared.isVoiceOverEnabled
+                   || MenuBarInteractionMonitor.isInteracting(on: display) {
+                updateCollapseTimer()
+                return success(arrangementInstructions)
+            }
         }
         guard let layout = nativeLayout else { return failure(localized("请先整理菜单栏。")) }
         if layout.hiddenBundles(for: next).isEmpty {
@@ -575,8 +579,7 @@ final class MenuBarSectionsHandler {
     }
 
     private func finishNativeChange(to next: MenuBarExposure, message: String) -> Feedback {
-        exposure = next
-        visibilityButton.setExpanded(next != .collapsed)
+        setExposure(next)
         onStateChanged?(true)
         onLayoutChanged?()
         updateCollapseTimer()
@@ -585,8 +588,7 @@ final class MenuBarSectionsHandler {
 
     private func releaseNativeRestriction(message: String) -> Feedback {
         nativeVisibility.restore()
-        exposure = .all
-        visibilityButton.setExpanded(true)
+        setExposure(.all)
         onStateChanged?(false)
         onLayoutChanged?()
         return failure(message)
@@ -612,25 +614,53 @@ final class MenuBarSectionsHandler {
     func refreshCollapsePreference() { updateCollapseTimer() }
 
     private func updateCollapseTimer() {
-        collapseTask?.cancel()
-        collapseTask = nil
+        stopAutoCollapse()
         guard layout != nil || nativeLayout != nil, exposure != .collapsed, !inventoryKey, !inStatusMenu,
               !NSWorkspace.shared.isVoiceOverEnabled, let saved = try? preferences.load(),
-              let delay = MenuBarPreferences.collapseDelay(for: saved) else { return }
+              let delay = MenuBarPreferences.collapseDelay(for: saved),
+              let display = MenuBarDisplays.current().first(where: { $0.id == displayID }) else { return }
+        autoCollapseDelay = .seconds(delay)
+        interactionMonitor.start(on: display) { [weak self] in self?.scheduleCollapseAfterHover() }
+        scheduleCollapseAfterHover()
+    }
+
+    private func scheduleCollapseAfterHover() {
+        collapseTask?.cancel()
+        collapseTask = nil
+        guard let delay = autoCollapseDelay, !interactionMonitor.sampleHover() else { return }
         collapseTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .seconds(delay))
-            } catch {
-                return
+            var countdown = MenuBarCollapseCountdown(delay: delay)
+            while !Task.isCancelled {
+                guard let self else { return }
+                if NSWorkspace.shared.isVoiceOverEnabled {
+                    stopAutoCollapse()
+                    return
+                }
+                if changing || interactionMonitor.sampleHover() {
+                    collapseTask = nil
+                    return
+                }
+                let wait: Duration
+                let interacting = interactionMonitor.isUsingMenuOrDragging
+                switch countdown.update(at: .now, interacting: interacting) {
+                case .paused: wait = .milliseconds(400)
+                case .wait(let remaining): wait = remaining
+                case .collapse:
+                    collapseTask = nil
+                    stopAutoCollapse()
+                    _ = await change(to: .collapsed, automatically: true)
+                    return
+                }
+                do { try await Task.sleep(for: wait) } catch { return }
             }
-            guard let self else { return }
-            collapseTask = nil
-            if CGEventSource.buttonState(.combinedSessionState, button: .left) {
-                updateCollapseTimer()
-                return
-            }
-            _ = await change(to: .collapsed)
         }
+    }
+
+    private func stopAutoCollapse() {
+        collapseTask?.cancel()
+        collapseTask = nil
+        autoCollapseDelay = nil
+        interactionMonitor.stop()
     }
 
     private var enabled: Bool {
@@ -690,15 +720,33 @@ final class MenuBarSectionsHandler {
 
     private func updateDividerArtwork() {
         if let button = hiddenDivider?.button {
-            visibilityButton.attach(to: button, expanded: exposure != .collapsed, alignRight: !usesNativeLayout)
+            visibilityButton.attach(to: button, expanded: exposure.shows(.hidden), alignRight: !usesNativeLayout)
         } else {
             visibilityButton.detach()
         }
-        if let button = alwaysDivider?.button {
-            button.image = StatusItemArtwork.alwaysHiddenDivider
-            button.setAccessibilityLabel(localized("始终隐藏分隔线"))
-            button.toolTip = localized("始终隐藏分隔线")
+        updateAlwaysHiddenDivider()
+    }
+
+    private func setExposure(_ next: MenuBarExposure) {
+        exposure = next
+        visibilityButton.setExpanded(next.shows(.hidden))
+        updateAlwaysHiddenDivider()
+    }
+
+    private func updateAlwaysHiddenDivider() {
+        guard let divider = alwaysDivider else { return }
+        let shown = exposure.shows(.alwaysHidden)
+        if usesNativeLayout {
+            // Preserve the item's position while removing the blank space left by the hidden divider.
+            let length = shown ? Self.dividerLength : 0
+            if divider.length != length { divider.length = length }
         }
+        guard let button = divider.button else { return }
+        let label = shown ? localized("始终隐藏分隔线") : nil
+        button.image = shown ? StatusItemArtwork.alwaysHiddenDivider : nil
+        button.setAccessibilityLabel(label)
+        button.setAccessibilityElement(shown)
+        button.toolTip = label
     }
 
     private func observeEnvironment() {

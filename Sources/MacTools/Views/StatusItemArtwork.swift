@@ -29,10 +29,12 @@ enum StatusItemArtwork {
 
     private static func makeVisibilityControl(expanded: Bool) -> NSImage {
         let image = NSImage(size: NSSize(width: 22, height: 18), flipped: false) { _ in
-            NSColor.black.setFill()
+            if expanded {
+                NSColor.black.setFill()
+                NSBezierPath(roundedRect: NSRect(x: 3.4, y: 4, width: 1.2, height: 10),
+                             xRadius: 0.6, yRadius: 0.6).fill()
+            }
             NSColor.black.setStroke()
-            NSBezierPath(roundedRect: NSRect(x: 3.4, y: 4, width: 1.2, height: 10),
-                         xRadius: 0.6, yRadius: 0.6).fill()
 
             let side: CGFloat = expanded ? 12 : 18
             let tip: CGFloat = expanded ? 18 : 12

@@ -52,13 +52,7 @@ public struct MenuBarNativeLayout: Equatable, Sendable {
     }
 
     public func hiddenBundles(for exposure: MenuBarExposure) -> Set<String> {
-        Set(sections.compactMap { bundle, section in
-            switch exposure {
-            case .collapsed: return section == .visible ? nil : bundle
-            case .regular: return section == .alwaysHidden ? bundle : nil
-            case .all: return nil
-            }
-        })
+        Set(sections.compactMap { bundle, section in exposure.shows(section) ? nil : bundle })
     }
 
     /// Keeps unrelated and newly observed running bundles eligible for display.

@@ -16,6 +16,8 @@ Copyright (c) 2019 Dwarves Foundation and (c) 2026 Console Labs. Hidden Bar is d
 
 MacTools adapts the MenuBarAgent and `AXExtrasMenuBar` inventory from `AccessibilityMenuBarInventory.swift`, the local and global observation of native drags from `CommandDragWatcher` in `MenuBarClock.swift`, and the macOS 27 visibility bridge from `HBNativeVisibilityShim.m`. MacTools uses its own section layout, visibility verification and recovery.
 
+The menu bar interaction monitor follows the native popup detection in `AutoCollapsePopupGuard.swift`, using window layer and geometry to defer the countdown while a menu is open.
+
 [Source at the reviewed revision](https://github.com/consolelabs/hidden/tree/8b35f7328f96ec22d63a684e67c32d36cbc79d87)
 
 ## Scroll Reverser
