@@ -2,6 +2,10 @@ import Foundation
 
 /// Bundle-level visibility for menu bars whose items are drawn by a system agent.
 public struct MenuBarNativeLayout: Equatable, Sendable {
+    public enum Readback: Equatable, Sendable {
+        case verified, incomplete, hiddenItemsVisible
+    }
+
     public struct Item: Sendable {
         public let bundle: String?
         public let frame: CGRect
@@ -63,6 +67,16 @@ public struct MenuBarNativeLayout: Equatable, Sendable {
     /// Checks the requested targets on the toolbox display. Other icons may be omitted by macOS.
     public func verifies(_ exposure: MenuBarExposure, drawn: Set<String>, ownBundle: String) -> Bool {
         drawn.contains(ownBundle) && drawn.isDisjoint(with: hiddenBundles(for: exposure))
+    }
+
+    /// A missing observation can occur during reflow. Retry only when a target stays visible in two live reads.
+    public func readback(_ exposure: MenuBarExposure, observations: [Set<String>], ownBundle: String) -> Readback {
+        let live = observations.filter { $0.contains(ownBundle) }
+        if live.contains(where: { verifies(exposure, drawn: $0, ownBundle: ownBundle) }) { return .verified }
+        guard live.count == 2, !hiddenBundles(for: exposure).isDisjoint(with: live[0].intersection(live[1])) else {
+            return .incomplete
+        }
+        return .hiddenItemsVisible
     }
 
     private static func valid(_ frame: CGRect) -> Bool {

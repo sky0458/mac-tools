@@ -28,6 +28,11 @@ final class MenuBarSectionsHandler {
         let launched: Date
     }
 
+    private struct NativeBar {
+        let display: MenuBarDisplay
+        let controls: [CGRect]
+    }
+
     weak var entrance: NSStatusItem?
     var onStateChanged: ((Bool) -> Void)?
     var onLayoutChanged: (() -> Void)?
@@ -65,7 +70,7 @@ final class MenuBarSectionsHandler {
     private var screenObserver: (any NSObjectProtocol)?
     private var spaceObserver: (any NSObjectProtocol)?
     private var launchObserver: (any NSObjectProtocol)?
-    private var nativeAllowListTask: Task<Void, Never>?
+    private var nativeReadbackTask: Task<Void, Never>?
     private var undoMoves: [CompletedMove] = []
 
     private var arrangementInstructions: String {
@@ -325,7 +330,9 @@ final class MenuBarSectionsHandler {
     func setVisibilityAction(_ action: @escaping (Bool) -> Void) { visibilityButton.onToggle = action }
 
     func recheckPermission() {
-        if hasDividers && (!enabled || MenuBarDisplays.identifier(for: entrance?.button?.window?.screen) != displayID) { restore() }
+        guard hasDividers else { return }
+        if !enabled { restore() }
+        else if !usesNativeLayout, MenuBarDisplays.identifier(for: entrance?.button?.window?.screen) != displayID { restore() }
     }
 
     func restore() {
@@ -334,8 +341,8 @@ final class MenuBarSectionsHandler {
         dragRead?.cancel()
         dragRead = nil
         dragMonitor.stop()
-        nativeAllowListTask?.cancel()
-        nativeAllowListTask = nil
+        nativeReadbackTask?.cancel()
+        nativeReadbackTask = nil
         nativeVisibility.restore()
         visibilityButton.detach()
         for divider in [alwaysDivider, hiddenDivider].compactMap({ $0 }) {
@@ -448,21 +455,18 @@ final class MenuBarSectionsHandler {
         guard !changing, confirming || nativeLayout != nil else {
             return failure(localized("请先整理菜单栏。"))
         }
-        guard enabled, let displayID, let bundle = Bundle.main.bundleIdentifier else {
+        guard enabled, let bundle = Bundle.main.bundleIdentifier else {
             restore()
             return failure(localized("权限或项目布局已变化，已恢复显示。"))
         }
 
         stopAutoCollapse()
         dragRead?.cancel()
-        nativeAllowListTask?.cancel()
-        nativeAllowListTask = nil
+        nativeReadbackTask?.cancel()
+        nativeReadbackTask = nil
         nativeVisibility.cancelPending()
         changing = true
-        defer {
-            changing = false
-            refreshNativeAllowList()
-        }
+        defer { changing = false }
         let transaction = generation
 
         if next == .all {
@@ -482,7 +486,7 @@ final class MenuBarSectionsHandler {
             let result = await readNativeLayout(transaction: transaction)
             guard result.succeeded else { return result }
             // Reading the expanded layout yields to the system. Check for renewed interaction before hiding items.
-            if automatically, let display = MenuBarDisplays.current().first(where: { $0.id == displayID }),
+            if automatically, let display = nativeBar()?.display,
                inventoryKey || inStatusMenu || NSWorkspace.shared.isVoiceOverEnabled
                    || MenuBarInteractionMonitor.isInteracting(on: display) {
                 updateCollapseTimer()
@@ -510,28 +514,23 @@ final class MenuBarSectionsHandler {
             return releaseNativeRestriction(message: localized("macOS 未能应用菜单栏显隐，已恢复全部显示。"))
         }
 
-        for _ in 0..<2 {
-            try? await Task.sleep(for: .milliseconds(140))
+        var readback = await readNativeVisibility(layout, exposure: next, bundle: bundle, transaction: transaction)
+        if let interruption = nativeInterruption(transaction: transaction) { return interruption }
+        if readback == .hiddenItemsVisible {
+            let reapplied = await nativeVisibility.reapply()
             if let interruption = nativeInterruption(transaction: transaction) { return interruption }
-            guard let display = MenuBarDisplays.current().first(where: { $0.id == displayID }) else { break }
-            let read = await MenuBarAccessibilityInventory().read(displays: [display],
-                anchors: [entrance, hiddenDivider, alwaysDivider].compactMap(MenuBarDisplays.quartzFrame),
-                allowApplicationFallback: false)
-            if let interruption = nativeInterruption(transaction: transaction) { return interruption }
-            let controls = [entrance, hiddenDivider].compactMap(MenuBarDisplays.quartzFrame)
-            if let read, controls.count == 2,
-               controls.allSatisfy({ frame in read.items.contains { $0.pid == getpid() && $0.frame.intersects(frame) } }),
-               layout.verifies(next, drawn: Set(read.items.compactMap(\.bundle)), ownBundle: bundle) {
-                return finishNativeChange(to: next, message: localized("菜单栏显隐已更新。"))
+            guard reapplied else {
+                return releaseNativeRestriction(message: localized("macOS 未能应用菜单栏显隐，已恢复全部显示。"))
             }
+            readback = await readNativeVisibility(layout, exposure: next, bundle: bundle, transaction: transaction)
+            if let interruption = nativeInterruption(transaction: transaction) { return interruption }
         }
-        // MenuBarAgent can publish an incomplete snapshot during reflow. Keep the
-        // system's accepted restriction while the user can reach both controls.
-        let displays = MenuBarDisplays.current()
-        guard [entrance, hiddenDivider].allSatisfy({ control in
-            guard let control, control.isVisible, let frame = MenuBarDisplays.quartzFrame(of: control) else { return false }
-            return MenuBarDisplay.containing(frame, among: displays)?.id == displayID
-        }) else {
+        if readback == .verified { return finishNativeChange(to: next, message: localized("菜单栏显隐已更新。")) }
+        if readback == .hiddenItemsVisible {
+            return releaseNativeRestriction(message: localized("macOS 未能应用菜单栏显隐，已恢复全部显示。"))
+        }
+        // An incomplete reflow snapshot is safe while both controls remain available.
+        guard nativeBar() != nil else {
             return releaseNativeRestriction(message: localized("找不到菜单栏控制按钮，已恢复全部显示。"))
         }
         Self.nativeLog.debug("macOS accepted the visibility change. Menu bar observations are incomplete.")
@@ -540,7 +539,7 @@ final class MenuBarSectionsHandler {
 
     @discardableResult
     private func readNativeLayout(transaction: Int) async -> Feedback {
-        guard generation == transaction, enabled, let displayID, let bundle = Bundle.main.bundleIdentifier else {
+        guard generation == transaction, enabled, let bundle = Bundle.main.bundleIdentifier else {
             return failure(localized("环境已变化，分区操作已取消。"))
         }
         let displays = MenuBarDisplays.current()
@@ -549,22 +548,23 @@ final class MenuBarSectionsHandler {
         guard generation == transaction, enabled, !Task.isCancelled, exposure == .all else {
             return failure(localized("环境已变化，分区操作已取消。"))
         }
-        guard let first = MenuBarDisplays.quartzFrame(of: alwaysDivider),
+        guard let bar = nativeBar(), let first = MenuBarDisplays.quartzFrame(of: alwaysDivider),
               let second = MenuBarDisplays.quartzFrame(of: hiddenDivider),
-              let entrance = MenuBarDisplays.quartzFrame(of: entrance),
-              [first, second, entrance].allSatisfy({ MenuBarDisplay.containing($0, among: displays)?.id == displayID }),
+              displays.contains(where: { $0.id == bar.display.id }),
+              bar.display.band.contains(CGPoint(x: first.midX, y: first.midY)),
               first.maxX <= second.minX || second.maxX <= first.minX else {
             return failure(localized("请让 MacTools 和两条分隔线都显示在同一个屏幕的菜单栏。"))
         }
-        guard let read, read.items.contains(where: { $0.pid == getpid() && $0.display == displayID }) else {
+        guard let read, read.items.contains(where: { $0.pid == getpid() && $0.display == bar.display.id }) else {
             return failure(localized("系统暂未返回完整的菜单栏位置。请显示菜单栏后重试。"))
         }
-        guard let observed = MenuBarNativeLayout(display: displayID, firstDivider: first, secondDivider: second,
+        guard let observed = MenuBarNativeLayout(display: bar.display.id, firstDivider: first, secondDivider: second,
             items: read.items.map { .init(bundle: $0.bundle, frame: $0.frame, display: $0.display, systemControl: $0.systemControl) },
             ownBundle: bundle) else {
             return failure(localized("系统无法确认部分菜单栏项目的归属。当前图标保持显示。"))
         }
         if !observed.firstDividerIsLeft { exchangeDividers() }
+        displayID = bar.display.id
         nativeLayout = observed
         nativeInventory = MenuBarInventoryAdapter.textItems(from: read.items)
         return success(arrangementInstructions)
@@ -594,20 +594,59 @@ final class MenuBarSectionsHandler {
         return failure(message)
     }
 
-    private func refreshNativeAllowList() {
+    private func nativeBar() -> NativeBar? {
+        guard entrance?.isVisible == true, hiddenDivider?.isVisible == true,
+              let anchor = MenuBarDisplays.quartzFrame(of: entrance),
+              let arrow = MenuBarDisplays.quartzFrame(of: hiddenDivider) else { return nil }
+        let displays = MenuBarDisplays.current()
+        guard let display = MenuBarDisplay.containing(anchor, among: displays),
+              MenuBarDisplay.containing(arrow, among: displays)?.id == display.id else { return nil }
+        return NativeBar(display: display, controls: [anchor, arrow])
+    }
+
+    private func readNativeVisibility(_ layout: MenuBarNativeLayout, exposure: MenuBarExposure, bundle: String,
+                                      transaction: Int) async -> MenuBarNativeLayout.Readback {
+        var observations: [Set<String>] = []
+        for delay in [140, 230] {
+            do { try await Task.sleep(for: .milliseconds(delay)) } catch { return .incomplete }
+            guard generation == transaction, let bar = nativeBar() else { return .incomplete }
+            let read = await MenuBarAccessibilityInventory().read(displays: [bar.display], anchors: bar.controls,
+                                                                  allowApplicationFallback: false)
+            guard generation == transaction, !Task.isCancelled else { return .incomplete }
+            guard let read, let current = nativeBar(), current.display.id == bar.display.id,
+                  current.controls.allSatisfy({ frame in read.items.contains { $0.pid == getpid() && $0.frame.intersects(frame) } }) else { continue }
+            let drawn = Set(read.items.compactMap(\.bundle))
+            if layout.verifies(exposure, drawn: drawn, ownBundle: bundle) { return .verified }
+            observations.append(drawn)
+        }
+        return layout.readback(exposure, observations: observations, ownBundle: bundle)
+    }
+
+    private func scheduleNativeReadback() {
         guard !changing, exposure != .all, nativeVisibility.allowedBundles != nil else { return }
-        nativeAllowListTask?.cancel()
+        nativeReadbackTask?.cancel()
         let transaction = generation
-        nativeAllowListTask = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(180)) } catch { return }
+        nativeReadbackTask = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(280)) } catch { return }
             guard let self, generation == transaction, !changing, enabled,
                   let layout = nativeLayout, let bundle = Bundle.main.bundleIdentifier else { return }
-            let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-            let allowed = layout.allowedBundles(for: exposure, running: running, ownBundle: bundle)
-            guard allowed != nativeVisibility.allowedBundles else { return }
-            nativeVisibility.cancelPending()
-            // A failed refresh leaves the original restriction in place.
-            _ = await nativeVisibility.restrict(to: allowed)
+            let expected = exposure
+            // A newly launched app must not replace the accepted restriction on its own.
+            guard await readNativeVisibility(layout, exposure: expected, bundle: bundle, transaction: transaction) == .hiddenItemsVisible,
+                  generation == transaction, !Task.isCancelled, !changing, exposure == expected, enabled else { return }
+            changing = true
+            stopAutoCollapse()
+            defer { changing = false }
+            let reapplied = await nativeVisibility.reapply()
+            if nativeInterruption(transaction: transaction) != nil { return }
+            let result = reapplied ? await readNativeVisibility(layout, exposure: expected, bundle: bundle, transaction: transaction) : .hiddenItemsVisible
+            if nativeInterruption(transaction: transaction) != nil { return }
+            if result == .hiddenItemsVisible {
+                Self.nativeLog.error("Could not restore a menu bar restriction after a system change.")
+                _ = releaseNativeRestriction(message: localized("macOS 未能应用菜单栏显隐，已恢复全部显示。"))
+            } else {
+                updateCollapseTimer()
+            }
         }
     }
 
@@ -752,14 +791,23 @@ final class MenuBarSectionsHandler {
     private func observeEnvironment() {
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
-        ) { [weak self] _ in MainActor.assumeIsolated { self?.restore() } }
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.menuBarEnvironmentChanged() } }
         spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in MainActor.assumeIsolated { self?.restore() } }
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.menuBarEnvironmentChanged() } }
         if usesNativeLayout {
             launchObserver = NSWorkspace.shared.notificationCenter.addObserver(
                 forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
-            ) { [weak self] _ in MainActor.assumeIsolated { self?.refreshNativeAllowList() } }
+            ) { [weak self] _ in MainActor.assumeIsolated { self?.scheduleNativeReadback() } }
+        }
+    }
+
+    private func menuBarEnvironmentChanged() {
+        if usesNativeLayout {
+            updateCollapseTimer()
+            scheduleNativeReadback()
+        } else {
+            restore()
         }
     }
 

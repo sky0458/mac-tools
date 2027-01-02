@@ -54,6 +54,13 @@ final class MenuBarNativeVisibility {
         finish(activated: false)
     }
 
+    /// Replaces a restriction that the system stopped applying. End the old handle before activating again.
+    func reapply() async -> Bool {
+        guard let allowedBundles else { return false }
+        restore()
+        return await restrict(to: allowedBundles)
+    }
+
     func restore() {
         cancelPending()
         MacToolsEndMenuBarVisibility(active)

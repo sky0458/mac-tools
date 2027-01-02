@@ -36,6 +36,19 @@ struct MenuBarNativeLayoutTests {
         #expect(!layout.verifies(.collapsed, drawn: [siri, helper], ownBundle: host))
     }
 
+    @Test func aLaunchOnlyCallsForRecoveryWhenTheSameHiddenItemIsStillDrawn() throws {
+        let layout = try #require(makeLayout([item(alwaysHidden, at: 10), item(ordinary, at: 35), item(visible, at: 75)]))
+        let arrival = "org.example.arrival"
+
+        #expect(layout.readback(.collapsed, observations: [[host, visible, arrival]], ownBundle: host) == .verified)
+        #expect(layout.readback(.collapsed, observations: [[host, ordinary], [host, visible]], ownBundle: host) == .verified)
+        #expect(layout.readback(.collapsed, observations: [[host, ordinary], [ordinary]], ownBundle: host) == .incomplete)
+        #expect(layout.readback(.collapsed, observations: [[host, ordinary], [host, alwaysHidden]], ownBundle: host) == .incomplete)
+        #expect(layout.readback(.collapsed, observations: [[host, ordinary], [host, ordinary, arrival]],
+                                ownBundle: host) == .hiddenItemsVisible)
+        #expect(layout.readback(.regular, observations: [[host, ordinary, arrival]], ownBundle: host) == .verified)
+    }
+
     @Test func usesNewPositionsAfterAnItemOrDividerMoves() throws {
         let before = try #require(makeLayout([item(ordinary, at: 35), item(visible, at: 75)]))
         let movedItem = try #require(makeLayout([item(ordinary, at: 10), item(visible, at: 75)]))
