@@ -10,7 +10,8 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
         let attachment: NSTextAttachment
     }
 
-    private let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 285, height: 280))
+    private let storage: NSTextStorage
+    private let text: NSTextView
     var onToggleTask: ((Int) -> Void)?
     var loadThumbnail: (@MainActor (NoteAssetReference) async -> Data?)?
     private var slots: [ImageSlot] = []
@@ -19,11 +20,19 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
     private var missing: Set<NoteAssetReference> = []
     private var scanWork: Task<Void, Never>?
     private var imageWork: Task<Void, Never>?
+    private var canLoadImages = true
     private var box = NSSize(width: 210, height: 116)
     private var imagePlaceholder = NSImage()
     private var missingPlaceholder = NSImage()
 
     override init(frame: NSRect) {
+        let backing = NSTextStorage()
+        let layout = NoteTaskLayoutManager()
+        let container = NSTextContainer(size: NSSize(width: 285, height: CGFloat.greatestFiniteMagnitude))
+        backing.addLayoutManager(layout)
+        layout.addTextContainer(container)
+        storage = backing
+        text = NoteReadingTextView(frame: NSRect(x: 0, y: 0, width: 285, height: 280), textContainer: container)
         super.init(frame: frame)
         text.isEditable = false
         text.isSelectable = true
@@ -60,6 +69,22 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
         resetSlots()
         thumbnails.removeAll()
         text.string = ""
+    }
+
+    func pauseImages() {
+        canLoadImages = false
+        scanWork?.cancel()
+        scanWork = nil
+        imageWork?.cancel()
+        imageWork = nil
+        for slot in slots where visibleOffsets.contains(slot.offset) { install(imagePlaceholder, in: slot) }
+        visibleOffsets.removeAll()
+        thumbnails.removeAll()
+    }
+
+    func resumeImages() {
+        canLoadImages = true
+        visibleBoundsChanged()
     }
 
     func showUnavailable() {
@@ -111,14 +136,15 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
                 paragraphs.firstLineHeadIndent = CGFloat(indentation) * 5
                 paragraphs.headIndent = paragraphs.firstLineHeadIndent + 16
                 color = checked ? .secondaryLabelColor : .labelColor
-                marker = checked ? "☑  " : "☐  "
+                marker = checked ? "☑︎  " : "☐  "
             case .code:
                 font = .monospacedSystemFont(ofSize: 12, weight: .regular)
                 paragraphs.firstLineHeadIndent = 8
                 paragraphs.headIndent = 8
                 paragraphs.paragraphSpacing = 1
             }
-            let base: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: paragraphs]
+            var base: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: paragraphs]
+            if case .code = block.kind { base[.backgroundColor] = NSColor.labelColor.withAlphaComponent(0.065) }
             if !marker.isEmpty {
                 var attributes = base
                 if let offset = block.taskOffset, let action = URL(string: "mactools-note-task://marker/\(offset)") {
@@ -132,7 +158,7 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
                     continue
                 }
                 var attributes = base
-                if checkedTask { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+                if checkedTask { attributes[.noteTaskWave] = true }
                 switch span.style {
                 case .plain: break
                 case .strong:
@@ -142,7 +168,7 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
                 case .code:
                     attributes[.font] = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
                 case .strike:
-                    attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
+                    if !checkedTask { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
                 case .link(let url):
                     attributes[.link] = url
                 case .image:
@@ -152,7 +178,7 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
             }
             if index < blocks.count - 1 { rendered.append(NSAttributedString(string: "\n", attributes: base)) }
         }
-        text.textStorage?.setAttributedString(rendered)
+        storage.setAttributedString(rendered)
         if slots.isEmpty { thumbnails.removeAll() }
         visibleBoundsChanged()
     }
@@ -184,7 +210,7 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
     }
 
     @objc private func visibleBoundsChanged() {
-        guard !slots.isEmpty, scanWork == nil else { return }
+        guard canLoadImages, !slots.isEmpty, scanWork == nil else { return }
         scanWork = Task { [weak self] in
             await Task.yield()
             guard let self, !Task.isCancelled else { return }
@@ -264,6 +290,47 @@ final class NoteMarkdownPreview: NSScrollView, NSTextViewDelegate {
         }
         image.cacheMode = .never
         return image
+    }
+}
+
+private extension NSAttributedString.Key {
+    static let noteTaskWave = Self("MacToolsNoteTaskWave")
+}
+
+@MainActor
+private final class NoteReadingTextView: NSTextView {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+@MainActor
+private final class NoteTaskLayoutManager: NSLayoutManager {
+    override func drawGlyphs(forGlyphRange glyphsToShow: NSRange, at origin: NSPoint) {
+        super.drawGlyphs(forGlyphRange: glyphsToShow, at: origin)
+        guard let textStorage, glyphsToShow.length > 0 else { return }
+        let visible = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
+        NSColor.secondaryLabelColor.setStroke()
+        textStorage.enumerateAttribute(.noteTaskWave, in: visible) { checked, range, _ in
+            guard checked != nil else { return }
+            let glyphs = self.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            self.enumerateLineFragments(forGlyphRange: glyphs) { _, line, container, lineGlyphs, _ in
+                let portion = NSIntersectionRange(glyphs, lineGlyphs)
+                guard portion.length > 0 else { return }
+                let bounds = self.boundingRect(forGlyphRange: portion, in: container)
+                guard bounds.width > 0, bounds.width.isFinite else { return }
+                let start = origin.x + bounds.minX
+                let y = origin.y + line.midY
+                let path = NSBezierPath()
+                path.lineWidth = 0.9
+                path.move(to: NSPoint(x: start, y: y))
+                for x in stride(from: start, to: start + bounds.width, by: 5) {
+                    let width = min(5, start + bounds.width - x)
+                    path.curve(to: NSPoint(x: x + width, y: y),
+                               controlPoint1: NSPoint(x: x + width / 3, y: y - 1.6),
+                               controlPoint2: NSPoint(x: x + width * 2 / 3, y: y + 1.6))
+                }
+                path.stroke()
+            }
+        }
     }
 }
 #endif

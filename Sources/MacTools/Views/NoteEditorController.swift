@@ -10,6 +10,10 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     private let text = NoteTextView(frame: NSRect(x: 0, y: 0, width: 370, height: 290))
     private let scroll = NSScrollView()
     private let split = NSSplitView()
+    private let undoHistory = UndoManager()
+    private let paperTitle = NSTextField(labelWithString: "")
+    private let pinButton = NotePaperButton()
+    private let readingButton = NotePaperButton()
     private let status = NSTextField(labelWithString: "")
     private let export = NSButton()
     private let reveal = NSButton()
@@ -17,6 +21,8 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     private let imageButton = NSButton()
     private var closing = false
     private var paper: NotesWorkspace.Paper
+    private var pinned: Bool
+    private var reading: Bool
     private var placement: NoteWindowPlacement?
     private var placing = false
     private var preview: NoteMarkdownPreview?
@@ -28,6 +34,7 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     private var pendingAttachment: NoteAttachment?
     var onClose: (() -> Void)?
     var onPlacement: ((NoteWindowPlacement) -> Void)?
+    var onPinnedChange: ((Bool) -> Void)?
 
     var needsFlush: Bool { editor.needsFlush || text.hasMarkedText() }
     var canSuspendForDisable: Bool { !closing && attachmentWork == nil && pendingAttachment == nil }
@@ -35,6 +42,8 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     init(editor: NoteEditorHandler, placement: NoteWindowPlacement? = nil) {
         self.editor = editor
         paper = editor.document.metadata.paper
+        pinned = editor.document.metadata.pinned
+        reading = !editor.document.text.isEmpty
         self.placement = placement
         super.init(nibName: nil, bundle: nil)
     }
@@ -73,7 +82,11 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         scroll.backgroundColor = paperColor
         split.isVertical = true
         split.dividerStyle = .thin
-        split.addArrangedSubview(scroll)
+        if reading { split.addArrangedSubview(makePreview()) }
+        else { split.addArrangedSubview(scroll) }
+        let titleBar = makeTitleBar()
+        let titleRule = NSBox()
+        titleRule.boxType = .separator
         let divider = NSBox()
         divider.boxType = .separator
 
@@ -89,24 +102,84 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         footer.spacing = 5
         footer.alignment = .centerY
 
-        for subview in [split, divider, footer] {
+        for subview in [titleBar, titleRule, split, divider, footer] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             background.addSubview(subview)
         }
         NSLayoutConstraint.activate([
-            split.topAnchor.constraint(equalTo: background.topAnchor),
+            titleBar.topAnchor.constraint(equalTo: background.topAnchor),
+            titleBar.leadingAnchor.constraint(equalTo: background.leadingAnchor),
+            titleBar.trailingAnchor.constraint(equalTo: background.trailingAnchor),
+            titleBar.heightAnchor.constraint(equalToConstant: 24),
+            titleRule.topAnchor.constraint(equalTo: titleBar.bottomAnchor),
+            titleRule.leadingAnchor.constraint(equalTo: background.leadingAnchor),
+            titleRule.trailingAnchor.constraint(equalTo: background.trailingAnchor),
+            split.topAnchor.constraint(equalTo: titleRule.bottomAnchor),
             split.leadingAnchor.constraint(equalTo: background.leadingAnchor),
             split.trailingAnchor.constraint(equalTo: background.trailingAnchor),
             divider.topAnchor.constraint(equalTo: split.bottomAnchor),
             divider.leadingAnchor.constraint(equalTo: background.leadingAnchor),
             divider.trailingAnchor.constraint(equalTo: background.trailingAnchor),
-            footer.topAnchor.constraint(equalTo: divider.bottomAnchor, constant: 6),
-            footer.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -6),
+            footer.topAnchor.constraint(equalTo: divider.bottomAnchor, constant: 4),
+            footer.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -4),
             footer.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 10),
             footer.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -10),
         ])
         editor.onStatusChange = { [weak self] in self?.updateStatus() }
+        updatePaperControls()
         updateStatus()
+    }
+
+    private func makeTitleBar() -> NSView {
+        let header = NotePaperTitleBar()
+        let close = NotePaperButton()
+        for (button, action) in [(close, #selector(closePaper)), (readingButton, #selector(toggleReading)),
+                                 (pinButton, #selector(togglePinned))] {
+            button.isBordered = false
+            button.controlSize = .small
+            button.target = self
+            button.action = action
+            button.widthAnchor.constraint(equalToConstant: 21).isActive = true
+            button.heightAnchor.constraint(equalToConstant: 21).isActive = true
+        }
+        updateFooterButton(close, symbol: "xmark", title: localized("关闭便签"), pointSize: 10)
+        close.contentTintColor = .secondaryLabelColor
+        paperTitle.stringValue = editor.document.metadata.name
+        paperTitle.font = .systemFont(ofSize: 11, weight: .medium)
+        paperTitle.textColor = .secondaryLabelColor
+        paperTitle.lineBreakMode = .byTruncatingTail
+        paperTitle.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        paperTitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let row = NSStackView(views: [close, paperTitle, readingButton, pinButton])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = 4
+        row.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 5),
+            row.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -5),
+            row.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+        ])
+        return header
+    }
+
+    private func updatePaperControls() {
+        updateFooterButton(pinButton, symbol: pinned ? "pin.fill" : "pin",
+                           title: pinned ? localized("取消置顶") : localized("置顶便签"), pointSize: 10)
+        pinButton.contentTintColor = pinned ? .controlAccentColor : .secondaryLabelColor
+        updateFooterButton(readingButton, symbol: reading ? "square.and.pencil" : "doc.plaintext",
+                           title: reading ? localized("编辑 Markdown") : localized("阅读便签"), pointSize: 10)
+        imageButton.isHidden = reading
+        previewButton.isHidden = reading
+    }
+
+    @objc private func closePaper() { view.window?.performClose(nil) }
+    @objc private func togglePinned() { onPinnedChange?(!pinned) }
+
+    func reportPaperProblem(_ message: String) {
+        status.stringValue = message
+        status.toolTip = message
     }
 
     private func configureFooterButton(_ button: NSButton, symbol: String, title: String, action: Selector) {
@@ -117,9 +190,10 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         updateFooterButton(button, symbol: symbol, title: title)
     }
 
-    private func updateFooterButton(_ button: NSButton, symbol: String, title: String) {
+    private func updateFooterButton(_ button: NSButton, symbol: String, title: String, pointSize: CGFloat? = nil) {
         button.title = title
-        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        button.image = pointSize.flatMap { image?.withSymbolConfiguration(.init(pointSize: $0, weight: .semibold)) } ?? image
         button.imagePosition = button.image == nil ? .noImage : .imageOnly
         button.toolTip = title
         button.setAccessibilityLabel(title)
@@ -127,8 +201,13 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
 
     func makePanel() -> NSPanel {
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 370, height: 318),
-                            styleMask: [.titled, .closable, .utilityWindow, .resizable], backing: .buffered, defer: false)
+                            styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         panel.minSize = NSSize(width: 290, height: 170)
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.standardWindowButton(.closeButton)?.isHidden = true
+        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        panel.standardWindowButton(.zoomButton)?.isHidden = true
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         panel.isReleasedWhenClosed = false
@@ -140,6 +219,8 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
 
     func applyMetadata(_ metadata: NotesWorkspace.Metadata, to panel: NSPanel) {
         panel.title = metadata.name
+        paperTitle.stringValue = metadata.name
+        pinned = metadata.pinned
         panel.isFloatingPanel = metadata.pinned
         panel.level = metadata.pinned ? .floating : .normal
         if paper != metadata.paper {
@@ -149,6 +230,8 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
             scroll.backgroundColor = color
             preview?.setPaperBackground(color)
         }
+        panel.backgroundColor = paperColor
+        updatePaperControls()
     }
 
     func reposition(_ panel: NSPanel, using displays: [NotesDisplayAdapter.Display], fallbackID: String?,
@@ -176,7 +259,9 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     func show(in panel: NSPanel) {
         _ = view
         panel.makeKeyAndOrderFront(nil)
-        panel.makeFirstResponder(text)
+        if reading { panel.makeFirstResponder(preview?.documentView) }
+        else { panel.makeFirstResponder(text) }
+        resumePreview()
     }
 
     func textDidChange(_ notification: Notification) {
@@ -184,8 +269,20 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         sourceDidChange()
     }
 
+    func undoManager(for view: NSTextView) -> UndoManager? { undoHistory }
+    func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? { undoHistory }
+
     func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard selector == #selector(NSResponder.insertNewline(_:)), !textView.hasMarkedText(),
+        guard !textView.hasMarkedText() else { return false }
+        if selector == #selector(NSResponder.insertTab(_:)) || selector == #selector(NSResponder.insertBacktab(_:)) {
+            if let change = NoteMarkdown.changeIndentation(in: textView.string, selection: textView.selectedRange(),
+                                                          outdent: selector == #selector(NSResponder.insertBacktab(_:))) {
+                apply(change.edit, preservingSelection: false)
+                textView.setSelectedRange(change.selection)
+            }
+            return true
+        }
+        guard selector == #selector(NSResponder.insertNewline(_:)),
               textView.selectedRange().length == 0,
               let edit = NoteMarkdown.continueList(in: textView.string, at: textView.selectedRange().location)
         else { return false }
@@ -252,9 +349,13 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     func pauseEditing() {
         commitComposition()
         text.isEditable = false
+        pinButton.isEnabled = false
     }
 
-    func resumeEditing() { text.isEditable = true }
+    func resumeEditing() {
+        text.isEditable = true
+        pinButton.isEnabled = true
+    }
 
     private var paperColor: NSColor {
         NSColor(name: nil) { [paper] appearance in
@@ -286,8 +387,8 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
     private func toggleTask(at offset: Int) {
         guard text.isEditable, previewRevision == sourceRevision, !text.hasMarkedText(),
               let edit = NoteMarkdown.toggleTask(in: text.string, at: offset) else { return }
-        view.window?.makeFirstResponder(text)
         apply(edit, preservingSelection: true)
+        refreshPreview(immediately: true)
     }
 
     private func apply(_ edit: NoteMarkdown.TextEdit, preservingSelection: Bool) {
@@ -303,7 +404,13 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
             undo?.endUndoGrouping()
             text.breakUndoCoalescing()
         }
-        text.insertText(replacement, replacementRange: range)
+        if reading {
+            guard text.shouldChangeText(in: range, replacementString: replacement) else { return }
+            text.textStorage?.replaceCharacters(in: range, with: replacement)
+            text.didChangeText()
+        } else {
+            text.insertText(replacement, replacementRange: range)
+        }
         if preservingSelection { text.setSelectedRange(selection) }
     }
 
@@ -358,42 +465,75 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         return true
     }
 
-    @objc private func togglePreview() {
+    @objc private func toggleReading() {
+        guard text.isEditable else { return }
         commitComposition()
-        if let existing = preview {
-            suspendPreview()
-            split.removeArrangedSubview(existing)
-            existing.removeFromSuperview()
-            preview = nil
-            updateFooterButton(previewButton, symbol: "rectangle.split.2x1", title: localized("预览"))
-            if let panel = view.window, let frames = previewFrames, panel.frame == frames.expanded {
-                placing = true
-                panel.setFrame(frames.original, display: true)
-                placing = false
-            }
-            previewFrames = nil
+        reading.toggle()
+        if reading {
+            split.removeArrangedSubview(scroll)
+            scroll.removeFromSuperview()
+            if preview == nil { split.addArrangedSubview(makePreview()) }
+            restorePreviewWidth()
+            view.window?.makeFirstResponder(preview?.documentView)
+            resumePreview()
         } else {
-            expandForPreview()
-            let view = NoteMarkdownPreview(frame: .zero)
-            view.setPaperBackground(paperColor)
-            view.onToggleTask = { [weak self] offset in self?.toggleTask(at: offset) }
-            view.loadThumbnail = { [weak self] reference in await self?.editor.thumbnail(for: reference) }
-            split.addArrangedSubview(view)
-            preview = view
-            updateFooterButton(previewButton, symbol: "rectangle.split.2x1.fill", title: localized("关闭预览"))
-            split.setPosition(split.bounds.width / 2, ofDividerAt: 0)
-            refreshPreview()
+            discardPreview()
+            split.addArrangedSubview(scroll)
+            view.window?.makeFirstResponder(text)
+        }
+        updatePaperControls()
+    }
+
+    @objc private func togglePreview() {
+        guard !reading else { return }
+        commitComposition()
+        if preview != nil {
+            discardPreview()
+            restorePreviewWidth()
+            return
+        }
+        expandForPreview()
+        split.addArrangedSubview(makePreview())
+        split.setPosition(split.bounds.width / 2, ofDividerAt: 0)
+        updateFooterButton(previewButton, symbol: "rectangle.split.2x1.fill", title: localized("关闭预览"))
+        resumePreview()
+    }
+
+    private func makePreview() -> NoteMarkdownPreview {
+        let paper = NoteMarkdownPreview(frame: .zero)
+        paper.setPaperBackground(paperColor)
+        paper.onToggleTask = { [weak self] offset in self?.toggleTask(at: offset) }
+        paper.loadThumbnail = { [weak self] reference in await self?.editor.thumbnail(for: reference) }
+        preview = paper
+        return paper
+    }
+
+    private func discardPreview() {
+        guard let preview else { return }
+        suspendPreview()
+        split.removeArrangedSubview(preview)
+        preview.removeFromSuperview()
+        self.preview = nil
+        updateFooterButton(previewButton, symbol: "rectangle.split.2x1", title: localized("预览"))
+    }
+
+    private func restorePreviewWidth() {
+        defer { previewFrames = nil }
+        if let panel = view.window, let frames = previewFrames, panel.frame == frames.expanded {
+            placing = true
+            panel.setFrame(frames.original, display: true)
+            placing = false
         }
     }
 
-    func refreshPreview() {
+    private func refreshPreview(immediately: Bool = false) {
         guard let preview else { return }
         previewWork?.cancel()
         let source = text.string
         let revision = sourceRevision
         previewWork = Task { [weak self, weak preview] in
             do {
-                try await Task.sleep(for: .milliseconds(45))
+                if !immediately { try await Task.sleep(for: .milliseconds(45)) }
                 let blocks = try await Self.renderer.project(source)
                 guard !Task.isCancelled else { return }
                 preview?.show(blocks)
@@ -409,9 +549,18 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
         }
     }
 
-    func suspendPreview() {
+    func resumePreview() {
+        preview?.resumeImages()
+        if previewRevision != sourceRevision { refreshPreview(immediately: true) }
+    }
+
+    func suspendPreview(preservingText: Bool = false) {
         previewWork?.cancel()
         previewWork = nil
+        if preservingText {
+            preview?.pauseImages()
+            return
+        }
         previewRevision = nil
         preview?.clear()
     }
@@ -528,5 +677,22 @@ final class NoteEditorController: NSViewController, NSWindowDelegate, NSTextView
             }
         }
     }
+}
+
+@MainActor
+private final class NotePaperTitleBar: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        return hit is NSTextField ? self : hit
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.performDrag(with: event)
+    }
+}
+
+@MainActor
+private final class NotePaperButton: NSButton {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 #endif

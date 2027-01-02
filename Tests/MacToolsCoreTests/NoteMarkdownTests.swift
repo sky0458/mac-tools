@@ -99,4 +99,34 @@ struct NoteMarkdownTests {
         let lineEnded = "- 正文\r\n"
         #expect(NoteMarkdown.continueList(in: lineEnded, at: lineEnded.utf16.count) == nil)
     }
+
+    @Test func indentsSelectedLinesAndReversesTheIndentationWithoutChangingLineEndings() throws {
+        let source = "标题\r\n  - [ ] 待办\r\n\t- 第二项\r\n未选中"
+        let raw = source as NSString
+        let start = raw.range(of: "  - [ ]").location
+        let end = raw.range(of: "未选中").location
+        let selection = NSRange(location: start, length: end - start)
+
+        let indent = try #require(NoteMarkdown.changeIndentation(in: source, selection: selection, outdent: false))
+        let indented = raw.replacingCharacters(in: indent.edit.range, with: indent.edit.replacement)
+        #expect(indented == "标题\r\n      - [ ] 待办\r\n    \t- 第二项\r\n未选中")
+        #expect(indent.selection.location == start + 4)
+        #expect(NSMaxRange(indent.selection) == end + 8)
+
+        let outdent = try #require(NoteMarkdown.changeIndentation(in: indented, selection: indent.selection, outdent: true))
+        #expect((indented as NSString).replacingCharacters(in: outdent.edit.range, with: outdent.edit.replacement) == source)
+        #expect(outdent.selection == selection)
+    }
+
+    @Test func indentsAnEmptyEditorAndOutdentsWithoutLosingTheCaret() throws {
+        let indent = try #require(NoteMarkdown.changeIndentation(in: "", selection: NSRange(location: 0, length: 0), outdent: false))
+        #expect(indent.edit.replacement == "    ")
+        #expect(indent.selection.location == 4)
+
+        let source = "  \t- [ ] 🐈"
+        let outdent = try #require(NoteMarkdown.changeIndentation(in: source, selection: NSRange(location: 2, length: 0), outdent: true))
+        #expect(outdent.edit.replacement == "- [ ] 🐈")
+        #expect(outdent.selection == NSRange(location: 0, length: 0))
+        #expect(NoteMarkdown.changeIndentation(in: "- 平级", selection: NSRange(location: 0, length: 0), outdent: true) == nil)
+    }
 }

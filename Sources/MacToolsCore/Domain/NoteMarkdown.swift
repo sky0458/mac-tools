@@ -33,6 +33,11 @@ public enum NoteMarkdown {
         public let replacement: String
     }
 
+    public struct IndentationEdit: Equatable, Sendable {
+        public let edit: TextEdit
+        public let selection: NSRange
+    }
+
     private struct SourceLine {
         let text: String
         let start: Int
@@ -111,6 +116,51 @@ public enum NoteMarkdown {
         let task = match.range(at: 3).location != NSNotFound
         let insertion = newline(in: raw, line: line) + indent + following + (task ? " [ ] " : " ")
         return TextEdit(range: NSRange(location: caret, length: 0), replacement: insertion)
+    }
+
+    /// Indents the current or selected source lines by four columns, retaining line endings and the selected content.
+    public static func changeIndentation(in source: String, selection: NSRange, outdent: Bool) -> IndentationEdit? {
+        let raw = source as NSString
+        guard source.utf8.count <= NotesWorkspace.maximumTextBytes,
+              selection.location >= 0, selection.location <= raw.length,
+              selection.length >= 0, selection.length <= raw.length - selection.location else { return nil }
+        let start = sourceLine(in: raw, at: selection.location).start
+        let end = selection.location + selection.length
+        let finalLine = sourceLine(in: raw, at: selection.length == 0 ? end : end - 1)
+        var prefixChanges: [(start: Int, removed: Int, added: Int)] = []
+        var replacement = ""
+        var offset = start
+        while true {
+            let line = sourceLine(in: raw, at: offset)
+            let removed = outdent ? indentationToRemove(in: raw, line: line) : 0
+            let added = outdent ? 0 : 4
+            if removed != 0 || added != 0 { prefixChanges.append((line.start, removed, added)) }
+            if !outdent { replacement += "    " }
+            let suffix = line.start + removed
+            replacement += raw.substring(with: NSRange(location: suffix, length: line.end - suffix))
+            if line.start == finalLine.start { break }
+            offset = line.end
+        }
+        guard !prefixChanges.isEmpty else { return nil }
+        func adjusted(_ position: Int) -> Int {
+            prefixChanges.reduce(position) { result, change in
+                guard position >= change.start else { return result }
+                return result + change.added - min(change.removed, position - change.start)
+            }
+        }
+        let newStart = adjusted(selection.location)
+        return IndentationEdit(edit: TextEdit(range: NSRange(location: start, length: finalLine.end - start), replacement: replacement),
+                               selection: NSRange(location: newStart, length: adjusted(end) - newStart))
+    }
+
+    private static func indentationToRemove(in raw: NSString, line: SourceLine) -> Int {
+        let count = min(4, line.contentEnd - line.start)
+        for index in 0..<count {
+            let character = raw.character(at: line.start + index)
+            if character == 9 { return index + 1 }
+            if character != 32 { return index }
+        }
+        return count
     }
 
     private static func sourceLine(in raw: NSString, at offset: Int) -> SourceLine {

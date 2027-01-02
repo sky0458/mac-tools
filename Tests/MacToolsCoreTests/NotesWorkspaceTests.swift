@@ -186,16 +186,17 @@ struct NotesWorkspaceTests {
         let store = NotesWorkspaceStore(repository: location.repository)
         let workspace = try await store.load()
         let added = try await store.create(in: workspace.id)
+        #expect(added.document.metadata.pinned)
         let text = "纸窗\r\n"
         guard case .saved = await store.save(added.document, text: text) else {
             Issue.record("Expected the initial body to be saved")
             return
         }
-        let pinned = try await store.edit(.setPinned(id: added.document.id, pinned: true), in: added.workspace)
-        _ = try await store.edit(.setPaper(id: added.document.id, paper: .rose), in: pinned)
+        let unpinned = try await store.edit(.setPinned(id: added.document.id, pinned: false), in: added.workspace)
+        _ = try await store.edit(.setPaper(id: added.document.id, paper: .rose), in: unpinned)
         let reopened = try await NotesWorkspaceStore(repository: location.repository)
             .open(added.document.id, in: workspace.id)
-        #expect(reopened.metadata.pinned)
+        #expect(!reopened.metadata.pinned)
         #expect(reopened.metadata.paper == .rose)
         #expect(reopened.contents == Data(text.utf8))
     }

@@ -15,7 +15,6 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     private var rows: [NotesWorkspace.Entry] = []
     private var editors: [UUID: NSPanel] = [:]
     private var session = NotesWindowSession()
-    private var lastFocusedEditor: UUID?
     private var lastBackup: URL?
     private weak var activeMenu: NSMenu?
     private var observingDisplays = false
@@ -130,19 +129,19 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
     }
 
     func show(in panel: NSPanel) {
-        reveal(in: panel, restoreFocus: false)
+        showManager(in: panel)
     }
 
     func showImported(_ directory: URL, in panel: NSPanel) {
-        reveal(in: panel, restoreFocus: false, loadWorkspace: false)
+        showManager(in: panel, loadWorkspace: false)
         switchWorkspace(.open(directory))
     }
 
     func toggle(in panel: NSPanel) {
         let trace = PerformanceTrace.begin("Toggle Note Windows")
         defer { PerformanceTrace.end("Toggle Note Windows", trace) }
-        if panel.isVisible || editors.values.contains(where: \.isVisible) {
-            lastFocusedEditor = editors.first { $0.value === NSApp.keyWindow }?.key
+        let hasVisiblePaper = editors.values.contains(where: \.isVisible)
+        if hasVisiblePaper || (editors.isEmpty && panel.isVisible) {
             session.setPresented(false)
             updateDisplayObservation()
             activeMenu?.cancelTracking()
@@ -150,37 +149,36 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
             for editor in editors.values {
                 if let controller = editor.contentViewController as? NoteEditorController {
                     controller.commitComposition()
-                    controller.suspendPreview()
+                    controller.suspendPreview(preservingText: true)
                 }
                 editor.orderOut(nil)
             }
             panel.orderOut(nil)
+        } else if editors.isEmpty {
+            showManager(in: panel)
         } else {
-            reveal(in: panel, restoreFocus: true)
+            revealPapers()
         }
     }
 
-    private func reveal(in panel: NSPanel, restoreFocus: Bool, loadWorkspace: Bool = true) {
+    private func showManager(in panel: NSPanel, loadWorkspace: Bool = true) {
         _ = view
         NSApp.activate()
-        if !session.isPresented {
-            session.setPresented(true)
-            repositionPapers()
-            updateDisplayObservation()
-            panel.orderFront(nil)
-            for id in session.visibleNotes {
-                guard let panel = editors[id] else { continue }
-                panel.orderFront(nil)
-                (panel.contentViewController as? NoteEditorController)?.refreshPreview()
-            }
-        }
-        if restoreFocus, let lastFocusedEditor, let previous = editors[lastFocusedEditor] {
-            (previous.contentViewController as? NoteEditorController)?.show(in: previous)
-        } else {
-            panel.makeKeyAndOrderFront(nil)
-            panel.makeFirstResponder(table)
-        }
+        if !session.isPresented { revealPapers() }
+        panel.makeKeyAndOrderFront(nil)
+        panel.makeFirstResponder(table)
         if loadWorkspace, notes.workspace == nil { refresh() }
+    }
+
+    private func revealPapers() {
+        session.setPresented(true)
+        repositionPapers()
+        updateDisplayObservation()
+        for id in session.visibleNotes {
+            guard let paper = editors[id] else { continue }
+            paper.orderFrontRegardless()
+            (paper.contentViewController as? NoteEditorController)?.resumePreview()
+        }
     }
 
     func finishEditorsForQuit() -> Task<Bool, Never>? {
@@ -357,6 +355,11 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         controller.onPlacement = { [weak self] placement in
             guard let self, !preparingToDisable else { return }
             notes.remember(placement, for: id, in: workspaceID)
+        }
+        controller.onPinnedChange = { [weak self, weak controller] pinned in
+            self?.edit(.setPinned(id: id, pinned: pinned)) { message in
+                controller?.reportPaperProblem(message)
+            }
         }
         let panel = controller.makePanel()
         editors[id] = panel
@@ -651,7 +654,8 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
         edit(.setTrashed(id: selectedEntry.id, trashed: true), closing: editors[selectedEntry.id])
     }
 
-    private func edit(_ edit: NotesWorkspace.Edit, selecting filter: NotesWorkspace.Scope? = nil, closing panel: NSPanel? = nil) {
+    private func edit(_ edit: NotesWorkspace.Edit, selecting filter: NotesWorkspace.Scope? = nil, closing panel: NSPanel? = nil,
+                      onFailure: ((String) -> Void)? = nil) {
         guard start(localized("正在保存…")) else { return }
         Task { [weak self] in
             guard let self else { return }
@@ -676,7 +680,9 @@ final class NotesWorkspaceController: NSViewController, NSTableViewDataSource, N
                 self.installFilters(workspace, selecting: filter ?? self.scope)
                 self.reloadRows()
             } catch {
-                self.status.stringValue = self.notes.message(for: error)
+                let message = self.notes.message(for: error)
+                self.status.stringValue = message
+                onFailure?(message)
             }
         }
     }

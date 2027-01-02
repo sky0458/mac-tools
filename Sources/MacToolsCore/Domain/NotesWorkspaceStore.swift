@@ -75,7 +75,7 @@ public actor NotesWorkspaceStore {
         if let group, loaded.workspace.groups[NotesWorkspace.key(group)] == nil {
             throw NotesWorkspace.Failure.unknownGroup
         }
-        let metadata = NotesWorkspace.Metadata(title: "便签 \(next.notes.count + 1)", group: group)
+        let metadata = NotesWorkspace.Metadata(title: "便签 \(next.notes.count + 1)", group: group, pinned: true)
         try next.add(metadata, for: id)
         try repository.createNote(id)
         try repository.saveIndex(next, replacing: loaded.bytes)
