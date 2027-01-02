@@ -280,7 +280,7 @@ struct HostSettingsView: View {
                 }
                 .disabled(menuBar.settings.menuBarAutoCollapse == false)
                 if menuBar.settings.menuBarEnabled {
-                    Text(localized("点击菜单栏的 MacTools 展开或收起。右键打开工具箱。"))
+                    Text(localized("从 MacTools 菜单选择「整理菜单栏…」。点击实线右侧的箭头展开或收起，按 ⌥ 点击切换全部。"))
                         .foregroundStyle(.secondary)
                 }
                 Button(localized("打开系统权限设置…")) { menuBar.openPrivacySettings() }

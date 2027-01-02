@@ -3,9 +3,8 @@ import AppKit
 
 @MainActor
 enum StatusItemArtwork {
-    static func make(itemsAreShown: Bool? = nil) -> NSImage {
-        let width: CGFloat = itemsAreShown == nil ? 18 : 26
-        let image = NSImage(size: NSSize(width: width, height: 18), flipped: false) { _ in
+    static func make() -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
             NSColor.black.setFill()
             NSColor.black.setStroke()
 
@@ -19,25 +18,38 @@ enum StatusItemArtwork {
                          xRadius: 0.78, yRadius: 0.78).fill()
             NSBezierPath(roundedRect: NSRect(x: 9.5, y: 5.9, width: 4, height: 2.55),
                          xRadius: 0.78, yRadius: 0.78).fill()
-            if let itemsAreShown {
-                let side: CGFloat = itemsAreShown ? 20 : 24
-                let tip: CGFloat = itemsAreShown ? 24 : 20
-                let arrow = NSBezierPath()
-                arrow.move(to: NSPoint(x: side, y: 12))
-                arrow.line(to: NSPoint(x: tip, y: 9))
-                arrow.line(to: NSPoint(x: side, y: 6))
-                arrow.lineWidth = 1.25
-                arrow.lineCapStyle = .round
-                arrow.lineJoinStyle = .round
-                arrow.stroke()
-            }
             return true
         }
         image.isTemplate = true
         return image
     }
 
-    static let hiddenDivider = makeDivider(segments: [NSRect(x: 3.35, y: 3, width: 1.3, height: 10)])
+    static let expandHiddenItems = makeVisibilityControl(expanded: false)
+    static let collapseHiddenItems = makeVisibilityControl(expanded: true)
+
+    private static func makeVisibilityControl(expanded: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: 22, height: 18), flipped: false) { _ in
+            NSColor.black.setFill()
+            NSColor.black.setStroke()
+            NSBezierPath(roundedRect: NSRect(x: 3.4, y: 4, width: 1.2, height: 10),
+                         xRadius: 0.6, yRadius: 0.6).fill()
+
+            let side: CGFloat = expanded ? 12 : 18
+            let tip: CGFloat = expanded ? 18 : 12
+            let arrow = NSBezierPath()
+            arrow.move(to: NSPoint(x: side, y: 12.5))
+            arrow.line(to: NSPoint(x: tip, y: 9))
+            arrow.line(to: NSPoint(x: side, y: 5.5))
+            arrow.lineWidth = 1.35
+            arrow.lineCapStyle = .round
+            arrow.lineJoinStyle = .round
+            arrow.stroke()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
     static let alwaysHiddenDivider = makeDivider(segments: [3.0, 6.8, 10.6].map {
         NSRect(x: 3.35, y: $0, width: 1.3, height: 2.4)
     })

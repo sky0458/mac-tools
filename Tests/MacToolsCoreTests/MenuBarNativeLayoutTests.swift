@@ -20,7 +20,20 @@ struct MenuBarNativeLayoutTests {
         #expect(layout.verifies(.regular, drawn: [host, ordinary, visible], ownBundle: host))
         #expect(!layout.verifies(.collapsed, drawn: [visible], ownBundle: host))
         #expect(!layout.verifies(.collapsed, drawn: [host, ordinary, visible], ownBundle: host))
-        #expect(!layout.verifies(.regular, drawn: [host, ordinary], ownBundle: host))
+    }
+
+    @Test func missingUnrelatedIconsDoNotInvalidateTheRequestedCollapse() throws {
+        let siri = "com.apple.Siri"
+        let helper = "org.example.helper"
+        let layout = try #require(makeLayout([
+            item(alwaysHidden, at: 10), item(ordinary, at: 35), item(siri, at: 65), item(helper, at: 75),
+        ]))
+        let allowed = layout.allowedBundles(for: .collapsed, running: [siri, helper], ownBundle: host)
+
+        #expect(allowed == [host, siri, helper])
+        #expect(layout.verifies(.collapsed, drawn: [host], ownBundle: host))
+        #expect(!layout.verifies(.collapsed, drawn: [host, ordinary], ownBundle: host))
+        #expect(!layout.verifies(.collapsed, drawn: [siri, helper], ownBundle: host))
     }
 
     @Test func usesNewPositionsAfterAnItemOrDividerMoves() throws {

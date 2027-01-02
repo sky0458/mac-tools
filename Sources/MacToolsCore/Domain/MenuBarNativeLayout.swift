@@ -51,10 +51,6 @@ public struct MenuBarNativeLayout: Equatable, Sendable {
         bundle.flatMap { sections[$0] }
     }
 
-    public func count(in section: MenuBarSectionLayout.Section) -> Int {
-        sections.values.count { $0 == section }
-    }
-
     public func hiddenBundles(for exposure: MenuBarExposure) -> Set<String> {
         Set(sections.compactMap { bundle, section in
             switch exposure {
@@ -70,11 +66,9 @@ public struct MenuBarNativeLayout: Equatable, Sendable {
         running.union(sections.keys).union([ownBundle]).subtracting(hiddenBundles(for: exposure))
     }
 
-    /// Uses a fresh read of drawn items, which excludes parked or hidden views.
+    /// Checks the requested targets on the toolbox display. Other icons may be omitted by macOS.
     public func verifies(_ exposure: MenuBarExposure, drawn: Set<String>, ownBundle: String) -> Bool {
-        let hidden = hiddenBundles(for: exposure)
-        return drawn.contains(ownBundle) && drawn.isDisjoint(with: hidden)
-            && Set(sections.keys).subtracting(hidden).isSubset(of: drawn)
+        drawn.contains(ownBundle) && drawn.isDisjoint(with: hiddenBundles(for: exposure))
     }
 
     private static func valid(_ frame: CGRect) -> Bool {

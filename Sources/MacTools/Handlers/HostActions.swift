@@ -88,16 +88,6 @@ final class HostActions: NSObject, NSWindowDelegate {
         onCollapseChanged: { [weak self] in self?.sections.refreshCollapsePreference() }
     )
 
-    enum MenuBarButtonMode: Equatable { case menu, arrange, expand, collapse }
-
-    var menuBarButtonMode: MenuBarButtonMode {
-        guard menuBar.settings.menuBarEnabled else { return .menu }
-        guard sections.hasDividers else { return .arrange }
-        return sections.showsHiddenItems ? .collapse : .expand
-    }
-
-    var onMenuBarButtonChange: (() -> Void)?
-
     private var menuBarInventoryController: MenuBarListController? {
         inventoryWindow?.window?.contentViewController as? MenuBarListController
     }
@@ -105,9 +95,9 @@ final class HostActions: NSObject, NSWindowDelegate {
     func start() {
         shelving.onShelvingChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
         sections.onStateChanged = { [weak self] running in self?.menuBar.showShelvingState(running) }
-        sections.onLayoutChanged = { [weak self] in
-            self?.onMenuBarButtonChange?()
-            self?.menuBarInventoryController?.menuBarLayoutDidChange()
+        sections.onLayoutChanged = { [weak self] in self?.menuBarInventoryController?.menuBarLayoutDidChange() }
+        sections.setVisibilityAction { [weak self] alwaysHidden in
+            self?.toggleSection(alwaysHidden: alwaysHidden)
         }
         shortcut.start { [weak self] in self?.openSettings() }
         launcher.loadAvailability()
@@ -184,7 +174,6 @@ final class HostActions: NSObject, NSWindowDelegate {
             for binding in menuBarShortcuts { binding.stop() }
             restoreMenuBar()
         }
-        onMenuBarButtonChange?()
     }
 
     func setStatusMenuOpen(_ open: Bool) { sections.setStatusMenuOpen(open) }

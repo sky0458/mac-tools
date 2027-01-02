@@ -7,10 +7,12 @@ import MenuBarVisibilityBridge
 final class MenuBarNativeVisibility {
     private struct Pending {
         let assertion: Any
+        let bundles: Set<String>
         let completion: CheckedContinuation<Bool, Never>
     }
 
     var available: Bool { MacToolsMenuBarVisibilityAvailable() }
+    private(set) var allowedBundles: Set<String>?
     private var active: Any?
     private var pending: Pending?
     private var timeout: Task<Void, Never>?
@@ -18,6 +20,7 @@ final class MenuBarNativeVisibility {
 
     func restrict(to bundles: Set<String>) async -> Bool {
         guard pending == nil, available else { return false }
+        if allowedBundles == bundles { return true }
         generation += 1
         let request = generation
         return await withCheckedContinuation { continuation in
@@ -37,20 +40,25 @@ final class MenuBarNativeVisibility {
                 continuation.resume(returning: false)
                 return
             }
-            pending = Pending(assertion: assertion, completion: continuation)
+            pending = Pending(assertion: assertion, bundles: bundles, completion: continuation)
             timeout = Task { [weak self] in
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
                 guard let self, request == generation else { return }
-                restore()
+                cancelPending()
             }
         }
     }
 
-    func restore() {
+    func cancelPending() {
         generation += 1
         finish(activated: false)
+    }
+
+    func restore() {
+        cancelPending()
         MacToolsEndMenuBarVisibility(active)
         active = nil
+        allowedBundles = nil
     }
 
     private func finish(activated: Bool) {
@@ -61,6 +69,7 @@ final class MenuBarNativeVisibility {
         if activated {
             MacToolsEndMenuBarVisibility(active)
             active = request.assertion
+            allowedBundles = request.bundles
         } else {
             MacToolsEndMenuBarVisibility(request.assertion)
         }

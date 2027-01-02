@@ -15130,6 +15130,125 @@
           }
         }
       }
+    },
+    "菜单栏显隐已更新。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu bar visibility updated."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏显隐已更新。"
+          }
+        }
+      }
+    },
+    "macOS 未能应用菜单栏显隐，已恢复全部显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS could not apply menu bar visibility. All items have been shown."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 未能应用菜单栏显隐，已恢复全部显示。"
+          }
+        }
+      }
+    },
+    "找不到菜单栏控制按钮，已恢复全部显示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The menu bar controls are unavailable. All items have been shown."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到菜单栏控制按钮，已恢复全部显示。"
+          }
+        }
+      }
+    },
+    "⌥ 点击切换全部": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option-click to toggle all items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥ 点击切换全部"
+          }
+        }
+      }
+    },
+    "按住 ⌘ 拖动图标或分隔线。虚线左侧始终隐藏，两线之间可收起，实线右侧常显。排好后点击实线旁的箭头收起。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold ⌘ to drag icons or dividers. Items left of the dashed line are always hidden. Items between the lines can be collapsed. Items right of the solid line stay visible. When ready, click the arrow beside the solid divider."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住 ⌘ 拖动图标或分隔线。虚线左侧始终隐藏，两线之间可收起，实线右侧常显。排好后点击实线旁的箭头收起。"
+          }
+        }
+      }
+    },
+    "系统已接受显隐请求，菜单栏可能仍在更新。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS accepted the visibility request. The menu bar may still be updating."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统已接受显隐请求，菜单栏可能仍在更新。"
+          }
+        }
+      }
+    },
+    "从 MacTools 菜单选择「整理菜单栏…」。点击实线右侧的箭头展开或收起，按 ⌥ 点击切换全部。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Arrange Menu Bar from the MacTools menu. Click the arrow to the right of the solid divider to expand or collapse items. Option-click to toggle all items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 MacTools 菜单选择「整理菜单栏…」。点击实线右侧的箭头展开或收起，按 ⌥ 点击切换全部。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
